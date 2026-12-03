@@ -1,0 +1,39 @@
+name: Open Grind iOS build validation
+on:
+  push:
+    paths:
+      - .github/workflows/open-grind-ios-validation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify pinned Apple toolchain
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch /Applications/Xcode_27.0.0.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -version | grep -Fx 'Build version 27A266a'
+          test "$(xcrun --sdk iphoneos --show-sdk-build-version)" = 24A430
+          uname -m
+          df -h .
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Build upstream IPA (ad-hoc signing only)
+        run: bun run package:ios
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: open-grind-ios-validation
+          path: src-tauri/target/release/artifacts/open-grind-v*-ios.ipa
+          if-no-files-found: error
+          retention-days: 7
