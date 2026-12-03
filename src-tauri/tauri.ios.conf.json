@@ -1,10 +1,10 @@
 {
-	"identifier": "org.opengrind.app",
-	"bundle": {
-		"iOS": {
-			"developmentTeam": "L3W5ZXTBAF",
-			"minimumSystemVersion": "16.4",
-			"bundleVersion": "12000"
-		}
-	}
+  "identifier": "dev.estopia.free-grind.v7ZC5GS4A6N",
+  "bundle": {
+    "iOS": {
+      "developmentTeam": "7ZC5GS4A6N",
+      "minimumSystemVersion": "16.4",
+      "bundleVersion": "12000"
+    }
+  }
 }

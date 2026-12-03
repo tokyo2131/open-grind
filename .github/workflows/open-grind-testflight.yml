@@ -1,0 +1,91 @@
+name: Open Grind TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Select and verify Xcode
+        run: |
+          set -euo pipefail
+          sudo xcode-select --switch /Applications/Xcode_27.0.0.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -version | grep -Fx 'Build version 27A266a'
+          test "$(xcrun --sdk iphoneos --show-sdk-build-version)" = 24A430
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+
+      - name: Install dependencies
+        run: nix develop .#macos --command bun ci
+
+      - name: Install App Store Connect key
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          test -n "$APP_STORE_CONNECT_KEY_ID"
+          test -n "$APP_STORE_CONNECT_ISSUER"
+          test -n "$APP_STORE_CONNECT_PRIVATE_KEY"
+
+          key_dir="$HOME/.appstoreconnect/private_keys"
+          install -d -m 700 "$key_dir"
+
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" \
+            > "$key_dir/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+
+          chmod 600 "$key_dir/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+
+          {
+            printf 'APP_STORE_CONNECT_KEY_ID=%s\n' "$APP_STORE_CONNECT_KEY_ID"
+            printf 'APP_STORE_CONNECT_ISSUER=%s\n' "$APP_STORE_CONNECT_ISSUER"
+          } >> "$GITHUB_ENV"
+
+          unset APP_STORE_CONNECT_PRIVATE_KEY
+
+      - name: Build and upload signed TestFlight IPA
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
+        run: |
+          set -euo pipefail
+
+          nix develop .#macos --command env \
+            DEVELOPER_DIR="$DEVELOPER_DIR" \
+            bun run package:ios -- --testflight --upload
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: open-grind-testflight-ipa
+          path: 'src-tauri/gen/apple/build/arm64/Open Grind.ipa'
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove signing key
+        if: always()
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          if [[ -n "${APP_STORE_CONNECT_KEY_ID:-}" ]]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          fi
