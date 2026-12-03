@@ -45,7 +45,7 @@ async function infoPlistValue({
 	key: string;
 }): Promise<string> {
 	const read =
-		await $`plutil -extract ${key} raw -o - ${`${bundle}/Info.plist`}`
+		await $`/usr/bin/plutil -extract ${key} raw -o - ${`${bundle}/Info.plist`}`
 			.nothrow()
 			.quiet();
 	return read.stdout.toString().trim();
@@ -55,7 +55,7 @@ async function signedEntitlements(
 	bundle: string,
 ): Promise<Record<string, unknown>> {
 	const signed =
-		await $`codesign -d --entitlements - --xml ${bundle} | plutil -convert json -o - -`
+		await $`/usr/bin/codesign -d --entitlements - --xml ${bundle} | /usr/bin/plutil -convert json -o - -`
 			.nothrow()
 			.quiet();
 	if (signed.exitCode !== 0) {
@@ -118,7 +118,7 @@ async function requireDeclaredReasons({
 		lines(await $`${XCRUN} strings -a ${binary}`.text()),
 	);
 	const manifest = existsSync(manifestPath)
-		? JSON.parse(await $`plutil -convert json -o - ${manifestPath}`.text())
+		? JSON.parse(await $`/usr/bin/plutil -convert json -o - ${manifestPath}`.text())
 		: {};
 	const missing = undeclaredCategories({
 		used: usedCategories({ symbols, strings }),
