@@ -38,7 +38,10 @@ async function appStoreConnectKey(): Promise<AppStoreConnectKey> {
 	return { id, issuer, path };
 }
 
-function buildEnvironment(key: AppStoreConnectKey): Record<string, string> {
+function buildEnvironment(
+	key: AppStoreConnectKey,
+	developerDir: string,
+): Record<string, string> {
 	const inherited = Object.entries(Bun.env).filter(
 		(entry): entry is [string, string] =>
 			entry[1] !== undefined &&
@@ -46,6 +49,8 @@ function buildEnvironment(key: AppStoreConnectKey): Record<string, string> {
 	);
 	return {
 		...Object.fromEntries(inherited),
+		PATH: ["/usr/bin", "/bin", "/usr/sbin", "/sbin", Bun.env.PATH ?? ""].filter(Boolean).join(":"),
+		DEVELOPER_DIR: developerDir,
 		APPLE_API_KEY: key.id,
 		APPLE_API_ISSUER: key.issuer,
 		APPLE_API_KEY_PATH: key.path,
@@ -62,6 +67,16 @@ if (!Bun.argv.includes("--testflight")) {
 }
 
 const key = await appStoreConnectKey();
+const developerDir = (await $`/usr/bin/xcode-select -p`.cwd(root).text()).trim();
+if (!developerDir) fail("xcode-select did not return an Apple Developer directory");
+const environment = buildEnvironment(key, developerDir);
+const xcrunPath = (await $`command -v xcrun`.cwd(root).env(environment).text()).trim();
+if (xcrunPath !== "/usr/bin/xcrun") fail(`Expected Apple xcrun at /usr/bin/xcrun, found ${xcrunPath}`);
+const runtimesJson = await $`xcrun simctl list runtimes --json`.cwd(root).env(environment).text();
+const runtimes = JSON.parse(runtimesJson) as { runtimes?: Array<{ name?: string }> };
+const iosRuntimeCount = runtimes.runtimes?.filter((runtime) => runtime.name?.startsWith("iOS")).length ?? 0;
+if (iosRuntimeCount === 0) fail("Apple xcrun reports no installed iOS simulator runtime");
+console.log(`PASS: Apple xcrun sees ${iosRuntimeCount} iOS runtime(s) via ${developerDir}`);
 const iosConfig = await Bun.file(
 	`${root}/src-tauri/tauri.ios.conf.json`,
 ).json();
@@ -81,7 +96,7 @@ await $`rm -f ${IPA}`;
 try {
 	await $`bun tauri ios build --target aarch64 --export-method app-store-connect --ci`
 		.cwd(root)
-		.env(buildEnvironment(key));
+		.env(environment);
 } finally {
 	await Bun.write(exportOptions, committedExportOptions);
 }
