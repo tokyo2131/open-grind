@@ -55,57 +55,7 @@ async function signedEntitlements(
 	bundle: string,
 ): Promise<Record<string, unknown>> {
 	const signed =
-		await import { existsSync } from "node:fs";
-
-import { $ } from "bun";
-
-import { XCRUN } from "../lib/xcrun";
-import {
-	importedSymbol,
-	undeclaredCategories,
-	usedCategories,
-} from "./required-reason-apis";
-
-export const IPA_APP = "Payload/Open Grind.app";
-export const PLUGINS = "PlugIns";
-const MANIFEST = "PrivacyInfo.xcprivacy";
-const APP = { path: IPA_APP, executable: "Open Grind" };
-const NOTIFICATION_SERVICE = {
-	path: `${IPA_APP}/${PLUGINS}/NotificationService.appex`,
-	executable: "NotificationService",
-};
-const FALSE_INFO_PLIST_KEYS = [
-	"ITSAppUsesNonExemptEncryption",
-	"MKSellsDigitalGoods",
-];
-const SHARED_VERSION_KEYS = ["CFBundleShortVersionString", "CFBundleVersion"];
-const PUSH_ENVIRONMENT = "production";
-
-export type IpaDistribution = "testflight" | "sideload";
-
-type Bundle = { path: string; executable: string };
-
-type TestFlightIdentity = {
-	bundleIdentifier: string;
-	developerTeam: string;
-	appGroup: string;
-	marketingVersion: string;
-};
-
-const lines = (output: string) => output.split("\n").filter(Boolean);
-
-async function infoPlistValue({
-	bundle,
-	key,
-}: {
-	bundle: string;
-	key: string;
-}): Promise<string> {
-	const read =
-		await $`plutil -extract ${key} raw -o - ${`${bundle}/Info.plist`}`
-			.nothrow()
-			.quiet();
-codesign -d --entitlements - --xml ${bundle} | plutil -convert json -o - -`
+		await $`codesign -d --entitlements - --xml ${bundle} | plutil -convert json -o - -`
 			.nothrow()
 			.quiet();
 	if (signed.exitCode !== 0) {
@@ -113,7 +63,6 @@ codesign -d --entitlements - --xml ${bundle} | plutil -convert json -o - -`
 	}
 	return JSON.parse(signed.stdout.toString()) as Record<string, unknown>;
 }
-
 async function requireSignedBundleIdentity({
 	bundle,
 	bundleIdentifier,
