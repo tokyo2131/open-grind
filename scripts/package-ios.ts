@@ -62,10 +62,18 @@ if (!Bun.argv.includes("--testflight")) {
 }
 
 const key = await appStoreConnectKey();
-const { bundle } = await Bun.file(
+const iosConfig = await Bun.file(
 	`${root}/src-tauri/tauri.ios.conf.json`,
 ).json();
+const appConfig = await Bun.file(`${root}/src-tauri/tauri.conf.json`).json();
+const { bundle } = iosConfig;
 const bundleVersion: string = bundle.iOS.bundleVersion;
+const identity = {
+	bundleIdentifier: iosConfig.identifier as string,
+	developerTeam: bundle.iOS.developmentTeam as string,
+	appGroup: "group.dev.estopia.free-grind.v7ZC5GS4A6N",
+	marketingVersion: appConfig.version as string,
+};
 
 const exportOptions = Bun.file(EXPORT_OPTIONS);
 const committedExportOptions = await exportOptions.text();
@@ -77,7 +85,12 @@ try {
 } finally {
 	await Bun.write(exportOptions, committedExportOptions);
 }
-await verifyIpa({ ipa: IPA, bundleVersion, distribution: "testflight" });
+await verifyIpa({
+	ipa: IPA,
+	bundleVersion,
+	distribution: "testflight",
+	identity,
+});
 console.log(`built ${IPA} (CFBundleVersion ${bundleVersion})`);
 
 const uploadCommand = [

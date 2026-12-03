@@ -28,6 +28,13 @@ export type IpaDistribution = "testflight" | "sideload";
 
 type Bundle = { path: string; executable: string };
 
+type TestFlightIdentity = {
+	bundleIdentifier: string;
+	developerTeam: string;
+	appGroup: string;
+	marketingVersion: string;
+};
+
 const lines = (output: string) => output.split("\n").filter(Boolean);
 
 async function infoPlistValue({
@@ -42,6 +49,108 @@ async function infoPlistValue({
 			.nothrow()
 			.quiet();
 	return read.stdout.toString().trim();
+}
+
+async function signedEntitlements(
+	bundle: string,
+): Promise<Record<string, unknown>> {
+	const signed =
+		await import { existsSync } from "node:fs";
+
+import { $ } from "bun";
+
+import { XCRUN } from "../lib/xcrun";
+import {
+	importedSymbol,
+	undeclaredCategories,
+	usedCategories,
+} from "./required-reason-apis";
+
+export const IPA_APP = "Payload/Open Grind.app";
+export const PLUGINS = "PlugIns";
+const MANIFEST = "PrivacyInfo.xcprivacy";
+const APP = { path: IPA_APP, executable: "Open Grind" };
+const NOTIFICATION_SERVICE = {
+	path: `${IPA_APP}/${PLUGINS}/NotificationService.appex`,
+	executable: "NotificationService",
+};
+const FALSE_INFO_PLIST_KEYS = [
+	"ITSAppUsesNonExemptEncryption",
+	"MKSellsDigitalGoods",
+];
+const SHARED_VERSION_KEYS = ["CFBundleShortVersionString", "CFBundleVersion"];
+const PUSH_ENVIRONMENT = "production";
+
+export type IpaDistribution = "testflight" | "sideload";
+
+type Bundle = { path: string; executable: string };
+
+type TestFlightIdentity = {
+	bundleIdentifier: string;
+	developerTeam: string;
+	appGroup: string;
+	marketingVersion: string;
+};
+
+const lines = (output: string) => output.split("\n").filter(Boolean);
+
+async function infoPlistValue({
+	bundle,
+	key,
+}: {
+	bundle: string;
+	key: string;
+}): Promise<string> {
+	const read =
+		await $`plutil -extract ${key} raw -o - ${`${bundle}/Info.plist`}`
+			.nothrow()
+			.quiet();
+codesign -d --entitlements - --xml ${bundle} | plutil -convert json -o - -`
+			.nothrow()
+			.quiet();
+	if (signed.exitCode !== 0) {
+		throw new Error(`${bundle} is not signed with entitlements`);
+	}
+	return JSON.parse(signed.stdout.toString()) as Record<string, unknown>;
+}
+
+async function requireSignedBundleIdentity({
+	bundle,
+	bundleIdentifier,
+	developerTeam,
+	appGroup,
+}: {
+	bundle: string;
+	bundleIdentifier: string;
+	developerTeam: string;
+	appGroup: string;
+}): Promise<Record<string, unknown>> {
+	const actualBundleIdentifier = await infoPlistValue({
+		bundle,
+		key: "CFBundleIdentifier",
+	});
+	if (actualBundleIdentifier !== bundleIdentifier) {
+		throw new Error(
+			`${bundle} has bundle ID ${actualBundleIdentifier}, expected ${bundleIdentifier}`,
+		);
+	}
+
+	const entitlements = await signedEntitlements(bundle);
+	const applicationIdentifier = entitlements["application-identifier"];
+	const expectedApplicationIdentifier = `${developerTeam}.${bundleIdentifier}`;
+	if (applicationIdentifier !== expectedApplicationIdentifier) {
+		throw new Error(
+			`${bundle} has signed application identifier ${applicationIdentifier}, expected ${expectedApplicationIdentifier}`,
+		);
+	}
+
+	const groups = entitlements["com.apple.security.application-groups"];
+	if (!Array.isArray(groups) || !groups.includes(appGroup)) {
+		throw new Error(
+			`${bundle} is missing signed App Group ${appGroup}`,
+		);
+	}
+	return entitlements;
 }
 
 async function requireDeclaredReasons({
@@ -91,15 +200,10 @@ async function requireSharedVersions(unpacked: string): Promise<void> {
 	}
 }
 
-async function requireProductionPush(unpacked: string): Promise<void> {
-	const signed =
-		await $`codesign -d --entitlements - --xml ${`${unpacked}/${APP.path}`} | plutil -convert json -o - -`
-			.nothrow()
-			.quiet();
-	if (signed.exitCode !== 0) {
-		throw new Error(`${APP.path} is not signed with entitlements`);
-	}
-	const environment = JSON.parse(signed.stdout.toString())["aps-environment"];
+async function requireProductionPush(
+	entitlements: Record<string, unknown>,
+): Promise<void> {
+	const environment = entitlements["aps-environment"];
 	if (environment !== PUSH_ENVIRONMENT) {
 		throw new Error(
 			`${APP.path} is signed with aps-environment ${environment}, expected ${PUSH_ENVIRONMENT}`,
@@ -107,25 +211,49 @@ async function requireProductionPush(unpacked: string): Promise<void> {
 	}
 }
 
-async function requireNotificationService(unpacked: string): Promise<void> {
-	if (!existsSync(`${unpacked}/${NOTIFICATION_SERVICE.path}`)) {
+async function requireNotificationService(
+	unpacked: string,
+	identity: TestFlightIdentity,
+): Promise<void> {
+	const app = `${unpacked}/${APP.path}`;
+	const extension = `${unpacked}/${NOTIFICATION_SERVICE.path}`;
+	if (!existsSync(extension)) {
 		throw new Error(`the IPA carries no ${NOTIFICATION_SERVICE.path}`);
 	}
+
+	const appEntitlements = await requireSignedBundleIdentity({
+		bundle: app,
+		bundleIdentifier: identity.bundleIdentifier,
+		developerTeam: identity.developerTeam,
+		appGroup: identity.appGroup,
+	});
+	await requireSignedBundleIdentity({
+		bundle: extension,
+		bundleIdentifier: `${identity.bundleIdentifier}.NotificationService`,
+		developerTeam: identity.developerTeam,
+		appGroup: identity.appGroup,
+	});
+
 	await requireSharedVersions(unpacked);
 	await requireDeclaredReasons({ unpacked, bundle: NOTIFICATION_SERVICE });
-	await requireProductionPush(unpacked);
+	await requireProductionPush(appEntitlements);
 }
 
 async function requireDistribution({
 	unpacked,
 	distribution,
+	identity,
 }: {
 	unpacked: string;
 	distribution: IpaDistribution;
+	identity?: TestFlightIdentity;
 }): Promise<void> {
 	switch (distribution) {
 		case "testflight":
-			await requireNotificationService(unpacked);
+			if (!identity) {
+				throw new Error("TestFlight verification requires the expected Apple signing identity");
+			}
+			await requireNotificationService(unpacked, identity);
 			return;
 		case "sideload":
 			if (existsSync(`${unpacked}/${IPA_APP}/${PLUGINS}`)) {
@@ -139,10 +267,12 @@ export async function verifyIpa({
 	ipa,
 	bundleVersion,
 	distribution,
+	identity,
 }: {
 	ipa: string;
 	bundleVersion: string;
 	distribution: IpaDistribution;
+	identity?: TestFlightIdentity;
 }): Promise<void> {
 	const unpacked = (await $`mktemp -d`.text()).trim();
 	try {
@@ -165,8 +295,22 @@ export async function verifyIpa({
 				`${ipa} has CFBundleVersion ${built}, expected ${bundleVersion}`,
 			);
 		}
+		if (distribution === "testflight") {
+			if (!identity) {
+				throw new Error("TestFlight verification requires the expected Apple signing identity");
+			}
+			const marketingVersion = await infoPlistValue({
+				bundle: app,
+				key: "CFBundleShortVersionString",
+			});
+			if (marketingVersion !== identity.marketingVersion) {
+				throw new Error(
+					`${ipa} has CFBundleShortVersionString ${marketingVersion}, expected ${identity.marketingVersion}`,
+				);
+			}
+		}
 		await requireDeclaredReasons({ unpacked, bundle: APP });
-		await requireDistribution({ unpacked, distribution });
+		await requireDistribution({ unpacked, distribution, identity });
 	} finally {
 		await $`rm -rf ${unpacked}`;
 	}

@@ -24,5 +24,5 @@ pub use ios::{group_container, shared_group, Keychain, Suite};
 pub use sealing::SealingKey;
 pub use settings::PushSettings;
 
-pub const APP_GROUP: &str = "group.org.opengrind.app";
+pub const APP_GROUP: &str = "group.dev.estopia.free-grind.v7ZC5GS4A6N";
 pub const KEYCHAIN_SERVICE: &str = "org.opengrind.app.push";

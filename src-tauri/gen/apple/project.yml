@@ -1,6 +1,6 @@
 name: open-grind
 options:
-  bundleIdPrefix: org.opengrind.app
+  bundleIdPrefix: dev.estopia.free-grind.v7ZC5GS4A6N
   deploymentTarget:
     iOS: 16.4
 configs:
@@ -10,8 +10,8 @@ settingGroups:
   app:
     base:
       PRODUCT_NAME: Open Grind
-      PRODUCT_BUNDLE_IDENTIFIER: org.opengrind.app
-      DEVELOPMENT_TEAM: L3W5ZXTBAF
+      PRODUCT_BUNDLE_IDENTIFIER: dev.estopia.free-grind.v7ZC5GS4A6N
+      DEVELOPMENT_TEAM: 7ZC5GS4A6N
 targets:
   open-grind_iOS:
     type: application
@@ -38,7 +38,7 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: &shortVersion 0.1.0
+        CFBundleShortVersionString: &shortVersion 0.5.4
         CFBundleVersion: &bundleVersion "12000"
     entitlements:
       path: open-grind_iOS/open-grind_iOS.entitlements
@@ -106,8 +106,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: NotificationService
-        PRODUCT_BUNDLE_IDENTIFIER: org.opengrind.app.NotificationService
-        DEVELOPMENT_TEAM: L3W5ZXTBAF
+        PRODUCT_BUNDLE_IDENTIFIER: dev.estopia.free-grind.v7ZC5GS4A6N.NotificationService
+        DEVELOPMENT_TEAM: 7ZC5GS4A6N
         APPLICATION_EXTENSION_API_ONLY: true
         ENABLE_BITCODE: false
         ARCHS: [arm64]

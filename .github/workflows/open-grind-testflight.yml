@@ -2,6 +2,16 @@ name: Open Grind TestFlight
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/open-grind-testflight.yml'
+      - 'src-tauri/Info.ios.plist'
+      - 'src-tauri/gen/apple/**'
+      - 'src-tauri/crates/push-store/src/lib.rs'
+      - 'scripts/ios/ipa.ts'
+      - 'scripts/package-ios.ts'
 
 permissions:
   contents: read
