@@ -1,0 +1,96 @@
+name: Open Grind TestFlight status
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Apple build number (CFBundleVersion)
+        default: '12000'
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  status:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read Apple signing and TestFlight status
+        env:
+          BUILD: ${{ inputs.build }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const { BUILD, KEY_ID, ISSUER, PRIVATE_KEY } = process.env;
+          if (!/^\d+(\.\d+){0,2}$/.test(BUILD) || !KEY_ID || !ISSUER || !PRIVATE_KEY) {
+            throw new Error('A numeric build number and the configured Apple team API secrets are required');
+          }
+          const base64urlJson = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const unsigned = [
+            base64urlJson({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' }),
+            base64urlJson({ iss: ISSUER, iat: now, exp: now + 120, aud: 'appstoreconnect-v1' }),
+          ].join('.');
+          const signature = sign('sha256', Buffer.from(unsigned), {
+            key: PRIVATE_KEY, dsaEncoding: 'ieee-p1363',
+          }).toString('base64url');
+          async function get(path, params = {}) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/' + path);
+            url.search = new URLSearchParams(params);
+            return fetch(url, {
+              headers: { Authorization: 'Bearer ' + unsigned + '.' + signature },
+              redirect: 'error',
+              signal: AbortSignal.timeout(15000),
+            });
+          }
+          const appId = '6841644564';
+          const app = await get('apps/' + appId, { 'fields[apps]': 'bundleId' });
+          if (!app.ok) throw new Error('Apple app record HTTP ' + app.status);
+          if ((await app.json()).data.attributes.bundleId !== 'dev.estopia.free-grind.v7ZC5GS4A6N') {
+            throw new Error('Apple app record did not match the verified bundle identifier');
+          }
+          const certificates = await get('certificates', {
+            'fields[certificates]': 'certificateType,expirationDate,activated', limit: '200',
+          });
+          if (certificates.ok) {
+            const rows = (await certificates.json()).data.map(({ attributes: a }) => a);
+            console.log('Apple distribution certificates:', JSON.stringify(rows.filter((a) => /DISTRIBUTION|IOS_DISTRIBUTION/.test(a.certificateType))));
+          } else {
+            console.log('Apple certificate listing HTTP ' + certificates.status);
+          }
+          for (const id of ['C9323HG396', 'UP2NTRTLZ7']) {
+            const profiles = await get('bundleIds/' + id + '/profiles', {
+              'fields[profiles]': 'profileType,profileState,expirationDate', limit: '200',
+            });
+            if (!profiles.ok) {
+              console.log('Signing profiles for ' + id + ': HTTP ' + profiles.status);
+              continue;
+            }
+            const rows = (await profiles.json()).data.map(({ attributes: a }) => a);
+            console.log('App Store profiles for ' + id + ':', JSON.stringify(rows.filter((a) => a.profileType === 'IOS_APP_STORE')));
+          }
+          const response = await get('builds', {
+            'filter[app]': appId, 'filter[version]': BUILD,
+            'filter[preReleaseVersion.version]': '0.5.4', 'filter[preReleaseVersion.platform]': 'IOS',
+            'fields[builds]': 'version,processingState,uploadedDate,expired',
+          });
+          if (!response.ok) throw new Error('Apple build listing HTTP ' + response.status);
+          const { data } = await response.json();
+          if (data.length === 0) {
+            console.log('Apple does not list iOS 0.5.4 (' + BUILD + ') yet');
+          } else {
+            if (data.length !== 1) throw new Error('Unexpected duplicate matches for the iOS build');
+            const [build] = data;
+            console.log('Apple iOS build:', JSON.stringify(build.attributes));
+            const beta = await get('builds/' + encodeURIComponent(build.id) + '/buildBetaDetail', {
+              'fields[buildBetaDetails]': 'internalBuildState,externalBuildState',
+            });
+            if (!beta.ok) throw new Error('Apple TestFlight detail HTTP ' + beta.status);
+            console.log('Apple TestFlight:', JSON.stringify((await beta.json()).data.attributes));
+          }
+          JS
