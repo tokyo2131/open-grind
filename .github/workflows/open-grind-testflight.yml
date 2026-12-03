@@ -2,16 +2,6 @@ name: Open Grind TestFlight
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/open-grind-testflight.yml'
-      - 'src-tauri/Info.ios.plist'
-      - 'src-tauri/gen/apple/**'
-      - 'src-tauri/crates/push-store/src/lib.rs'
-      - 'scripts/ios/ipa.ts'
-      - 'scripts/package-ios.ts'
 
 permissions:
   contents: read
@@ -45,6 +35,15 @@ jobs:
 
       - name: Install dependencies
         run: nix develop .#macos --command bun ci
+
+      - name: Verify signing toolchain and package tests
+        run: |
+          nix develop .#macos --command bash -euc '
+            root=$(rustc --print sysroot)
+            host=$(rustc -vV | sed -n "s/^host: //p")
+            "$root/lib/rustlib/$host/bin/llvm-objcopy" --version
+            bun run test:unit scripts/ios
+          '
 
       - name: Install App Store Connect key
         env:
@@ -82,14 +81,6 @@ jobs:
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
             bun run package:ios -- --testflight --upload
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: open-grind-testflight-ipa
-          path: 'src-tauri/gen/apple/build/arm64/Open Grind.ipa'
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Remove signing key
         if: always()

@@ -93,11 +93,29 @@ async function requireSignedBundleIdentity({
 		);
 	}
 
+	const signature =
+		await $`/usr/bin/codesign -dv --verbose=4 ${bundle}`.quiet();
+	if (
+		!signature.stderr
+			.toString()
+			.split("\n")
+			.some((line) => line.startsWith("Authority=Apple Distribution:"))
+	) {
+		throw new Error(
+			`${bundle} does not have an Apple Distribution signature`,
+		);
+	}
+	if (
+		entitlements["com.apple.developer.team-identifier"] !== developerTeam ||
+		entitlements["get-task-allow"] === true
+	) {
+		throw new Error(
+			`${bundle} has invalid distribution team or debugging entitlements`,
+		);
+	}
 	const groups = entitlements["com.apple.security.application-groups"];
 	if (!Array.isArray(groups) || !groups.includes(appGroup)) {
-		throw new Error(
-			`${bundle} is missing signed App Group ${appGroup}`,
-		);
+		throw new Error(`${bundle} is missing signed App Group ${appGroup}`);
 	}
 	return entitlements;
 }
@@ -118,7 +136,9 @@ async function requireDeclaredReasons({
 		lines(await $`${XCRUN} strings -a ${binary}`.text()),
 	);
 	const manifest = existsSync(manifestPath)
-		? JSON.parse(await $`/usr/bin/plutil -convert json -o - ${manifestPath}`.text())
+		? JSON.parse(
+				await $`/usr/bin/plutil -convert json -o - ${manifestPath}`.text(),
+			)
 		: {};
 	const missing = undeclaredCategories({
 		used: usedCategories({ symbols, strings }),
@@ -183,7 +203,16 @@ async function requireNotificationService(
 		appGroup: identity.appGroup,
 	});
 
+	await $`/usr/bin/codesign --verify --deep --strict ${app}`;
+	if (!existsSync(`${app}/assets/Open-Grind-LICENSE.txt`)) {
+		throw new Error(
+			"The distributed app is missing the upstream MIT licence notice",
+		);
+	}
 	await requireSharedVersions(unpacked);
+	console.log(
+		`PASS: distribution signatures and App Group for ${identity.bundleIdentifier} and NotificationService`,
+	);
 	await requireDeclaredReasons({ unpacked, bundle: NOTIFICATION_SERVICE });
 	await requireProductionPush(appEntitlements);
 }
@@ -200,7 +229,9 @@ async function requireDistribution({
 	switch (distribution) {
 		case "testflight":
 			if (!identity) {
-				throw new Error("TestFlight verification requires the expected Apple signing identity");
+				throw new Error(
+					"TestFlight verification requires the expected Apple signing identity",
+				);
 			}
 			await requireNotificationService(unpacked, identity);
 			return;
@@ -246,7 +277,9 @@ export async function verifyIpa({
 		}
 		if (distribution === "testflight") {
 			if (!identity) {
-				throw new Error("TestFlight verification requires the expected Apple signing identity");
+				throw new Error(
+					"TestFlight verification requires the expected Apple signing identity",
+				);
 			}
 			const marketingVersion = await infoPlistValue({
 				bundle: app,

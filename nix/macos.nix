@@ -44,7 +44,12 @@ in
     common.baseEnv
     // env
     // {
-      packages = toolchainInputs ++ [ pkgs.shellcheck ];
+      # Xcode 27 internalizes Swift @_cdecl exports. The patched swift-rs
+      # restores them with the objcopy from the selected Rust toolchain.
+      packages = builtins.filter (input: input != common.rustToolchain) toolchainInputs ++ [
+        (common.rustToolchain.override { extensions = [ "llvm-tools" ]; })
+        pkgs.shellcheck
+      ];
       shellHook = ''
         echo "Open Grind dev shell: macOS desktop toolchain."
         echo "  Rust:      $(rustc --version)"

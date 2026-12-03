@@ -4,13 +4,13 @@
 	import QuestionMarkIcon from "phosphor-svelte/lib/QuestionMarkIcon";
 	import { Tween } from "svelte/motion";
 
-	import clippy from "#lib/assets/clippy.avif";
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
 	import * as Empty from "#lib/components/ui/empty/index.ts";
 	import Link from "#lib/components/ui/link/Link.svelte";
 	import * as Tooltip from "#lib/components/ui/tooltip/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { cn } from "#lib/util/utils.ts";
+	import openGrindLogo from "../../../../contrib/logo/open-grind.svg";
 
 	let flip = $state(false);
 	const flipProgress = new Tween(0, { duration: 500 });
@@ -50,8 +50,8 @@
 				<Tooltip.Provider>
 					<img
 						class="size-full rotate-y-180 rounded-full bg-neutral-200 select-none"
-						src={clippy}
-						alt={t("shell.notFound.clippy.a11y.image")}
+						src={openGrindLogo}
+						alt=""
 						draggable="false"
 					/>
 					<Tooltip.Root open={flipProgress.current === 1}>
@@ -67,7 +67,7 @@
 							</p>
 							<br />
 							<p>{t("shell.notFound.clippy.promise")}</p>
-							<ul class="list-clippy ps-3.5">
+							<ul class="list-disc ps-3.5">
 								<li>
 									{t("shell.notFound.clippy.never.sellData")}
 								</li>
@@ -118,10 +118,5 @@
 <style>
 	.no-touch-callout {
 		-webkit-touch-callout: none;
-	}
-	.list-clippy {
-		list-style: disc;
-		list-style-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAAXNSR0IArs4c6QAAAGpJREFUGJVNj9ENw0AIQ991pbcTnemyk2eiH1ySWkJC2ML24sDaTSRcgJDvAvgAULtRYnjg7hG420gSOLwIBNy9sJr7UDWKZOaxIMiQVWIJCngLXn/vCJltnQpj4xDxWORa601dzf+PU/MHsYYuASTKpQUAAAAASUVORK5CYII=");
-		image-rendering: pixelated;
 	}
 </style>

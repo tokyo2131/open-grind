@@ -49,7 +49,9 @@ function buildEnvironment(
 	);
 	return {
 		...Object.fromEntries(inherited),
-		PATH: ["/usr/bin", "/bin", "/usr/sbin", "/sbin", Bun.env.PATH ?? ""].filter(Boolean).join(":"),
+		PATH: ["/usr/bin", "/bin", "/usr/sbin", "/sbin", Bun.env.PATH ?? ""]
+			.filter(Boolean)
+			.join(":"),
 		DEVELOPER_DIR: developerDir,
 		APPLE_API_KEY: key.id,
 		APPLE_API_ISSUER: key.issuer,
@@ -67,16 +69,32 @@ if (!Bun.argv.includes("--testflight")) {
 }
 
 const key = await appStoreConnectKey();
-const developerDir = (await $`/usr/bin/xcode-select -p`.cwd(root).text()).trim();
-if (!developerDir) fail("xcode-select did not return an Apple Developer directory");
+const developerDir = (
+	await $`/usr/bin/xcode-select -p`.cwd(root).text()
+).trim();
+if (!developerDir)
+	fail("xcode-select did not return an Apple Developer directory");
 const environment = buildEnvironment(key, developerDir);
-const xcrunPath = (await $`command -v xcrun`.cwd(root).env(environment).text()).trim();
-if (xcrunPath !== "/usr/bin/xcrun") fail(`Expected Apple xcrun at /usr/bin/xcrun, found ${xcrunPath}`);
-const runtimesJson = await $`xcrun simctl list runtimes --json`.cwd(root).env(environment).text();
-const runtimes = JSON.parse(runtimesJson) as { runtimes?: Array<{ name?: string }> };
-const iosRuntimeCount = runtimes.runtimes?.filter((runtime) => runtime.name?.startsWith("iOS")).length ?? 0;
-if (iosRuntimeCount === 0) fail("Apple xcrun reports no installed iOS simulator runtime");
-console.log(`PASS: Apple xcrun sees ${iosRuntimeCount} iOS runtime(s) via ${developerDir}`);
+const xcrunPath = (
+	await $`command -v xcrun`.cwd(root).env(environment).text()
+).trim();
+if (xcrunPath !== "/usr/bin/xcrun")
+	fail(`Expected Apple xcrun at /usr/bin/xcrun, found ${xcrunPath}`);
+const runtimesJson = await $`xcrun simctl list runtimes --json`
+	.cwd(root)
+	.env(environment)
+	.text();
+const runtimes = JSON.parse(runtimesJson) as {
+	runtimes?: Array<{ name?: string }>;
+};
+const iosRuntimeCount =
+	runtimes.runtimes?.filter((runtime) => runtime.name?.startsWith("iOS"))
+		.length ?? 0;
+if (iosRuntimeCount === 0)
+	fail("Apple xcrun reports no installed iOS simulator runtime");
+console.log(
+	`PASS: Apple xcrun sees ${iosRuntimeCount} iOS runtime(s) via ${developerDir}`,
+);
 const iosConfig = await Bun.file(
 	`${root}/src-tauri/tauri.ios.conf.json`,
 ).json();
@@ -92,6 +110,10 @@ const identity = {
 
 const exportOptions = Bun.file(EXPORT_OPTIONS);
 const committedExportOptions = await exportOptions.text();
+const licenseSource = `${root}/LICENSE`;
+const licenseTarget = `${root}/src-tauri/gen/apple/assets/Open-Grind-LICENSE.txt`;
+await $`mkdir -p ${`${root}/src-tauri/gen/apple/assets`}`;
+await Bun.write(licenseTarget, Bun.file(licenseSource));
 await $`rm -f ${IPA}`;
 try {
 	await $`bun tauri ios build --target aarch64 --export-method app-store-connect --ci`
@@ -108,10 +130,8 @@ await verifyIpa({
 });
 console.log(`built ${IPA} (CFBundleVersion ${bundleVersion})`);
 
-const uploadCommand = [
-	...XCRUN,
-	"altool",
-	"--upload-app",
+const appleTool = [...XCRUN, "altool"];
+const args = [
 	"--type",
 	"ios",
 	"--file",
@@ -121,9 +141,11 @@ const uploadCommand = [
 	"--apiIssuer",
 	key.issuer,
 ];
+await $`${appleTool} --validate-app ${args}`;
+console.log(`PASS: App Store Connect validation for build ${bundleVersion}`);
 if (Bun.argv.includes("--upload")) {
-	await $`${uploadCommand}`;
-	console.log("uploaded; TestFlight lists the build once processing ends");
-} else {
-	console.log(`upload with --upload, or run:\n${uploadCommand.join(" ")}`);
+	await $`${appleTool} --upload-app ${args}`;
+	console.log(
+		`PASS: uploaded build ${bundleVersion}; Apple processing is separate`,
+	);
 }

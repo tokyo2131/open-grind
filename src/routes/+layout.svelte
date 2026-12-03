@@ -84,7 +84,6 @@
 
 	import { PUBLIC_TEST_INSETS } from "$app/env/public";
 
-	import faviconPng from "#lib/assets/favicon.png";
 	import AccountStatusAlert from "#lib/components/feedback/AccountStatusAlert.svelte";
 	import CopyErrorConfirmAlert from "#lib/components/feedback/CopyErrorConfirmAlert.svelte";
 	import EntitlementBypassAlert from "#lib/components/feedback/EntitlementBypassAlert.svelte";
@@ -166,7 +165,6 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={faviconPng} sizes="any" />
 	<link rel="icon" href={faviconSvg} type="image/svg+xml" />
 </svelte:head>
 <div
