@@ -173,3 +173,16 @@ body {
   background-color:rgba(12,16,34,.94)!important;
  }
 }
+
+/* Give the mobile discovery grid room for photography. The grid's virtualizer
+   measures the resulting tracks, so it continues to page and focus correctly. */
+@media (max-width: 559px) {
+	.photo-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		--photo-grid-aspect: 4 / 5;
+		gap: 0.4rem;
+	}
+	.photo-grid .aspect-square {
+		aspect-ratio: 4 / 5;
+	}
+}
