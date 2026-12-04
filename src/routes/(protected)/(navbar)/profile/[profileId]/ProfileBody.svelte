@@ -93,7 +93,7 @@
 				self={ourProfile}
 				{isVisiting}
 			/>
-			<Distance {distance} />
+			<Distance {distance} interactive={!ourProfile} />
 			<RightNowBadge status={rightNow} />
 			<NewBadge {isNew} />
 		</div>

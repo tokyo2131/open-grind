@@ -769,6 +769,7 @@ export interface Messages {
 	"profile.bodyType.stocky": undefined;
 	"profile.bodyType.toned": undefined;
 	"profile.bottomNav.a11y.navigation": undefined;
+	"profile.distance.description": undefined;
 	"profile.ethnicity.asian": undefined;
 	"profile.ethnicity.black": undefined;
 	"profile.ethnicity.latino": undefined;
