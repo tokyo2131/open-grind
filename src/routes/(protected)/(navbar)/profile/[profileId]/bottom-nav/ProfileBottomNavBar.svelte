@@ -30,7 +30,7 @@
 	>
 		<nav
 			aria-label={t("profile.bottomNav.a11y.navigation")}
-			class="flex flex-row items-center gap-2 rounded-full bg-muted p-2 shadow-xl"
+			class="flex flex-row items-center gap-2 rounded-full bg-muted p-2 shadow-xl liquid-profile-actions"
 		>
 			<OpenConversationButton {profileId} {ourProfileId} />
 			<TapProfileButton {profileId} {tapType} {onTap} />
