@@ -275,7 +275,7 @@
 </script>
 
 <form onsubmit={signIn} class="contents">
-	<Card.Root class="m-auto w-full max-w-sm">
+	<Card.Root class="m-auto w-full max-w-sm liquid-auth-card">
 		<Card.Header>
 			<Card.Title>{t("auth.signIn.heading")}</Card.Title>
 			<Card.Description>
