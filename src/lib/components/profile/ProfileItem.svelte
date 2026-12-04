@@ -90,7 +90,7 @@
 <Item.Root
 	variant={active ? "muted" : "outline"}
 	class={[
-		"@container relative flex min-w-24 flex-nowrap items-stretch gap-0 p-0",
+		"@container relative flex min-w-24 flex-nowrap items-stretch gap-0 p-0 liquid-profile-item",
 		{
 			"border-primary outline-2 -outline-offset-2 outline-primary outline-solid":
 				selected,
