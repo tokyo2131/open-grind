@@ -4,11 +4,11 @@ ROOT="${1:-$PWD}"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 PATCH="$SCRIPT_DIR/companion-native-grindr-0.36.patch"
-if grep -qE '^grindr = "0\\.36"$' src-tauri/Cargo.toml && grep -qF 'version = "0.36.0+26.26.0.198829"' src-tauri/Cargo.lock; then
+if grep -qE '^grindr = "0\.36"$' src-tauri/Cargo.toml && grep -qF 'version = "0.36.0+26.26.0.198829"' src-tauri/Cargo.lock; then
   echo "PASS: API 26.26 already present"
   exit 0
 fi
-grep -qE '^grindr = "0\\.34"$' src-tauri/Cargo.toml || { echo "FAIL: expected grindr 0.34" >&2; exit 1; }
+grep -qE '^grindr = "0\.34"$' src-tauri/Cargo.toml || { echo "FAIL: expected grindr 0.34" >&2; exit 1; }
 grep -qF 'version = "0.34.0+26.24.0.195444"' src-tauri/Cargo.lock || { echo "FAIL: expected locked grindr 0.34" >&2; exit 1; }
 git apply --check "$PATCH"
 git apply "$PATCH"
