@@ -78,7 +78,7 @@
 	} = profile}
 	<div
 		class={[
-			"flex flex-col p-4",
+			"flex flex-col p-4 liquid-profile-body",
 			{ "pb-24": ourProfile, "pb-40": !ourProfile },
 		]}
 	>
