@@ -84,17 +84,15 @@ The stated `75a17c1b94f8844d8bfc9bb98b75dd90ab5cb7fa` commit was not found in pu
 
 **Required validation:** run the locked build on the `xcode-27` Apple Silicon runner and inspect the emitted SwiftPM command. For an iPhoneOS build it must use the Cargo-derived `arm64-apple-ios...` triple with the `iphoneos` SDK. If the simulator path is required, verify `arm64-apple-ios...-simulator` with `iphonesimulator`. Confirm the Swift archive is found and the final Rust/Swift link succeeds. The current branch workflow now asserts the runner is `arm64` before building.
 
-### OG-RECAPTCHA-001 — saved plugin manually relabels an XCFramework binary as a static archive
+### OG-RECAPTCHA-001 — manual XCFramework extraction still needs binary verification
 
-**Severity: High. Confidence: Medium; confirm with the exact downloaded framework binary.**
+**Severity: Medium. Confidence: Medium; the exact downloaded binary has not been inspected.**
 
-The saved `build.rs` locates `RecaptchaEnterpriseSDK.xcframework`, runs `lipo -thin` on the framework executable, writes the result to `libRecaptchaEnterpriseSDK.a`, and asks Cargo to link it as `static=RecaptchaEnterpriseSDK`.
+The saved plugin `build.rs` selects an XCFramework directory, runs `lipo -thin` on the framework executable, writes the output as `libRecaptchaEnterpriseSDK.a`, and links it as a static archive. It assumes the device identifier is `ios-arm64_arm64e` and the simulator identifier is `ios-arm64_x86_64-simulator`.
 
-Google's pinned `Package.swift` declares `RecaptchaEnterpriseSDK` as a SwiftPM `binaryTarget` and exposes the `RecaptchaEnterprise` product through wrapper targets. The saved patch should let SwiftPM resolve and link the binary target through its package graph rather than assume that thinning a framework executable produces a valid static archive.
+The pinned Google SDK `Package.swift` declares `RecaptchaEnterpriseSDK` as a SwiftPM `binaryTarget` with a download checksum. Google's iOS integration documentation says to add the SDK binaries as static XCFrameworks. That makes static linking plausible, so the saved `lipo` step is not proven invalid by source inspection alone.
 
-**Required validation:** inspect the downloaded XCFramework's `Info.plist`, framework binary file type, platform/variant, supported architectures and linkage type. Remove the manual `lipo`/static-archive path unless the artifact is proven to be a static archive and the selected slice is the correct platform variant.
-
-Pinned SDK revision in the saved patch: `d9ccb2ba70641e87ddbc4223b45359ed821953b1`.
+**Required validation:** inspect the exact downloaded XCFramework `Info.plist`, each `LibraryIdentifier`, platform and simulator variant, supported architectures, and the binary with `file` and `lipo -info`. Confirm the selected device/simulator slices are correct and that the extracted executable is a static archive before naming it `.a` and linking it with `static=RecaptchaEnterpriseSDK`. Also confirm whether SwiftPM already supplies the required link input; retain manual extraction only if the native Cargo-driven build proves it is needed.
 
 ### OG-RECAPTCHA-002 — site-key build setting is not wired in the saved patch
 
@@ -104,25 +102,25 @@ The patch adds `$(OPEN_GRIND_RECAPTCHA_IOS_SITE_KEY)` to `src-tauri/Info.ios.pli
 
 **Required fix:** provide the public site key through a documented build setting, fail the build if it is absent or unresolved, and inspect the final built Info.plist. The site key is public configuration, not a service-account secret.
 
-### OG-RECAPTCHA-003 — SwiftPM transitive dependency resolution is not fully pinned
+### OG-RECAPTCHA-003 — plugin-level SwiftPM resolution is missing
 
 **Severity: Medium. Confidence: High.**
 
-The saved patch pins the Google SDK by revision, but the SDK's own Package.swift declares `interop-ios-for-google-sdks` using a version range. The saved patch does not include a `Package.resolved` lockfile for that graph. This weakens reproducibility and makes the exact transitive dependency set dependent on resolution time.
+The saved plugin pins the Google SDK repository revision `d9ccb2ba70641e87ddbc4223b45359ed821953b1`. At that revision, Google's `Package.swift` declares the `RecaptchaEnterpriseSDK` binary target at `v18.10.0-beta01` with checksum `24c2bd46dcdf52ef0450b9469814bbcafdfcc65930f10134d1096870a63d012a`. The binary download is therefore checksum-pinned.
 
-**Required fix:** commit and enforce the resolved SwiftPM dependency graph for the plugin, and verify CI does not silently update it.
+That same upstream revision contains a `Package.resolved` which resolves `InteropForGoogle` 101.0.0 to commit `040d087ac2267d2ddd4cca36c757d1c6a05fdbfe`. However, the saved plugin is a separate root Swift package and does not include its own `Package.resolved`. It must not rely on the dependency repository's lockfile to pin the transitive graph when SwiftPM resolves the plugin as a dependency.
 
-### OG-CI-001 — iOS validation workflow does not run on ordinary source changes
+**Required fix:** generate and commit the plugin's own `Package.resolved` from the pinned Google SDK revision, verify that it includes the expected InteropForGoogle revision, and ensure CI uses locked resolution without silently updating the graph.
 
-**Severity: Medium. Confidence: High.**
+### OG-RECAPTCHA-004 — reported assessment evidence is not independently verifiable
 
-`.github/workflows/open-grind-ios-validation.yml` has a push path filter that only includes the workflow file itself. Changes to Rust, Swift, Package.swift, project configuration or app source do not trigger this validation workflow automatically.
+**Severity: Evidence limitation. Confidence: High.**
 
-The workflow also prints `uname -m` but does not assert the canonical Apple Silicon architecture.
+The saved `recaptcha-assessment-e58c96fc23000000.json` explicitly records its provenance as a Scout execution report relayed by the user; the raw Google response and local logs were not independently inspected. It reports a valid Google assessment for bundle `dev.estopia.free-grind.v7ZC5GS4A6N`, action `login`, with score `0.9` and no fixed test score configured.
 
-**Branch correction:** the audit branch now triggers this workflow for relevant frontend, Rust/Tauri, iOS script, dependency and Nix/toolchain changes on both pushes and pull requests. It also asserts `uname -m` is `arm64` before building. The next branch run must confirm that the configured `xcode-27` runner satisfies this requirement.
+The same record says the exact tested source revision and diagnostic artifact path were not established, the individual App Attest contribution was not established, and third-party authentication/service authorisation was not established.
 
-Positive controls observed: workflow permissions are read-only, checkout credentials are not persisted, and third-party actions are pinned to commit SHAs.
+**Permitted conclusion:** the user-reported evidence is consistent with a successful Google reCAPTCHA Enterprise assessment for that diagnostic bundle/action. It does not establish that Grindr accepts the token, that the app obtained a Grindr session, or that the user's existing account was authenticated.
 
 ### OG-AUTH-002 — Apple authentication is not implemented in this source
 
@@ -148,8 +146,9 @@ These controls do not replace a successful native build, an independent source a
 2. Verify the actual Cargo-driven Xcode 27 build emits the correct target triple and SDK for iPhoneOS. Verify the simulator mapping separately if that target is required. Only patch/vendor `swift-rs` if the native build demonstrates a remaining defect.
 3. Keep iOS reCAPTCHA disabled unless upstream/Grindr documents a supported attestation and backend acceptance route.
 4. Implement staged authentication and an explicit session commit boundary. Do not merely remove `end_existing_session()`. Add failure-preservation, persistence-failure, account-switch and concurrency regression tests.
-5. Run Cargo tests, the original ARM64 Cargo-driven iOS build, Xcode archive/link checks, and the iOS UI test workflow on the canonical Apple Silicon/Xcode 27 toolchain.
-6. Verify the authenticated profile ID `809905290` only through an authorised real login, without logging credentials or destroying an existing session.
+5. Inspect the exact Google XCFramework binary and add a plugin-level `Package.resolved` before considering the native plugin package complete.
+6. Run Cargo tests, the original ARM64 Cargo-driven iOS build, Xcode archive/link checks, and the iOS UI test workflow on the canonical Apple Silicon/Xcode 27 toolchain.
+7. Verify the authenticated profile ID `809905290` only through an authorised real login, without logging credentials or destroying an existing session.
 
 ## Verification record
 
@@ -157,6 +156,9 @@ These controls do not replace a successful native build, an independent source a
 - Saved patch inspection: completed.
 - Upstream issue/specification cross-check: completed.
 - Locked `swift-rs 1.0.9` target-aware Xcode 27 path review: completed.
+- Google SDK `Package.swift` and upstream `Package.resolved` at the pinned revision: inspected.
+- Exact Google XCFramework binary metadata/file type: not inspected.
+- Raw Google assessment response and diagnostic logs: not inspected.
 - Native macOS/Xcode/Cargo build: pending the queued ARM64 workflow run.
 - Live Grindr authentication: not run.
 - Profile ID verification: not run.
