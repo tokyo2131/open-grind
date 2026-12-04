@@ -3,6 +3,29 @@ on:
   push:
     paths:
       - .github/workflows/open-grind-ios-validation.yml
+      - src/**
+      - src-tauri/**
+      - scripts/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - flake.nix
+      - flake.lock
+      - nix/**
+      - rust-toolchain.toml
+  pull_request:
+    paths:
+      - .github/workflows/open-grind-ios-validation.yml
+      - src/**
+      - src-tauri/**
+      - scripts/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - flake.nix
+      - flake.lock
+      - nix/**
+      - rust-toolchain.toml
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +45,9 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -Fx 'Build version 27A266a'
           test "$(xcrun --sdk iphoneos --show-sdk-build-version)" = 24A430
-          uname -m
+          host_arch="$(uname -m)"
+          printf 'Runner architecture: %s\n' "$host_arch"
+          test "$host_arch" = arm64
           df -h .
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
         with:

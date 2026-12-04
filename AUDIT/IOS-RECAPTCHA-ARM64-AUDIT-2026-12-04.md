@@ -10,7 +10,7 @@ Audit branch: `audit/ios-recaptcha-arm64`
 
 This is a source/configuration audit of the published GitHub `main` tree and the previously saved `open-grind-ios-recaptcha-integration.patch`. No Mac checkout, Xcode build, Cargo build, simulator, live Grindr login, or Google/Grindr backend assessment was run as part of this audit. Findings below distinguish source-confirmed defects from items that still need a native build to settle.
 
-No production source files have been changed in this branch. The branch currently contains this audit record only.
+No production application source files have been changed. The branch contains this audit record and a correction to the iOS validation workflow. `main` remains untouched.
 
 ## Executive result
 
@@ -46,6 +46,24 @@ The teardown path reaches `release_and_forget()` / `forget_account()`, which end
 A rejected password, rejected CAPTCHA, network error, or backend failure can therefore leave the user signed out before a replacement session exists.
 
 **Required fix:** stage the new authentication without destroying the old session. Commit the new session only after a successful, validated server response. Release and clean up the previous account only after commit. Add regression tests proving every failed path retains credentials, signing key, device identity, account/media state and session.
+
+### OG-AUTH-003 — the locked client already stages its session update
+
+**Severity: Critical. Confidence: High for the inspected source path.**
+
+`src-tauri/Cargo.lock` pins `grindr 0.36.0+26.26.0.198829`. In the corresponding public client source, both email sign-in methods route through `auth::sign_in_with_email`. That function selects `/v8/sessions` or `/v9/sessions`, captures the current sign-out epoch, obtains and validates the response through `create_session`, and only then calls `set_session_if_current`. A transport, API, response-decoding or session-JWT-decoding error returns before the existing client session is replaced. The epoch check also rejects a late sign-in if a sign-out has occurred meanwhile.
+
+This confirms the destructive step is in the Open Grind Tauri wrapper, not the core email/CAPTCHA sign-in method. The wrapper calls `end_existing_session()` before the library receives the request.
+
+`forget_account()` is materially destructive: it ends voice capture, records sign-out, clears the client session, deletes saved credentials and the signing key, clears media caches, generates and persists a new device identity, and rotates the client's device transport. The wrapper also performs push-account release and clears staged uploads and Facebook sign-in state.
+
+A second commit-boundary gap exists in `src-tauri/src/lib.rs`: saved credentials are written by a detached `session_receiver` watcher. A write failure is logged, not returned to the sign-in command, so command success is not currently proof that replacement credentials are durable.
+
+The public `GrindrClient` API exposes a session receiver but no public operation to commit a separately staged `Session` into the existing shared client. `AppState` and the mobile shared client are `OnceLock`-backed, so swapping clients is not a one-line alternative.
+
+**Safe fix boundary:** retain the `ACCOUNT` transition guard, authenticate a candidate in an isolated client using the intended device identity, and leave the existing client/session untouched until the candidate response is fully validated. Add a narrow, tested library commit operation (or a deliberate shared-client refactor) so the old account can be released while its old session is still available, then commit the candidate and persist credentials with explicit failure handling. Define compensation/recovery for any irreversible push release. Clear account-bound signing material only when the profile changes.
+
+**Why a wrapper-only deletion is not accepted:** removing `end_existing_session()` would preserve the old session on failed login, but would also skip hidden-account release and account-scoped cleanup on successful account switches. That can leave old push enrollment and media state behind. The safe repair needs staging and a commit point, not just deleting the teardown call.
 
 ### OG-BUILD-001 — ARM64 SwiftPM cross-build selects host architecture
 
@@ -95,7 +113,7 @@ The saved patch pins the Google SDK by revision, but the SDK's own Package.swift
 
 The workflow also prints `uname -m` but does not assert the canonical Apple Silicon architecture.
 
-**Required fix:** trigger on the relevant iOS/Rust/Swift/configuration paths or on all pushes to the integration branch. Assert the runner architecture if the job is intended to claim canonical reproducibility.
+**Branch correction:** the audit branch now triggers this workflow for relevant frontend, Rust/Tauri, iOS script, dependency and Nix/toolchain changes on both pushes and pull requests. It also asserts `uname -m` is `arm64` before building. The next branch run must confirm that the configured `xcode-27` runner satisfies this requirement.
 
 Positive controls observed: workflow permissions are read-only, checkout credentials are not persisted, and third-party actions are pinned to commit SHAs.
 
@@ -122,7 +140,7 @@ These controls do not replace a successful native build, an independent source a
 1. Recover the exact `75a17c1b94f8844d8bfc9bb98b75dd90ab5cb7fa` diff or the source archive that produced it. Do not invent a replacement and label it as the same fix.
 2. Patch the locked Swift build tool against Cargo target architecture and add unit-level tests for x86_64-host/aarch64-target and simulator/device target mapping.
 3. Keep iOS reCAPTCHA disabled unless upstream/Grindr documents a supported attestation and backend acceptance route.
-4. Fix transactional authentication and add failure-preservation regression tests.
+4. Implement staged authentication and an explicit session commit boundary. Do not merely remove `end_existing_session()`. Add failure-preservation, persistence-failure, account-switch and concurrency regression tests.
 5. Run Cargo tests, the original ARM64 Cargo-driven iOS build, Xcode archive/link checks, and the iOS UI test workflow on the canonical Apple Silicon/Xcode 27 toolchain.
 6. Verify the authenticated profile ID `809905290` only through an authorised real login, without logging credentials or destroying an existing session.
 
@@ -134,5 +152,6 @@ These controls do not replace a successful native build, an independent source a
 - Native macOS/Xcode/Cargo build: not run.
 - Live Grindr authentication: not run.
 - Profile ID verification: not run.
-- Production source changes: none.
+- Production application source changes: none.
+- CI workflow correction: committed on the audit branch; native run pending.
 - Pull request: not opened.
