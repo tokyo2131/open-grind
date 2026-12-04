@@ -1,7 +1,4 @@
 {
-	"distance": {
-		"description": "Reported distance only. This does not show an exact location."
-	},
 	"fields": {
 		"lastTested": "Last Tested",
 		"imInto": "I’m Into",
