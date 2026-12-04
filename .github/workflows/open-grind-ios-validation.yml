@@ -1,11 +1,13 @@
 name: Open Grind iOS build validation
+
 on:
   push:
     paths:
       - .github/workflows/open-grind-ios-validation.yml
-      - src/**
       - src-tauri/**
-      - scripts/**
+      - scripts/ios/**
+      - scripts/package-ios.ts
+      - scripts/patch-deps.ts
       - package.json
       - bun.lock
       - bunfig.toml
@@ -16,9 +18,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/open-grind-ios-validation.yml
-      - src/**
       - src-tauri/**
-      - scripts/**
+      - scripts/ios/**
+      - scripts/package-ios.ts
+      - scripts/patch-deps.ts
       - package.json
       - bun.lock
       - bunfig.toml
@@ -27,10 +30,51 @@ on:
       - nix/**
       - rust-toolchain.toml
   workflow_dispatch:
+
 permissions:
   contents: read
+
+# Keep only the newest validation run for a branch.
+concurrency:
+  group: open-grind-ios-validation-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  cancel-stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Cancel older iOS validation runs on this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          for status in queued in_progress; do
+            gh run list \
+              --repo "$GH_REPO" \
+              --workflow open-grind-ios-validation.yml \
+              --branch "$BRANCH" \
+              --status "$status" \
+              --json databaseId \
+              --limit 100 |
+            jq -r '.[].databaseId' |
+            while read -r run_id; do
+              [ -n "$run_id" ] || continue
+              if [ "$run_id" != "$CURRENT_RUN_ID" ]; then
+                echo "Cancelling superseded iOS validation run $run_id"
+                gh run cancel "$run_id" --repo "$GH_REPO" || true
+              fi
+            done
+          done
+
   ios:
+    needs: cancel-stale
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -46,7 +90,7 @@ jobs:
           xcodebuild -version | grep -Fx 'Build version 27A266a'
           test "$(xcrun --sdk iphoneos --show-sdk-build-version)" = 24A430
           host_arch="$(uname -m)"
-          printf 'Runner architecture: %s\n' "$host_arch"
+          printf 'Runner architecture: %s\\n' "$host_arch"
           test "$host_arch" = arm64
           df -h .
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
