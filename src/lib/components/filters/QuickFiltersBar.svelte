@@ -20,9 +20,9 @@
 
 <ProgressiveBlur
 	data-fixed-header
-	class="fixed top-0 left-0 z-10 w-full px-safe"
+	class="fixed top-0 left-0 z-10 w-full px-safe liquid-filter-shell"
 	bgClass="bg-linear-to-b from-background to-transparent"
-	contentClass="flex flex-col pt-fixed-header"
+	contentClass="flex flex-col pt-fixed-header liquid-filter-content"
 	direction="topToBottom"
 	{@attach topChrome}
 >
@@ -31,7 +31,7 @@
 		aria-label={t("browse.quickFilters.a11y.toolbar")}
 		data-scroll-intent="x"
 		class={[
-			"scrollbar-thin -mt-1 flex gap-0.5 overflow-x-auto p-4 pt-1",
+			"scrollbar-thin -mt-1 flex gap-0.5 overflow-x-auto p-4 pt-1 liquid-filter-rail",
 			contentClass,
 		]}
 		{@attach chips.container}
