@@ -14,7 +14,7 @@
 
 <ProgressiveBlur
 	direction="topToBottom"
-	class="absolute z-10 h-19 w-full shrink-0"
+	class="absolute z-10 h-19 w-full shrink-0 liquid-chat-header"
 	bgClass="bg-linear-to-b max-split:from-background split:from-card to-transparent"
 	contentClass="flex items-center h-full"
 	tag="nav"
