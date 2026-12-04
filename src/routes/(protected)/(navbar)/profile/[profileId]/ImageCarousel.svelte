@@ -177,12 +177,12 @@
 </script>
 
 <div
-	class="relative aspect-3/4 h-auto max-h-photo w-full"
+	class="relative aspect-3/4 h-auto max-h-photo w-full liquid-profile-gallery"
 	{@attach devicePixelHeight}
 >
 	{#if medias.length}
 		<div
-			class="carousel relative flex size-full max-h-(--device-pixel-height) snap-y snap-mandatory flex-col overflow-auto *:snap-center"
+			class="carousel relative flex size-full max-h-(--device-pixel-height) snap-y snap-mandatory flex-col overflow-auto *:snap-center liquid-profile-gallery-track"
 			bind:this={gallery}
 			{@attach photos.container}
 			onscroll={() => {
