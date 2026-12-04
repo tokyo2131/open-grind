@@ -1,0 +1,77 @@
+name: Open Grind frontend validation
+
+on:
+  push:
+    paths:
+      - .github/workflows/frontend-validation.yml
+      - src/**
+      - tests/**
+      - static/**
+      - patches/**
+      - scripts/i18n/**
+      - scripts/gen-i18n.ts
+      - scripts/check-release-bundle.ts
+      - scripts/patch-deps.ts
+      - scripts/no-bun-test.ts
+      - src-tauri/patches/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - svelte.config.*
+      - vite.config.*
+      - tsconfig.json
+      - eslint.config.*
+  pull_request:
+    paths:
+      - .github/workflows/frontend-validation.yml
+      - src/**
+      - tests/**
+      - static/**
+      - patches/**
+      - scripts/i18n/**
+      - scripts/gen-i18n.ts
+      - scripts/check-release-bundle.ts
+      - scripts/patch-deps.ts
+      - scripts/no-bun-test.ts
+      - src-tauri/patches/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - svelte.config.*
+      - vite.config.*
+      - tsconfig.json
+      - eslint.config.*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-grind-frontend-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Svelte and TypeScript checks
+        run: bun run check
+
+      - name: ESLint
+        run: bun run lint
+
+      - name: Unit tests
+        run: bun run test:unit
+
+      - name: Production frontend build
+        run: bun run build
