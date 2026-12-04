@@ -75,7 +75,7 @@ jobs:
 
           unset APP_STORE_CONNECT_PRIVATE_KEY
 
-      - name: Build and upload signed TestFlight IPA
+      - name: Build signed TestFlight IPA without duplicate upload
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
         run: |
@@ -83,7 +83,15 @@ jobs:
 
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
-            bun run package:ios -- --testflight --upload
+            bun run package:ios -- --testflight
+
+      - name: Save signed IPA as downloadable ZIP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: open-grind-0.5.4-12000-signed-ipa
+          path: src-tauri/gen/apple/build/arm64/Open Grind.ipa
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Remove signing key
         if: always()
