@@ -88,7 +88,7 @@ jobs:
       - name: Save signed IPA as downloadable ZIP
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: open-grind-0.5.4-12000-signed-ipa
+          name: open-grind-0.5.4-12001-signed-ipa
           path: src-tauri/gen/apple/build/arm64/Open Grind.ipa
           if-no-files-found: error
           retention-days: 7
