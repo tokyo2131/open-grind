@@ -45,6 +45,9 @@ jobs:
             bun run test:unit scripts/ios
           '
 
+      - name: Build pinned Tauri extension-signing fix
+        run: nix develop .#macos --command env -u SDKROOT -u DEVELOPER_DIR bash scripts/ios/build-testflight-tauri.sh
+
       - name: Install App Store Connect key
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}

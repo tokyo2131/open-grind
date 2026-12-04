@@ -116,7 +116,13 @@ await $`mkdir -p ${`${root}/src-tauri/gen/apple/assets`}`;
 await Bun.write(licenseTarget, Bun.file(licenseSource));
 await $`rm -f ${IPA}`;
 try {
-	await $`bun tauri ios build --target aarch64 --export-method app-store-connect --ci`
+	const tauri = Bun.env.RUNNER_TEMP
+		? [`${Bun.env.RUNNER_TEMP}/testflight-tauri-cli/bin/cargo-tauri`]
+		: ["bun", "tauri"];
+	if (Bun.env.RUNNER_TEMP && !(await Bun.file(tauri[0]!).exists())) {
+		fail("The pinned Tauri extension-signing build is missing");
+	}
+	await $`${tauri} ios build --target aarch64 --export-method app-store-connect --ci`
 		.cwd(root)
 		.env(environment);
 } finally {
