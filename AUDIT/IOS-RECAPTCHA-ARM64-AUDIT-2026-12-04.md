@@ -80,9 +80,19 @@ Relevant upstream history:
 - https://github.com/Brendonovich/swift-rs/commit/88b228b2f4d6bb355da6636a5ffef1a3d078c191 — narrowed the `--triple` path to cross-compilation and refined product-path handling.
 - https://github.com/Brendonovich/swift-rs/tree/1.0.9 — version-matched release source.
 
-The stated `75a17c1b94f8844d8bfc9bb98b75dd90ab5cb7fa` commit was not found in public GitHub history. That does not prove a local/private copy never existed. It does mean the exact diff cannot be restored from the public repository. Do not vendor or patch `swift-rs` solely to replace the host-architecture logic without a native reproduction showing the locked 1.0.9 path fails.
+The project master archive records `75a17c1b94f8844d8bfc9bb98b75dd90ab5cb7fa` as a local commit on `integration/ios-recaptcha-native`, created for Intel/Xcode 26.6; the uploaded source archive omitted `.git`, and the commit is not in public GitHub history. Its exact diff and parent relationship therefore cannot be reconstructed from the public repository. That historical Intel/Xcode 26.6 failure is not the same environment as the current Xcode 27 target-aware path. Do not vendor or patch `swift-rs` solely to replace the host-architecture logic without a native reproduction showing the locked 1.0.9 Xcode 27 path fails.
 
 **Required validation:** run the locked build on the `xcode-27` Apple Silicon runner and inspect the emitted SwiftPM command. For an iPhoneOS build it must use the Cargo-derived `arm64-apple-ios...` triple with the `iphoneos` SDK. If the simulator path is required, verify `arm64-apple-ios...-simulator` with `iphonesimulator`. Confirm the Swift archive is found and the final Rust/Swift link succeeds. The current branch workflow now asserts the runner is `arm64` before building.
+
+### OG-BUILD-002 — the Xcode 27 symbol-globalisation tool is provisioned
+
+**Status: Positive control. Native confirmation pending.**
+
+`swift-rs 1.0.9` contains an Xcode 27 workaround that promotes Swift `@_cdecl` exports in static products with `llvm-objcopy`. If the tool is missing, the build helper warns and the final Rust link can still fail on local-only symbols.
+
+The repository's `nix/ios.nix` explicitly adds `(common.rustToolchain.override { extensions = [ "llvm-tools" ]; })` to the iOS build runtime. `scripts/package-ios.ts` runs `nix run .#build-ios` for its default, non-TestFlight path, and that Nix derivation runs the build. `rust-toolchain.toml` pins Rust 1.95.0 and includes the iOS device and simulator targets. The locked build path therefore provisions the required Rust LLVM tools rather than relying on a developer's globally installed `llvm-objcopy`.
+
+**Required validation:** the native build log must show no `llvm-objcopy not found` warning and must complete the final Rust/Swift link. The source configuration is correct, but the queued workflow has not yet proved the binary is present at the path `swift-rs` expects.
 
 ### OG-RECAPTCHA-001 — manual XCFramework extraction still needs binary verification
 
@@ -156,6 +166,7 @@ These controls do not replace a successful native build, an independent source a
 - Saved patch inspection: completed.
 - Upstream issue/specification cross-check: completed.
 - Locked `swift-rs 1.0.9` target-aware Xcode 27 path review: completed.
+- Nix iOS toolchain `llvm-tools` provisioning: confirmed in source; native `llvm-objcopy` execution pending.
 - Google SDK `Package.swift` and upstream `Package.resolved` at the pinned revision: inspected.
 - Exact Google XCFramework binary metadata/file type: not inspected.
 - Raw Google assessment response and diagnostic logs: not inspected.
