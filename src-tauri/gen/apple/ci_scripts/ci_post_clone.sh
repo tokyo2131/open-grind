@@ -18,8 +18,12 @@ rust_bin="$(brew --prefix rustup)/bin"
 node_bin="$(brew --prefix node@24)/bin"
 brew_bin="$(brew --prefix)/bin"
 export PATH="$rust_bin:$node_bin:$brew_bin:$HOME/.cargo/bin:$PATH"
-rustup toolchain install "$toolchain" --profile minimal --target aarch64-apple-ios
+# swift-rs uses llvm-objcopy to restore Swift C exports under Xcode 27.
+rustup toolchain install "$toolchain" --profile minimal --target aarch64-apple-ios --component llvm-tools
 export RUSTUP_TOOLCHAIN="$toolchain"
+sysroot="$(rustc --print sysroot)"
+host="$(rustc -vV | sed -n 's/^host: //p')"
+test -x "$sysroot/lib/rustlib/$host/bin/llvm-objcopy"
 export CMAKE_GENERATOR=Ninja
 cd "$root"
 bun install --frozen-lockfile
