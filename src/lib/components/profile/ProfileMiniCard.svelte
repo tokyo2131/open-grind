@@ -200,7 +200,7 @@
 			? t("profile.miniCard.a11y.anonymous")
 			: undefined}
 		class={[
-			"@container relative flex aspect-square items-end overflow-hidden",
+			"@container relative flex aspect-square items-end overflow-hidden liquid-profile-card",
 			className,
 		]}
 	>
@@ -209,7 +209,7 @@
 {:else}
 	<div
 		class={[
-			"@container relative flex aspect-square items-end overflow-hidden",
+			"@container relative flex aspect-square items-end overflow-hidden liquid-profile-card",
 			className,
 		]}
 	>

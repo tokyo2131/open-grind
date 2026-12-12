@@ -39,7 +39,7 @@
 <main class="screen-nav-host">
 	<div
 		data-slot="me-scroller"
-		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-none"
+		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-none liquid-settings-scroll"
 		{@attach scrollsToTopOnStatusBarTap}
 	>
 		<div class="flex w-full p-4 pb-nav-clear">

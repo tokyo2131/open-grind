@@ -123,7 +123,7 @@
 	direction="bottomToTop"
 	tag="nav"
 	aria-label={t("shell.navBar.a11y.navigation")}
-	class="fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav"
+	class="fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav liquid-nav-shell"
 	bgClass="bg-linear-to-t from-background to-transparent"
 	hidden={softKeyboardShrinksPage()}
 	{@attach bottomChrome}
@@ -131,13 +131,13 @@
 	<div
 		role="toolbar"
 		aria-label={t("shell.navBar.a11y.sections")}
-		class="flex justify-center gap-2 px-1"
+		class="flex justify-center gap-2 px-1 liquid-nav-content"
 		{@attach tabs.container}
 	>
 		<div
 			class={[
 				tabsListVariants({ variant: "default" }),
-				"links min-w-0 [&>a>svg]:size-5!",
+				"links min-w-0 [&>a>svg]:size-5! liquid-nav-dock",
 			]}
 		>
 			<a
@@ -204,7 +204,7 @@
 			aria-current={currentSection === "me" ? "page" : undefined}
 			onclick={tabNavigation({ href: "/settings" })}
 			class={[
-				"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none",
+				"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none liquid-nav-profile",
 				{
 					"border-2 border-accent": currentTab === "me",
 					"border-border": currentTab !== "me",

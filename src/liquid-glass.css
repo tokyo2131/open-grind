@@ -1,0 +1,255 @@
+/* Free Grind-inspired, independently styled Open Grind presentation.
+ * Keep photos and content primary; glass is reserved for controls.
+ * No changes to routes, API, sessions or authentication.
+ */
+:root {
+  color-scheme: dark;
+  --background: #101114;
+  --foreground: #f6f6f8;
+  --card: #1b1d22;
+  --card-foreground: #f6f6f8;
+  --popover: #202227;
+  --popover-foreground: #f6f6f8;
+  --primary: #ffd34e;
+  --primary-foreground: #211900;
+  --secondary: #24262b;
+  --secondary-foreground: #f4f4f5;
+  --muted: #292b30;
+  --muted-foreground: #b1b3ba;
+  --accent: #ffd34e;
+  --accent-foreground: #211900;
+  --destructive: #ff6267;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #ffd34e;
+  --focus-ring: rgb(255 211 78 / 85%);
+  --message-bubble-in: #292c32;
+  --message-bubble-out: #ffd34e;
+  --glass-controls-bg: rgb(25 27 31 / 82%);
+  --glass-controls-subdued-bg: rgb(25 27 31 / 65%);
+}
+html, body {
+  background-color: var(--background);
+  background-image: none;
+}
+::selection { color: #211900; background: #ffd34e; }
+
+/* Compact, three-across browse surface. The existing virtualizer reads
+   computed tracks and --photo-grid-aspect; keep both consistent. */
+@media (max-width: 599px) {
+  [data-slot="grid-content"] {
+    padding-inline: max(5px, var(--safe-area-left)) max(5px, var(--safe-area-right));
+  }
+  [data-slot="grid-cells"].photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --photo-grid-aspect: 1 / 1;
+    gap: 3px;
+    border-radius: 8px;
+  }
+  [data-slot="grid-cells"].photo-grid .aspect-square {
+    aspect-ratio: 1 / 1;
+  }
+}
+.liquid-profile-card {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 7px !important;
+  background: #25272b;
+  box-shadow: none;
+}
+.liquid-profile-card::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 48%), transparent 38%, transparent 64%, rgb(0 0 0 / 58%));
+}
+.liquid-profile-card > div:not(:first-child),
+.liquid-profile-card > span { z-index: 2; }
+.liquid-profile-card .media-pill {
+  background: rgb(0 0 0 / 58%);
+  color: white;
+  border: 0;
+  box-shadow: none;
+}
+[data-slot="grid-cells"] .liquid-profile-card > div.z-1.flex.w-full {
+  position: absolute;
+  inset: 3px 3px auto;
+  width: auto;
+  padding: 0;
+}
+[data-slot="grid-cells"] .liquid-profile-card .profile-card-distance {
+  top: auto;
+  bottom: 5px;
+  right: 5px;
+  color: white;
+  font-size: 11px;
+  text-shadow: 0 1px 4px black;
+}
+[data-slot="grid-cells"] .liquid-profile-card > div.absolute.inset-s-2 {
+  inset-block-start: auto;
+  bottom: 5px;
+  inset-inline-start: 5px;
+}
+
+/* A single compact glass navigation surface, with a separate profile
+   button inside the same visual group. No glow or floating neon pill. */
+.liquid-nav-shell { background: transparent; }
+.liquid-nav-content {
+  width: calc(100% - 16px);
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 4px;
+  gap: 4px;
+  align-items: center;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 20px;
+  background: rgb(27 29 34 / 84%);
+  -webkit-backdrop-filter: blur(24px) saturate(125%);
+  backdrop-filter: blur(24px) saturate(125%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 6px 24px rgb(0 0 0 / 26%);
+}
+.liquid-nav-dock {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  height: 50px;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.liquid-nav-dock a {
+  flex: 1 1 0;
+  max-width: none;
+  min-width: 0;
+  min-height: 44px;
+  height: 50px;
+  padding: 4px 3px;
+  gap: 3px;
+  border-radius: 14px;
+  color: var(--muted-foreground);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.liquid-nav-dock a[data-active="true"] {
+  transform: none;
+  background: #ffd34e;
+  color: #211900 !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+.liquid-nav-dock a svg { filter: none; }
+.liquid-nav-profile {
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 15%) !important;
+  border-radius: 15px;
+  background: #303238 !important;
+  box-shadow: none;
+}
+.liquid-nav-profile[aria-current="page"] {
+  border: 2px solid #ffd34e !important;
+}
+
+/* Compact filters, readable labels, obvious selected state. */
+.liquid-filter-content {
+  padding-top: calc(var(--safe-area-top) + 0.5rem);
+}
+.liquid-filter-rail {
+  gap: 5px;
+  padding: 5px 8px 8px;
+  scrollbar-width: none;
+}
+.liquid-filter-rail::-webkit-scrollbar { display: none; }
+.liquid-filter-chip {
+  min-height: 2.25rem;
+  border-radius: 11px !important;
+  border: 1px solid rgb(255 255 255 / 11%) !important;
+  color: #f4f4f5 !important;
+  background: rgb(36 38 43 / 88%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.liquid-filter-chip[data-active="true"],
+.liquid-filter-chip[aria-expanded="true"],
+.liquid-filter-toggle[data-state="on"] {
+  color: #211900 !important;
+  background: #ffd34e !important;
+  border-color: transparent !important;
+}
+[data-slot="safe-area-strip"] {
+  background-color: rgb(16 17 20 / 90%) !important;
+}
+
+/* Quiet content surfaces; preserve existing component interactions. */
+[data-slot="item"].liquid-profile-item,
+[data-slot="me-scroller"] [data-slot="item"],
+[data-slot="conversations-scroller"] [data-slot="item"],
+.liquid-profile-section {
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 13px;
+  background: #1b1d22 !important;
+  box-shadow: none;
+}
+.liquid-profile-section { padding: 0.9rem; }
+.liquid-profile-section > span:first-child {
+  color: var(--muted-foreground);
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+.liquid-profile-gallery {
+  overflow: hidden;
+  border-radius: 13px;
+  background: #202227;
+}
+.liquid-profile-gallery-track { scrollbar-width: none; }
+.liquid-profile-body { gap: .4rem; }
+.liquid-profile-body h1 { letter-spacing: -.025em; }
+.liquid-profile-actions,
+[data-slot="message-composer-field"] {
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(34 36 41 / 88%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+  backdrop-filter: blur(20px) saturate(125%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+[data-slot="message-bubble"].bg-message-bubble-in {
+  background: #292c32 !important;
+  color: #f6f6f8;
+}
+[data-slot="message-bubble"].bg-message-bubble-out {
+  background: #ffd34e !important;
+  color: #211900 !important;
+}
+.liquid-settings-scroll [data-slot="item"] { border-radius: 13px; }
+.liquid-auth-screen { align-items: center; justify-content: center; }
+.liquid-auth-card {
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 22px;
+  background: #1b1d22 !important;
+}
+.liquid-auth-card input {
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 12px;
+  background: #111216;
+}
+.liquid-auth-card button[type="submit"] {
+  color: #211900;
+  background: #ffd34e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-nav-dock a { transition: none; }
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .liquid-nav-content, .liquid-filter-chip, .liquid-profile-actions,
+  [data-slot="message-composer-field"] {
+    background-color: #24262b;
+  }
+}

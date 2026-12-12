@@ -33,11 +33,14 @@
 	aria-describedby={opensDrawer && active ? activeDescriptionId : undefined}
 	data-active={active || undefined}
 	{onclick}
-	class={{
-		"bg-white text-popover hover:bg-neutral-200 aria-expanded:bg-white aria-expanded:text-popover":
-			active,
-		"active:translate-y-px": opensDrawer,
-	}}
+	class={[
+		"liquid-filter-chip",
+		{
+			"bg-white text-popover hover:bg-neutral-200 aria-expanded:bg-white aria-expanded:text-popover":
+				active,
+			"active:translate-y-px": opensDrawer,
+		},
+	]}
 	{...restProps}
 >
 	{@render children()}
