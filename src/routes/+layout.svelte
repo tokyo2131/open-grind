@@ -84,13 +84,14 @@
 
 	import { PUBLIC_TEST_INSETS } from "$app/env/public";
 
+	import faviconPng from "#lib/assets/favicon.png";
 	import AccountStatusAlert from "#lib/components/feedback/AccountStatusAlert.svelte";
 	import CopyErrorConfirmAlert from "#lib/components/feedback/CopyErrorConfirmAlert.svelte";
 	import EntitlementBypassAlert from "#lib/components/feedback/EntitlementBypassAlert.svelte";
 	import GoogleHandoffConfirmAlert from "#lib/components/feedback/GoogleHandoffConfirmAlert.svelte";
 	import RequestBlockedAlert from "#lib/components/feedback/RequestBlockedAlert.svelte";
 	import SessionErrorAlert from "#lib/components/feedback/SessionErrorAlert.svelte";
-	import FrostFilters from "#lib/components/shared/FrostFilters.svelte";
+	import BackdropBlurFilters from "#lib/components/shared/BackdropBlurFilters.svelte";
 	import faviconSvg from "../../contrib/logo/open-grind.svg";
 
 	let { children }: { children?: import("svelte").Snippet } = $props();
@@ -165,6 +166,7 @@
 </script>
 
 <svelte:head>
+	<link rel="icon" href={faviconPng} sizes="any" />
 	<link rel="icon" href={faviconSvg} type="image/svg+xml" />
 </svelte:head>
 <div
@@ -189,7 +191,7 @@
 	]}
 	style:height="var(--safe-area-bottom)"
 ></div>
-<FrostFilters />
+<BackdropBlurFilters />
 <IconContext values={{ "aria-hidden": true }}>
 	<div data-slot="toast-host" class="contents">
 		<Toaster

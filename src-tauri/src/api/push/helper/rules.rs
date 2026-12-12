@@ -13,8 +13,7 @@ use relay_protocol::{Enrollment, RelayKey};
 
 use super::HelperState;
 
-pub(super) const REFRESH_TASK: &str =
-	"dev.estopia.free-grind.v7ZC5GS4A6N.push-refresh";
+pub(super) const REFRESH_TASK: &str = "dev.estopia.free-grind.v7ZC5GS4A6N.push-refresh";
 const SCHEME_SEPARATOR: &str = "://";
 const AUTHORITY_END: [char; 3] = ['/', '?', '#'];
 

@@ -1,6 +1,6 @@
 {
 	"name": "open-grind",
-	"version": "0.1.0-rc.2-dev",
+	"version": "0.5.4-dev",
 	"license": "MIT",
 	"author": "Open Grind Governance (https://opengrind.org/governance)",
 	"type": "module",
@@ -10,7 +10,7 @@
 	"scripts": {
 		"postinstall": "bun run patch-deps",
 		"build": "bun run patch-deps && bun run check:i18n-release && vite build && bun run check:release-bundle",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --config ./vite.config.mjs",
 		"check:tools": "bun x tsc --noEmit -p tsconfig.tools.json && bun x tsc --noEmit -p scripts/store-screenshots && bun x tsc --noEmit -p scripts/i18n-screenshots",
 		"check:config": "opengrind-config check",
 		"check:deps": "cargo deny --manifest-path src-tauri/Cargo.toml check && bun audit --ignore=GHSA-gcqx-w48m-w2h4 && bun audit --cwd docs --ignore=GHSA-vfj7-8cjw-p6xm",

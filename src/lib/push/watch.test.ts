@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runningOn } from "#lib/test/platform.ts";
-import type { FastSource, PushErrorReason, PushToken } from "./types";
+import type {
+	FastSource,
+	PushErrorReason,
+	PushSignal,
+	PushToken,
+	RelaySetupStage,
+} from "./types";
 
-type PushWatcher = (event: {
-	deeplinkPending: boolean;
-	tokenChanged: boolean;
-}) => void;
+type PushWatcher = (event: PushSignal) => void;
 
 const goto = vi.hoisted(() => vi.fn<(route: string) => Promise<void>>());
 const signOut = vi.hoisted(() => ({
@@ -26,6 +29,7 @@ const notifications = vi.hoisted(() => ({
 const delivery = vi.hoisted(() => ({
 	fallBackToSlow: vi.fn<(args: { error: unknown }) => Promise<void>>(),
 	recoverRelay: vi.fn<(error: unknown) => Promise<boolean>>(),
+	relaySetupReached: vi.fn<(stage: RelaySetupStage) => void>(),
 }));
 const categories = vi.hoisted(() => ({
 	loadNotificationCategories: vi.fn<() => Promise<void>>(),
@@ -54,6 +58,10 @@ const push = vi.hoisted(() => ({
 	watchPush: vi.fn<(watcher: PushWatcher) => Promise<void>>(),
 }));
 
+const iosDelivery = vi.hoisted(() => ({
+	deliversThroughHelperOnIos: vi.fn(() => false),
+}));
+
 vi.mock("$app/navigation", () => ({ goto }));
 vi.mock("#lib/api/sign-out.ts", () => signOut);
 vi.mock("#lib/api/settings/account.ts", () => account);
@@ -64,6 +72,7 @@ vi.mock("./categories.svelte", () => categories);
 vi.mock("./chat-withdrawals", () => chatWithdrawals);
 vi.mock("./read-sync", () => readSync);
 vi.mock("./index", () => push);
+vi.mock("./ios-delivery.svelte", () => iosDelivery);
 vi.mock("@tauri-apps/api/window", () => ({
 	getCurrentWindow: () => ({
 		onFocusChanged: (listener: (event: { payload: boolean }) => void) => {
@@ -98,6 +107,7 @@ beforeEach(() => {
 	focusListeners.length = 0;
 	goto.mockResolvedValue(undefined);
 	push.pushAvailableHere.mockReturnValue(true);
+	iosDelivery.deliversThroughHelperOnIos.mockReturnValue(false);
 	push.inFastMode.mockResolvedValue(true);
 	push.currentFastSource.mockResolvedValue("addon");
 	push.fastModeOptions.mockReturnValue(["addon", "relay"]);
@@ -131,6 +141,35 @@ describe("watching push", () => {
 		expect(signOut.onSignOut).not.toHaveBeenCalled();
 		expect(categories.loadNotificationCategories).not.toHaveBeenCalled();
 		expect(chatWithdrawals.watchChatWithdrawals).not.toHaveBeenCalled();
+	});
+
+	it("opens the chat of a notification tapped in Open Grind Notifications, and nothing more", async () => {
+		runningOn("ios");
+		push.pushAvailableHere.mockReturnValue(false);
+		iosDelivery.deliversThroughHelperOnIos.mockReturnValue(true);
+		push.takePushDeeplink
+			.mockResolvedValueOnce("grindr://conversation?id=1:2")
+			.mockResolvedValueOnce("grindr://taps-inbox");
+		const module = await freshModule();
+
+		await module.startPushWatch();
+
+		expect(goto).toHaveBeenCalledExactlyOnceWith("/chat/1%3A2");
+
+		const [watcher] = push.watchPush.mock.calls[0] ?? [];
+		watcher?.({
+			deeplinkPending: true,
+			tokenChanged: false,
+			setupStage: null,
+		});
+		await vi.waitFor(() => {
+			expect(goto).toHaveBeenLastCalledWith("/interest/taps");
+		});
+		expect(signOut.onSignOut).not.toHaveBeenCalled();
+		expect(chatWithdrawals.watchChatWithdrawals).not.toHaveBeenCalled();
+		expect(notifications.reconcileNotifications).not.toHaveBeenCalled();
+		expect(categories.loadNotificationCategories).not.toHaveBeenCalled();
+		expect(account.registerPushToken).not.toHaveBeenCalled();
 	});
 
 	it("rechecks notifications each time a desktop window regains focus", async () => {
@@ -263,13 +302,36 @@ describe("watching push", () => {
 		expect(account.registerPushToken).not.toHaveBeenCalled();
 	});
 
+	it("hands a push server setup stage to the setup and does nothing else", async () => {
+		const module = await freshModule();
+		await module.startPushWatch();
+		const [watcher] = push.watchPush.mock.calls[0] ?? [];
+		vi.clearAllMocks();
+
+		watcher?.({
+			deeplinkPending: false,
+			tokenChanged: false,
+			setupStage: "waiting-for-proof",
+		});
+
+		expect(delivery.relaySetupReached).toHaveBeenCalledExactlyOnceWith(
+			"waiting-for-proof",
+		);
+		expect(push.takePushDeeplink).not.toHaveBeenCalled();
+		expect(push.inFastMode).not.toHaveBeenCalled();
+	});
+
 	it("registers the rotated token when the add-on reports one", async () => {
 		const module = await freshModule();
 		await module.startPushWatch();
 		account.registerPushToken.mockClear();
 
 		const [watcher] = push.watchPush.mock.calls[0] ?? [];
-		watcher?.({ deeplinkPending: false, tokenChanged: true });
+		watcher?.({
+			deeplinkPending: false,
+			tokenChanged: true,
+			setupStage: null,
+		});
 		await vi.waitFor(() => {
 			expect(account.registerPushToken).toHaveBeenCalledWith(token);
 		});
@@ -348,7 +410,11 @@ describe("losing Fast mode", () => {
 		push.pushErrorReason.mockReturnValue(null);
 
 		const [watcher] = push.watchPush.mock.calls[0] ?? [];
-		watcher?.({ deeplinkPending: false, tokenChanged: true });
+		watcher?.({
+			deeplinkPending: false,
+			tokenChanged: true,
+			setupStage: null,
+		});
 		await vi.waitFor(() => {
 			expect(delivery.fallBackToSlow).toHaveBeenCalledWith({ error });
 		});
@@ -376,7 +442,11 @@ describe("keeping the fcm-relay token registered", () => {
 		push.registerRelay.mockClear();
 
 		const [watcher] = push.watchPush.mock.calls[0] ?? [];
-		watcher?.({ deeplinkPending: false, tokenChanged: true });
+		watcher?.({
+			deeplinkPending: false,
+			tokenChanged: true,
+			setupStage: null,
+		});
 		await vi.waitFor(() => {
 			expect(push.registerRelay).toHaveBeenCalledOnce();
 		});

@@ -22,6 +22,7 @@
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
 	import AboutMe from "./AboutMe.svelte";
+	import CreationEstimate from "./CreationEstimate.svelte";
 	import Distance from "./Distance.svelte";
 	import Genders from "./fields/GendersPronouns.svelte";
 	import HivStatusIcon from "./fields/HivStatusIcon.svelte";
@@ -98,7 +99,9 @@
 			<NewBadge {isNew} />
 		</div>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
-			<div class="mt-2 flex items-center gap-3 text-sm">
+			<div
+				class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm"
+			>
 				{#if sexualPosition !== null && sexualPosition !== undefined}
 					<SexualPosition {sexualPosition} />
 				{/if}
@@ -187,5 +190,6 @@
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
+		<CreationEstimate profileId={profileState.profileId} />
 	</div>
 {/if}

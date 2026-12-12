@@ -4,6 +4,13 @@ import { $ } from "bun";
 
 import { XCRUN } from "../lib/xcrun";
 import {
+	type Plist,
+	PUSH_ENVIRONMENT,
+	validateProvisioningProfile,
+} from "./provisioning-profile";
+
+export { validateProvisioningProfile } from "./provisioning-profile";
+import {
 	importedSymbol,
 	undeclaredCategories,
 	usedCategories,
@@ -22,7 +29,6 @@ const FALSE_INFO_PLIST_KEYS = [
 	"MKSellsDigitalGoods",
 ];
 const SHARED_VERSION_KEYS = ["CFBundleShortVersionString", "CFBundleVersion"];
-const PUSH_ENVIRONMENT = "production";
 
 export type IpaDistribution = "testflight" | "sideload";
 
@@ -63,16 +69,31 @@ async function signedEntitlements(
 	}
 	return JSON.parse(signed.stdout.toString()) as Record<string, unknown>;
 }
+async function provisioningProfile(bundle: string): Promise<Plist> {
+	const path = `${bundle}/embedded.mobileprovision`;
+	if (!existsSync(path))
+		throw new Error(`${bundle} has no embedded.mobileprovision`);
+	const decoded =
+		await $`/usr/bin/security cms -D -i ${path} | /usr/bin/plutil -convert json -o - -`
+			.nothrow()
+			.quiet();
+	if (decoded.exitCode !== 0)
+		throw new Error(`${bundle} has an unreadable provisioning profile`);
+	return JSON.parse(decoded.stdout.toString()) as Plist;
+}
+
 async function requireSignedBundleIdentity({
 	bundle,
 	bundleIdentifier,
 	developerTeam,
 	appGroup,
+	push = false,
 }: {
 	bundle: string;
 	bundleIdentifier: string;
 	developerTeam: string;
 	appGroup: string;
+	push?: boolean;
 }): Promise<Record<string, unknown>> {
 	const actualBundleIdentifier = await infoPlistValue({
 		bundle,
@@ -117,6 +138,14 @@ async function requireSignedBundleIdentity({
 	if (!Array.isArray(groups) || !groups.includes(appGroup)) {
 		throw new Error(`${bundle} is missing signed App Group ${appGroup}`);
 	}
+	validateProvisioningProfile({
+		profile: await provisioningProfile(bundle),
+		signed: entitlements,
+		bundleIdentifier,
+		developerTeam,
+		appGroup,
+		push,
+	});
 	return entitlements;
 }
 
@@ -195,7 +224,24 @@ async function requireNotificationService(
 		bundleIdentifier: identity.bundleIdentifier,
 		developerTeam: identity.developerTeam,
 		appGroup: identity.appGroup,
+		push: true,
 	});
+	const extensionPoint = await infoPlistValue({
+		bundle: extension,
+		key: "NSExtension.NSExtensionPointIdentifier",
+	});
+	const principalClass = await infoPlistValue({
+		bundle: extension,
+		key: "NSExtension.NSExtensionPrincipalClass",
+	});
+	if (
+		extensionPoint !== "com.apple.usernotifications.service" ||
+		principalClass !== "NotificationService"
+	) {
+		throw new Error(
+			`${extension} is not configured as the NotificationService extension`,
+		);
+	}
 	await requireSignedBundleIdentity({
 		bundle: extension,
 		bundleIdentifier: `${identity.bundleIdentifier}.NotificationService`,

@@ -144,13 +144,10 @@ export interface Messages {
 	"browse.rightNow.join.running.active": { time: string };
 	"browse.rightNow.join.running.off": { time: string };
 	"browse.rightNow.ownPost.alreadyRunning": undefined;
-	"browse.rightNow.ownPost.ended": undefined;
 	"browse.rightNow.ownPost.errors.joinFailed": undefined;
-	"browse.rightNow.ownPost.errors.restartFailed": undefined;
 	"browse.rightNow.ownPost.errors.saveFailed": undefined;
 	"browse.rightNow.ownPost.errors.turnOffFailed": undefined;
 	"browse.rightNow.ownPost.errors.turnOnFailed": undefined;
-	"browse.rightNow.ownPost.goAgain": undefined;
 	"browse.rightNow.ownPost.noFreePosts": undefined;
 	"browse.rightNow.ownPost.rejected": undefined;
 	"browse.rightNow.ownPost.why": undefined;
@@ -769,6 +766,7 @@ export interface Messages {
 	"profile.bodyType.stocky": undefined;
 	"profile.bodyType.toned": undefined;
 	"profile.bottomNav.a11y.navigation": undefined;
+	"profile.creationEstimate": { date: string };
 	"profile.ethnicity.asian": undefined;
 	"profile.ethnicity.black": undefined;
 	"profile.ethnicity.latino": undefined;
@@ -979,10 +977,15 @@ export interface Messages {
 	"settings.app.discreetAppIcon.errors.changeFailed": undefined;
 	"settings.app.discreetAppIcon.errors.nameTaken": { appName: string };
 	"settings.app.discreetAppIcon.errors.renameNeedsAdmin": undefined;
+	"settings.app.discreetAppIcon.hideName.dock": undefined;
+	"settings.app.discreetAppIcon.hideName.hideApp": undefined;
+	"settings.app.discreetAppIcon.hideName.largeIcons": undefined;
+	"settings.app.discreetAppIcon.hideName.title": undefined;
 	"settings.app.discreetAppIcon.renameNeedsAdmin": undefined;
 	"settings.app.discreetAppIcon.restart.android": { appName: string };
 	"settings.app.discreetAppIcon.restart.macos": { appName: string };
 	"settings.app.discreetAppIcon.stillShown.android": undefined;
+	"settings.app.discreetAppIcon.stillShown.ios": undefined;
 	"settings.app.discreetAppIcon.stillShown.linux": undefined;
 	"settings.app.discreetAppIcon.stillShown.macos": undefined;
 	"settings.app.discreetAppIcon.stillShown.windows": undefined;
@@ -1068,6 +1071,12 @@ export interface Messages {
 	"settings.notifications.consent.apple.body": undefined;
 	"settings.notifications.consent.body": undefined;
 	"settings.notifications.consent.privacyPolicy": undefined;
+	"settings.notifications.consent.progress.checkingServer": undefined;
+	"settings.notifications.consent.progress.confirming": undefined;
+	"settings.notifications.consent.progress.sendingProof": undefined;
+	"settings.notifications.consent.progress.waitingForDistributor": undefined;
+	"settings.notifications.consent.progress.waitingForProof": undefined;
+	"settings.notifications.consent.progress.waitingForToken": undefined;
 	"settings.notifications.consent.title": undefined;
 	"settings.notifications.enable": undefined;
 	"settings.notifications.helper.actions.pairAgain": undefined;
@@ -1400,7 +1409,6 @@ export interface Messages {
 	"updates.push.paused": undefined;
 	"updates.settings.automaticChecks.addonsTitle": undefined;
 	"updates.settings.automaticChecks.description.addonsOnly": undefined;
-	"updates.settings.automaticChecks.description.addonsOnlyWithReason": { reason: string };
 	"updates.settings.automaticChecks.description.app": undefined;
 	"updates.settings.automaticChecks.description.appAndAddons": undefined;
 	"updates.settings.checkNow": undefined;
@@ -1515,6 +1523,7 @@ export interface RichMessages {
 	"media.sheet.tileMenu.a11y.trigger.photo": { position: "placeholder" };
 	"media.sheet.tileMenu.a11y.trigger.video": { position: "placeholder" };
 	"profile.blocked.bugHint": { reportIssueLink: "tag" };
+	"profile.creationEstimate": { date: "placeholder" };
 	"profile.imageCarousel.a11y.photo": { position: "placeholder"; total: "placeholder" };
 	"profile.item.a11y.profileLink": { name: "placeholder" };
 	"profile.miniCard.cappedUnreadCount": { cappedCount: "tag"; count: "count"; srOnly: "tag" };
@@ -1569,6 +1578,5 @@ export interface RichMessages {
 	"updates.addons.recaptcha.installedVersion": { tag: "placeholder" };
 	"updates.addons.recaptcha.updatedVersion": { tag: "placeholder" };
 	"updates.location.description": { folder: "placeholder" };
-	"updates.settings.automaticChecks.description.addonsOnlyWithReason": { reason: "placeholder" };
 	"updates.toasts.updatedTo": { tag: "placeholder" };
 }

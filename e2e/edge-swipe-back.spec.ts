@@ -7,6 +7,7 @@ import {
 	FIRST_ROUTE_COMPILE_MS,
 	installTauriShim,
 	MESSAGE_ROW,
+	offerDisguises,
 } from "./support/app";
 import {
 	backToInbox,
@@ -174,9 +175,9 @@ test.describe("the iOS edge swipe in settings after a language change", () => {
 		await expectEdgeSwipeArmed(page, { armed: true });
 
 		await page
-			.getByRole("option", { name: "German Deutsch", exact: true })
+			.getByRole("option", { name: "Russian Русский", exact: true })
 			.click();
-		await expect(page.locator("html")).toHaveAttribute("lang", "de");
+		await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 		await expectEdgeSwipeArmed(page, { armed: false });
 		await expectEdgeSwipeStaysOff(page);
 
@@ -190,7 +191,7 @@ test.describe("the iOS edge swipe in settings after a language change", () => {
 
 		expect(await startEdgeSwipe(page)).toBe(true);
 		await progressEdgeSwipe(page, 0.5);
-		await expect(ghost(page)).toContainText("Deutsch");
+		await expect(ghost(page)).toContainText("Русский");
 		await releaseEdgeSwipe(page, { commit: true, velocity: 1 });
 
 		await expect(page).toHaveURL(endsWith(APP_SETTINGS));
@@ -201,29 +202,7 @@ test.describe("the iOS edge swipe in settings after a language change", () => {
 
 async function openWithDisguises(page: Page, { path }: { path: string }) {
 	await installTauriShim(page, { platform: "android" });
-	await page.addInitScript(() => {
-		const internals = (
-			window as unknown as {
-				__TAURI_INTERNALS__: {
-					invoke: (
-						cmd: string,
-						args?: unknown,
-						opts?: unknown,
-					) => unknown;
-				};
-			}
-		).__TAURI_INTERNALS__;
-		const passThrough = internals.invoke;
-		internals.invoke = (cmd, args, opts) =>
-			cmd === "disguise_state"
-				? Promise.resolve({
-						available: true,
-						current: "original",
-						presets: [],
-						renameNeedsAdmin: false,
-					})
-				: passThrough(cmd, args, opts);
-	});
+	await offerDisguises(page, { presets: [] });
 	await page.goto(path);
 	await pane(page).waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 	await stackSettled(page);

@@ -1,6 +1,7 @@
 import { $ } from "bun";
 
 import { verifyIpa } from "./ios/ipa";
+import { requireVersion } from "./lib/semver";
 import { XCRUN } from "./lib/xcrun";
 
 const root = Bun.fileURLToPath(new URL("..", import.meta.url)).replace(
@@ -101,11 +102,12 @@ const iosConfig = await Bun.file(
 const appConfig = await Bun.file(`${root}/src-tauri/tauri.conf.json`).json();
 const { bundle } = iosConfig;
 const bundleVersion: string = bundle.iOS.bundleVersion;
+const { major, minor, patch } = requireVersion(appConfig.version);
 const identity = {
 	bundleIdentifier: iosConfig.identifier as string,
 	developerTeam: bundle.iOS.developmentTeam as string,
 	appGroup: "group.dev.estopia.free-grind.v7ZC5GS4A6N",
-	marketingVersion: appConfig.version as string,
+	marketingVersion: `${major}.${minor}.${patch}`,
 };
 
 const exportOptions = Bun.file(EXPORT_OPTIONS);

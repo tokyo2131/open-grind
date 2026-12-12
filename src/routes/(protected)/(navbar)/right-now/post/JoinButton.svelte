@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Attachment } from "svelte/attachments";
+
 	import { FLOATING_CHIP_FLY } from "#lib/components/shared/floating-chip.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -12,13 +14,36 @@
 		onjoin,
 		onopen,
 		ref = $bindable(null),
+		onendclearance,
 	}: {
 		ownPost: RightNowPostState;
 		compact?: boolean;
 		onjoin: () => void;
 		onopen: () => void;
 		ref?: HTMLElement | null;
+		onendclearance?: (px: number) => void;
 	} = $props();
+
+	const END_CLEARANCE_GAP_PX = 8;
+
+	const measureEndClearance: Attachment<HTMLElement> = (pill) => {
+		const parent = pill.offsetParent;
+		const measure = () => {
+			if (!(parent instanceof HTMLElement)) return;
+			const fromEnd =
+				getComputedStyle(pill).direction === "rtl"
+					? pill.offsetLeft + pill.offsetWidth
+					: parent.clientWidth - pill.offsetLeft;
+			onendclearance?.(fromEnd + END_CLEARANCE_GAP_PX);
+		};
+		const observer = new ResizeObserver(measure);
+		observer.observe(pill);
+		if (parent instanceof HTMLElement) observer.observe(parent);
+		return () => {
+			observer.disconnect();
+			onendclearance?.(0);
+		};
+	};
 
 	const RING_RADIUS = 9;
 	const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -60,10 +85,11 @@
 			? t("browse.rightNow.join.running.a11y.off", { time: timeLeft })
 			: t("browse.rightNow.join.running.a11y.active", { time: timeLeft }),
 	);
-	const runningText = $derived(
-		off
+	const [runningHeadline, runningDetail] = $derived(
+		(off
 			? t("browse.rightNow.join.running.off", { time: timeLeft })
-			: t("browse.rightNow.join.running.active", { time: timeLeft }),
+			: t("browse.rightNow.join.running.active", { time: timeLeft })
+		).split(" · "),
 	);
 </script>
 
@@ -75,6 +101,7 @@
 			{ "floating-chip": running },
 		]}
 		transition:fly={FLOATING_CHIP_FLY}
+		{@attach measureEndClearance}
 	>
 		{#if running}
 			<Button
@@ -121,18 +148,31 @@
 				<span
 					data-slot="join-button-time"
 					class={[
-						"truncate tabular-nums",
+						"flex min-w-0 flex-col items-center leading-tight tabular-nums",
 						{ "max-sm:hidden": compact },
 					]}
 				>
-					{runningText}
+					{#if runningDetail === undefined}
+						<span class="line-clamp-2 whitespace-normal">
+							{runningHeadline}
+						</span>
+					{:else}
+						<span class="max-w-full truncate">
+							{runningHeadline}
+						</span>
+						<span
+							class="max-w-full truncate text-xs/tight font-normal"
+						>
+							{runningDetail}
+						</span>
+					{/if}
 				</span>
 			</Button>
 		{:else}
 			<Button
 				bind:ref
 				size="lg"
-				class="max-w-full shadow-sm"
+				class="max-w-full gap-0 px-2.5 shadow-sm"
 				disabled={exhausted || ownPost.joining}
 				aria-label={exhausted
 					? t("browse.rightNow.join.a11y.exhausted", {
@@ -143,13 +183,29 @@
 					: joinLabel}
 				onclick={onjoin}
 			>
-				<span class="truncate"
-					>{t("browse.rightNow.join.label")}<span
-						data-slot="join-button-allowance"
-						class={{ "max-sm:hidden": compact }}
-						>{allowance === null ? "" : ` · ${allowance}`}</span
-					></span
+				<span aria-hidden="true" class="w-2.5 shrink"></span>
+				<span
+					class="flex min-w-0 shrink-[0.001] flex-col items-center leading-tight"
 				>
+					<span
+						data-slot="join-button-label"
+						class="max-w-full truncate"
+					>
+						{t("browse.rightNow.join.label")}
+					</span>
+					{#if allowance !== null}
+						<span
+							data-slot="join-button-allowance"
+							class={[
+								"max-w-full truncate text-xs/tight font-normal",
+								{ "max-sm:hidden": compact },
+							]}
+						>
+							{allowance}
+						</span>
+					{/if}
+				</span>
+				<span aria-hidden="true" class="w-2.5 shrink"></span>
 			</Button>
 		{/if}
 	</div>

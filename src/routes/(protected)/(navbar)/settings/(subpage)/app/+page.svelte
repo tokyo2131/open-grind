@@ -10,6 +10,7 @@
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { helperState } from "#lib/push/helper.ts";
+	import { deliversDirectlyOnIos } from "#lib/push/ios-delivery.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import LanguageSetting from "./LanguageSetting.svelte";
 	import { updateSettingsOffered } from "./updates/update-settings-offered";
@@ -46,6 +47,9 @@
 			case "linux":
 				return "settings.app.sectionDescriptions.notifications.desktop";
 			case "ios":
+				if (deliversDirectlyOnIos()) {
+					return "settings.app.sectionDescriptions.notifications.android";
+				}
 				return helperApplies
 					? "settings.notifications.helper.title"
 					: null;
@@ -129,7 +133,7 @@
 	id?: string;
 	trailingIcon?: import("svelte").Component<IconComponentProps>;
 })}
-	<Item.Content class="max-cramped:min-w-0">
+	<Item.Content class="min-w-0">
 		<Item.Title
 			id={id && `${id}-title`}
 			class="inline-block max-w-full min-w-0 truncate"
@@ -137,10 +141,7 @@
 			{title}
 		</Item.Title>
 		{#if description}
-			<Item.Description
-				id={id && `${id}-description`}
-				class="inline-block max-w-full min-w-0 truncate"
-			>
+			<Item.Description id={id && `${id}-description`}>
 				{description}
 			</Item.Description>
 		{/if}
