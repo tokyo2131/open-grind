@@ -31,6 +31,7 @@ import type {
 } from "#lib/model/messaging/messages.ts";
 import { DynamicMessagesRefresh } from "./dynamic-refresh";
 import {
+	isOlderThanDelivered,
 	matchPendingEcho,
 	mergeServerMessages,
 	type OptimisticMessage,
@@ -146,14 +147,14 @@ export class ConversationState {
 						}
 					}
 
-					const newestTimestamp = this.messages.reduce(
-						(max, m) => Math.max(max, m.timestamp),
-						Number.NEGATIVE_INFINITY,
-					);
-					if (incoming.timestamp < newestTimestamp) return;
+					if (isOlderThanDelivered(this.messages, incoming.timestamp))
+						return;
 
 					const msg = asSent(incoming);
-					this.messages = [msg, ...this.messages];
+					this.messages = removeDuplicateMessages([
+						msg,
+						...this.messages,
+					]);
 					this.#syncCache();
 					if (msg.senderId !== this.ourProfileId) {
 						void this.reportRead({
@@ -219,7 +220,7 @@ export class ConversationState {
 
 	async #reconcileMessages(): Promise<void> {
 		if (this.#destroyed) return;
-		if (this.loading || this.refreshing) {
+		if (this.loading || this.refreshing || this.loadingMore) {
 			this.#refreshRequestedSinceFetchStart = true;
 			return;
 		}
@@ -371,6 +372,7 @@ export class ConversationState {
 			}
 		} finally {
 			this.loadingMore = false;
+			this.#runRequestedRefresh();
 		}
 	}
 

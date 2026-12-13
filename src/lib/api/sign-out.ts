@@ -3,7 +3,10 @@ import { goto } from "$app/navigation";
 import z from "zod";
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
-import { signedInProfileId } from "#lib/api/current-session.ts";
+import {
+	forgetSignedInProfileId,
+	signedInProfileId,
+} from "#lib/api/current-session.ts";
 import { callMethod } from "#lib/api/methods.ts";
 import { clearAccountPreferences } from "#lib/app-data/preferences.svelte.ts";
 import { inboxLastViewed } from "#lib/chat/inbox-last-viewed.svelte.ts";
@@ -46,8 +49,20 @@ export async function signOut({
 } = {}): Promise<void> {
 	if (endedSessionOf && (await anotherAccountSignedIn(endedSessionOf)))
 		return;
-	await releaseAccount();
-	if (!(await endSession(endedSessionOf))) return;
+	// A targeted sign-out names the account whose session died. Native
+	// confirms that account under its lock and returns false when another
+	// one is current. Releases (push, location, voice) must wait for that
+	// answer: running them first tears the replacement account down.
+	// A sign-out the user asked for still releases first, while its session
+	// can move location and unregister push.
+	if (endedSessionOf) {
+		if (!(await endSession(endedSessionOf))) return;
+		await releaseAccount();
+	} else {
+		await releaseAccount();
+		if (!(await endSession(undefined))) return;
+	}
+	forgetSignedInProfileId();
 	await goto(destination);
 	await clearAccountState();
 }
@@ -121,6 +136,7 @@ async function endSession(
 export async function clearAccountState({
 	until = Number.POSITIVE_INFINITY,
 }: { until?: number } = {}): Promise<void> {
+	forgetSignedInProfileId();
 	for (const marker of [inboxLastViewed, tapsLastViewed])
 		marker.clearStored();
 	clearAccountCaches();

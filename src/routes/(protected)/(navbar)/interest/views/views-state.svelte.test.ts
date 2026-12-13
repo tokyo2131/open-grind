@@ -521,6 +521,18 @@ describe("ViewsState viewed-me tracking", () => {
 		expect(state.viewedMeHidden).toBe(true);
 	});
 
+	it("reports an empty list it could not classify instead of calling it empty", async () => {
+		getViewsMock.mockResolvedValue({ profiles: [], previews: [] });
+		getAccountPreferencesMock.mockRejectedValue(new Error("offline"));
+
+		const state = new ViewsState();
+		await waitForLoaded(state);
+
+		expect(state.error).toEqual(expect.any(Error));
+		expect(state.viewedMeHidden).toBe(false);
+		expect(state.views).toEqual([]);
+	});
+
 	it("keeps the last known answer when the setting request fails", async () => {
 		getViewsMock.mockResolvedValue({ profiles: [], previews: [] });
 		getAccountPreferencesMock

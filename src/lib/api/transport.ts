@@ -178,7 +178,10 @@ export function restInvokeError({
 			});
 		}
 	}
-	if (appError?.kind === "NotSignedIn") {
+	if (
+		appError?.kind === "NotSignedIn" ||
+		appError?.kind === "SessionCleared"
+	) {
 		signOutIfSessionLost().catch((error) => console.error(error));
 	}
 	return new ApiError({

@@ -388,6 +388,8 @@ describe("whose session a sign-out ends", () => {
 	it("leaves the other account's state alone when the native side kept its session", async () => {
 		const module = await lastSaw(101);
 		signedInAs(null);
+		const release = vi.fn(() => Promise.resolve());
+		module.onSignOut(release);
 		callMethod.mockImplementation((method) => {
 			if (method === "current_session") return sessionAfterSignOut();
 			order.push(method);
@@ -396,8 +398,35 @@ describe("whose session a sign-out ends", () => {
 
 		await module.signOut({ endedSessionOf: { profileId: 101 } });
 
+		expect(release).not.toHaveBeenCalled();
 		expect(order).toEqual(["sign_out"]);
 		expectNothingCleared();
+	});
+
+	it("releases only after a targeted sign-out is accepted", async () => {
+		const module = await lastSaw(101);
+		signedInAs(null);
+		module.onSignOut(() => {
+			order.push("release");
+			return Promise.resolve();
+		});
+
+		await module.signOut({ endedSessionOf: { profileId: 101 } });
+
+		expect(order[0]).toBe("sign_out");
+		expect(order).toContain("release");
+		expect(goto).toHaveBeenCalledWith("/auth/sign-in");
+	});
+
+	it("forgets the cached profile once the session has ended", async () => {
+		push.pushAvailableHere.mockReturnValue(false);
+		const module = await lastSaw(101);
+		const { signedInProfileIdSnapshot } = await import("./current-session");
+		expect(signedInProfileIdSnapshot()).toBe(101);
+
+		await module.signOut();
+
+		expect(signedInProfileIdSnapshot()).toBeNull();
 	});
 });
 

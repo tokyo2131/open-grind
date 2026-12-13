@@ -130,6 +130,24 @@ export function patchMessages({
 	return { messages: removeDuplicateMessages(messages), changed };
 }
 
+/**
+ * Pending and failed sends are stamped with Date.now(), which sits ahead of
+ * the server clock. A peer reply that arrives before that send settles is
+ * older than the optimistic row and still belongs in the thread. Replays
+ * older than the newest message the server has already delivered do not.
+ */
+export function isOlderThanDelivered(
+	messages: OptimisticMessage[],
+	timestamp: number,
+): boolean {
+	const newestSent = messages.reduce(
+		(max, message) =>
+			message.status === "sent" ? Math.max(max, message.timestamp) : max,
+		Number.NEGATIVE_INFINITY,
+	);
+	return timestamp < newestSent;
+}
+
 export function sentMessages(
 	messages: OptimisticMessage[],
 ): ApiResponseMessage[] {

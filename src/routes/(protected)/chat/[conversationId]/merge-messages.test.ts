@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resetNowForTesting, setNowForTesting } from "#lib/util/clock.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import {
+	isOlderThanDelivered,
 	mergeServerMessages,
 	type OptimisticMessage,
 	patchMessages,
@@ -119,6 +120,27 @@ describe("mergeServerMessages", () => {
 		});
 
 		expect(result.messages.map((m) => m.timestamp)).toEqual([1500]);
+	});
+});
+
+describe("isOlderThanDelivered", () => {
+	const row = (
+		messageId: string,
+		timestamp: number,
+		status: OptimisticMessage["status"],
+	): OptimisticMessage => ({ ...message(messageId, timestamp), status });
+
+	it("treats a client-stamped send as not yet delivered", () => {
+		const pending = row("pending", 2_000, "pending");
+		const failed = row("failed", 2_000, "error");
+
+		expect(isOlderThanDelivered([pending, failed], 1_999)).toBe(false);
+	});
+
+	it("drops a replay older than a message the server already delivered", () => {
+		expect(isOlderThanDelivered([row("sent", 5_000, "sent")], 4_000)).toBe(
+			true,
+		);
 	});
 });
 

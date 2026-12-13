@@ -2,11 +2,17 @@ import { encode } from "@msgpack/msgpack";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import z from "zod";
 
-const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
+const { invokeMock, signOutIfSessionLostMock } = vi.hoisted(() => ({
+	invokeMock: vi.fn(),
+	signOutIfSessionLostMock: vi.fn(() => Promise.resolve()),
+}));
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
 	invoke: invokeMock,
+}));
+vi.mock("#lib/api/session-lost.ts", () => ({
+	signOutIfSessionLost: signOutIfSessionLostMock,
 }));
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
@@ -19,6 +25,7 @@ import {
 	fetchExternal,
 	fetchRest,
 	parseApiResponse,
+	restInvokeError,
 	schemaMismatchMessage,
 } from "#lib/api/transport.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
@@ -176,6 +183,34 @@ describe("jsonParsed", () => {
 			response: { status: 500 },
 			retryable: true,
 		});
+	});
+});
+
+describe("restInvokeError", () => {
+	afterEach(() => {
+		signOutIfSessionLostMock.mockClear();
+	});
+
+	it.each(["NotSignedIn", "SessionCleared"] as const)(
+		"starts session cleanup when the backend reports %s",
+		(kind) => {
+			const error = restInvokeError({
+				error: { kind },
+				requestInfo: { method: "POST", path: "/v4/inbox" },
+			});
+
+			expect(error).toMatchObject({ kind });
+			expect(signOutIfSessionLostMock).toHaveBeenCalledOnce();
+		},
+	);
+
+	it("leaves a live session alone for other failures", () => {
+		restInvokeError({
+			error: { kind: "Http", message: "down" },
+			requestInfo: { method: "POST", path: "/v4/inbox" },
+		});
+
+		expect(signOutIfSessionLostMock).not.toHaveBeenCalled();
 	});
 });
 
