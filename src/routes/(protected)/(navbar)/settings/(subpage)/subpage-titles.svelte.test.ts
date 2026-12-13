@@ -24,6 +24,8 @@ const GROUP = "/(protected)/(navbar)/settings/(subpage)";
 const TITLES: Record<string, string> = {
 	"/account": "Account Settings",
 	"/account/privacy": "Privacy",
+	"/account/email": "Email",
+	"/account/password": "Password",
 	"/account/blocked": "Blocked Users",
 	"/account/hidden": "Hidden Users",
 	"/albums": "My Albums",
