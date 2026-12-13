@@ -15,6 +15,7 @@ import {
 } from "#lib/app-data/preferences.svelte.ts";
 import { t } from "#lib/i18n/index.ts";
 import { autoLocation } from "#lib/location/auto-location.ts";
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { showsOnReturn, staysOnline } from "#lib/presence/presence-gate.ts";
 import {
 	pushDeeplinkAhead,
@@ -296,12 +297,16 @@ class GridState {
 		});
 		if (this.#generation.isStale(generation) || resolved === geohash)
 			return geohash;
-		this.#geohash = resolved;
-		this.#retargeted = resolved;
-		setPreferences({ geohash: resolved }).catch((error: unknown) =>
+		// preferences.data publishes the ~110 m cell. LocationGate reloads
+		// the grid with that string, so the retarget has to match it or the
+		// reload clears the profiles and drops this fetch.
+		const stored = coarsenGeohash(resolved);
+		this.#geohash = stored;
+		this.#retargeted = stored;
+		setPreferences({ geohash: stored }).catch((error: unknown) =>
 			console.error(error),
 		);
-		return resolved;
+		return stored;
 	}
 
 	async #fetchProfiles(

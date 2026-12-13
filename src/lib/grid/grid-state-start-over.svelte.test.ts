@@ -28,11 +28,13 @@ vi.mock("#lib/location/auto-location.ts", () => ({
 	autoLocation: { resolveGeohash: resolveGeohashMock },
 }));
 
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { gridState } from "./grid-state.svelte";
 
 const LOADED = "9q8yyk8ytpxr";
 const ELSEWHERE = "ezs42e44yx96";
 const RETARGETED = "u33dc0cpn3hy";
+const STORED = coarsenGeohash(RETARGETED);
 
 const page = (
 	ids: number[],
@@ -82,7 +84,7 @@ describe("starting over", () => {
 		resolveGeohashMock.mockResolvedValue(RETARGETED);
 		await gridState.refresh();
 
-		gridState.load(RETARGETED);
+		gridState.load(STORED);
 
 		expect(gridState.items.map((item) => item.id)).toEqual([2]);
 		expect(startedOver).not.toHaveBeenCalled();
@@ -95,12 +97,12 @@ describe("starting over", () => {
 		gridState.load(ELSEWHERE);
 		await vi.waitFor(() => expect(getGridMock).toHaveBeenCalled());
 
-		gridState.load(RETARGETED);
+		gridState.load(STORED);
 
 		expect(startedOver).toHaveBeenCalledOnce();
 		expect(getGridMock).toHaveBeenCalledOnce();
 		expect(getGridMock.mock.calls[0]?.[0]).toMatchObject({
-			nearbyGeoHash: RETARGETED,
+			nearbyGeoHash: STORED,
 		});
 		pendingPage.resolve(page([3]));
 		await vi.waitFor(() =>
