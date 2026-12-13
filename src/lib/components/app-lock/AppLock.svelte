@@ -4,12 +4,12 @@
 
 	import { t } from "#lib/i18n/index.ts";
 	import {
-		appLockLocked,
 		appLockCanShowContent,
-		appLockStatusFailed,
-		refreshAppLock,
+		appLockLocked,
 		appLockResume,
 		appLockStatus,
+		appLockStatusFailed,
+		refreshAppLock,
 		startAppLock,
 		unlockWithBiometrics,
 		unlockWithPin,

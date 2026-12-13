@@ -2,7 +2,7 @@
 	import { preferencesLoaded, preferencesSnapshot, setPreferences } from "#lib/app-data/preferences.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
-	import { APPEARANCE_PRESETS, appearanceForPreset, colorsOf, DEFAULT_APPEARANCE, editColors, PRESET_COLORS, removeTheme, selectSavedTheme, storeTheme, themeTokens, type Appearance, type AppearancePreset, type ThemeColors } from "#lib/theme/appearance.ts";
+	import { type Appearance, APPEARANCE_PRESETS, appearanceForPreset, type AppearancePreset, colorsOf, DEFAULT_APPEARANCE, editColors, PRESET_COLORS, removeTheme, selectSavedTheme, storeTheme, type ThemeColors, themeTokens } from "#lib/theme/appearance.ts";
 
 	const ios = currentPlatform() === "ios";
 	let draft = $state<Appearance>({ ...DEFAULT_APPEARANCE, savedThemes: [] });

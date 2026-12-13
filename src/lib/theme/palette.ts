@@ -1,5 +1,5 @@
-import { contrast, luminance, mix, readableAccent, readableForeground } from "./contrast";
 import type { ThemeColors } from "./appearance";
+import { contrast, luminance, mix, readableAccent, readableForeground } from "./contrast";
 
 function readableOnAll(color: string, foreground: string, surfaces: string[]): string {
 	for (let step = 0; step <= 100; step++) {

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { colorsOf, foregroundFor, isLight, type Appearance } from "#lib/theme/appearance.ts";
+
+import { type Appearance, colorsOf, foregroundFor, isLight } from "#lib/theme/appearance.ts";
 import { readableAccent } from "#lib/theme/contrast.ts";
 
 type DockPayload = {

@@ -66,7 +66,7 @@
 </script>
 
 {#snippet rowContent(title: string, key: string)}
-	<Item.Media class={cn("size-9 rounded-lg bg-secondary", key === "deleteAccount" ? "text-destructive" : "text-secondary-foreground")}>
+	<Item.Media class={["size-9 rounded-lg bg-secondary", { "text-destructive": key === "deleteAccount", "text-secondary-foreground": key !== "deleteAccount" }]}>
 		<SettingsGlyph kind={key} />
 	</Item.Media>
 	<Item.Content class="max-cramped:min-w-0">

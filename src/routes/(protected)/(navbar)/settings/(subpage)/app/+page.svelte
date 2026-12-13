@@ -4,8 +4,8 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import type { IconComponentProps } from "phosphor-svelte";
 
-	import * as Item from "#lib/components/ui/item/index.ts";
 	import SettingsGlyph from "#lib/components/shared/SettingsGlyph.svelte";
+	import * as Item from "#lib/components/ui/item/index.ts";
 	import Link from "#lib/components/ui/link/Link.svelte";
 	import { hapticsAvailable } from "#lib/haptics.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";

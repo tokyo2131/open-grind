@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { isTauri } from "@tauri-apps/api/core";
-	import { appLockCanShowContent } from "#lib/platform/app-lock.svelte.ts";
+	import { beforeNavigate } from "$app/navigation";
 	import "@fontsource-variable/ibm-plex-sans/wght.css";
 	import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 
 	import "../layout.css";
-	import { beforeNavigate } from "$app/navigation";
 	import IconContext from "phosphor-svelte/lib/IconContext";
 	import { onMount, untrack } from "svelte";
 	import { Toaster } from "svelte-sonner";
@@ -23,6 +22,7 @@
 	import { applyBackdropBlurQuality } from "#lib/blur/quality.svelte.ts";
 	import AppLock from "#lib/components/app-lock/AppLock.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { appLockCanShowContent } from "#lib/platform/app-lock.svelte.ts";
 	import { blockNativeMenu } from "#lib/platform/block-native-menu.ts";
 	import { bindContextMenuKey } from "#lib/platform/context-menu-key.ts";
 	import { trackHoverPointer } from "#lib/platform/hover-pointer.ts";
