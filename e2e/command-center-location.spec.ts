@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { coarsenGeohash } from "../src/lib/model/geohash.ts";
 import {
 	captureInvokes,
 	DEMO_GEOHASH,
@@ -9,7 +10,9 @@ import {
 } from "./support/app";
 
 const OPTION = '[role="option"]';
-const OTHER_GEOHASH = "u33dc0cpgp0b";
+const STORED_DEMO_GEOHASH = coarsenGeohash(DEMO_GEOHASH);
+// Already on the ~110 m grid, and in a different cell from the demo pin.
+const OTHER_GEOHASH = "ezjmgtwy4dck";
 
 test("the @ command copies the current location and still sets a new one", async ({
 	page,
@@ -24,7 +27,7 @@ test("the @ command copies the current location and still sets a new one", async
 
 	await palette.fill("@");
 	await expect(page.locator(OPTION)).toHaveText([
-		`Copy currently selected location: ${DEMO_GEOHASH}`,
+		`Copy currently selected location: ${STORED_DEMO_GEOHASH}`,
 	]);
 	await expect(page.locator(OPTION)).toHaveAttribute("data-selected", "");
 
@@ -35,7 +38,7 @@ test("the @ command copies the current location and still sets a new one", async
 
 	await palette.fill("@");
 	await expect(page.locator(OPTION)).toHaveText([
-		`Copy currently selected location: ${DEMO_GEOHASH}`,
+		`Copy currently selected location: ${STORED_DEMO_GEOHASH}`,
 	]);
 	await expect(page.locator(OPTION)).toHaveAttribute("data-selected", "");
 
@@ -50,7 +53,7 @@ test("the @ command copies the current location and still sets a new one", async
 	await palette.waitFor();
 	await palette.fill("@");
 	await expect(page.locator(OPTION)).toHaveText([
-		`Copy currently selected location: ${DEMO_GEOHASH}`,
+		`Copy currently selected location: ${STORED_DEMO_GEOHASH}`,
 	]);
 });
 

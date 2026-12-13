@@ -33,6 +33,7 @@ vi.mock("#lib/grid/grid-state.svelte.ts", () => ({
 import { setPreferences } from "#lib/app-data/preferences.svelte.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import { commandCenterState } from "../command-center-state.svelte";
 import {
@@ -47,6 +48,7 @@ import {
 } from "../command-center-test-helpers";
 
 const GEOHASH = "u33dc0cpgp00";
+const STORED_GEOHASH = coarsenGeohash(GEOHASH);
 
 beforeEach(async () => {
 	runningOn("linux");
@@ -79,11 +81,11 @@ describe("set location by geohash command", () => {
 		});
 		const copy = option("@copy");
 		expect(copy?.textContent).toContain(
-			`Copy currently selected location: ${GEOHASH}`,
+			`Copy currently selected location: ${STORED_GEOHASH}`,
 		);
-		expect(within(copy!).getByText(GEOHASH).getAttribute("translate")).toBe(
-			"no",
-		);
+		expect(
+			within(copy!).getByText(STORED_GEOHASH).getAttribute("translate"),
+		).toBe("no");
 		expect(copy).toHaveProperty("dataset.selected", "");
 		expect(option("@")).toBeUndefined();
 	});
@@ -100,7 +102,7 @@ describe("set location by geohash command", () => {
 			),
 		);
 
-		expect(writeTextMock).toHaveBeenCalledExactlyOnceWith(GEOHASH);
+		expect(writeTextMock).toHaveBeenCalledExactlyOnceWith(STORED_GEOHASH);
 		expect(writeMock).not.toHaveBeenCalled();
 		expect(commandCenterState.open).toBe(false);
 		expect(showErrorToastMock).not.toHaveBeenCalled();
@@ -218,8 +220,8 @@ describe("set location by geohash command", () => {
 		await vi.waitFor(() => expect(option("@copy")).toBeDefined());
 		const copy = option("@copy")!;
 		expect(textOf(copy)).toMatch(PSEUDO_MESSAGE);
-		expect(within(copy).getByText(GEOHASH).getAttribute("translate")).toBe(
-			"no",
-		);
+		expect(
+			within(copy).getByText(STORED_GEOHASH).getAttribute("translate"),
+		).toBe("no");
 	});
 });

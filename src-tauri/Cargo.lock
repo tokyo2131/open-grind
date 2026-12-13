@@ -3970,6 +3970,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tokio",
  "tracing",
+ "url",
  "uuid",
  "webkit2gtk",
  "webview2-com",

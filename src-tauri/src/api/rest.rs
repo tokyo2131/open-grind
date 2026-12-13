@@ -101,12 +101,28 @@ pub async fn request(
 
 const MAX_EXTERNAL_BYTES: usize = 4 * 1024 * 1024;
 
+/// Callers, and the hosts they actually request:
+/// - `gifs.ts` — `api.giphy.com` (trending and search JSON)
+/// - `giphy-link.ts` — `media.giphy.com` (GIF header via a range request);
+///   `media0`–`media4.giphy.com` are the same CDN family the GIF schema accepts
+/// - `gaymoji.ts` — `cdns.grindr.com` (Gaymoji manifest)
+pub(crate) fn external_fetch_allowed(raw: &str) -> bool {
+	crate::https::https_domain(raw).is_some_and(|host| {
+		host == "api.giphy.com"
+			|| host == "cdns.grindr.com"
+			|| crate::https::is_giphy_media_host(&host)
+	})
+}
+
 #[tauri::command]
 pub async fn fetch_external(
 	state: tauri::State<'_, AppState>,
 	url: String,
 	range: Option<String>,
 ) -> Result<String, AppError> {
+	if !external_fetch_allowed(&url) {
+		return Err(AppError::Http("That address is not allowed".to_owned()));
+	}
 	let client = state.client()?;
 	let response = client
 		.fetch_media(grindr::MediaRequest {
@@ -233,5 +249,62 @@ mod tests {
 		let round_tripped: RawResponse = rmp_serde::from_slice(&bytes).unwrap();
 		assert_eq!(round_tripped.status, 404);
 		assert_eq!(round_tripped.body, body);
+	}
+
+	#[test]
+	fn external_fetches_allow_giphy_and_the_gaymoji_host_over_https() {
+		for url in [
+			"https://api.giphy.com/v1/gifs/trending?api_key=secret",
+			"https://API.GIPHY.COM/v1/gifs/search?q=hi",
+			"https://api.giphy.com:443/v1/gifs/trending",
+			"https://media.giphy.com/media/abc/giphy.gif",
+			"https://media0.giphy.com/media/abc/200.gif",
+			"https://media1.giphy.com/media/abc/200.gif",
+			"https://media2.giphy.com/media/abc/200.gif",
+			"https://media3.giphy.com/media/abc/200.gif",
+			"https://media4.giphy.com/media/abc/200.gif",
+			"https://cdns.grindr.com/grindr/chat/gaymoji",
+			"https://cdns.grindr.com/grindr/chat/gaymoji/1_2_Yass.png",
+		] {
+			assert!(external_fetch_allowed(url), "{url}");
+		}
+	}
+
+	#[test]
+	fn external_fetches_reject_lookalike_hosts_userinfo_and_other_schemes() {
+		for url in [
+			"https://api.giphy.com.evil.com/v1/gifs",
+			"https://api.giphy.com.evil.com",
+			"https://evilapi.giphy.com/v1",
+			"https://api.giphy.com%2eevil.com/v1",
+			"https://cdn.api.giphy.com/v1",
+			"https://giphy.com/gifs/abc",
+			"https://www.giphy.com/gifs/abc",
+			"https://i.giphy.com/abc.gif",
+			"https://media5.giphy.com/media/abc/200.gif",
+			"https://a.media.giphy.com/media/abc/200.gif",
+			"https://media.giphy.com.evil.com/x.gif",
+			"https://notcdns.grindr.com/x",
+			"https://evil.cdns.grindr.com/x",
+			"https://cdns.grindr.com.evil.com/x",
+			"https://d3.cloudfront.net/a.jpg",
+			"http://api.giphy.com/v1/gifs/trending",
+			"http://cdns.grindr.com/grindr/chat/gaymoji",
+			"http://media.giphy.com/media/abc/200.gif",
+			"file:///etc/passwd",
+			"javascript:alert(1)",
+			"https://user:secret@api.giphy.com/v1",
+			"https://api.giphy.com@evil.com/v1",
+			"https://evil.com@api.giphy.com/v1",
+			"https://media.giphy.com@d1abcdef.cloudfront.net/200.gif",
+			"https://api.giphy.com:8443/v1",
+			"https://127.0.0.1/v1",
+			"https://[::1]/v1",
+			"",
+			"not a url",
+			" https://api.giphy.com/v1",
+		] {
+			assert!(!external_fetch_allowed(url), "{url}");
+		}
 	}
 }

@@ -21,6 +21,7 @@ mod disguise;
 mod error;
 mod haptics;
 mod hex;
+mod https;
 #[cfg(target_os = "android")]
 mod keyboard_media;
 pub mod media;

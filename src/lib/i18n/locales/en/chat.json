@@ -280,6 +280,11 @@
 			"location": {
 				"a11y": {
 					"description": "Drag the map to place the pin on the location you want to share."
+				},
+				"approximate": "Approximate Location",
+				"precision": {
+					"exact": "Sends the exact pin",
+					"approximate": "Sends a point within about 110 m"
 				}
 			}
 		},

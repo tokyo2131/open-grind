@@ -219,6 +219,9 @@ export interface Messages {
 	"chat.composer.attachments.expiring.a11y.toggle": { count: number };
 	"chat.composer.attachments.expiring.off": undefined;
 	"chat.composer.attachments.location.a11y.description": undefined;
+	"chat.composer.attachments.location.approximate": undefined;
+	"chat.composer.attachments.location.precision.approximate": undefined;
+	"chat.composer.attachments.location.precision.exact": undefined;
 	"chat.composer.attachments.media.empty.title": undefined;
 	"chat.composer.attachments.media.errors.openPickerFailed": undefined;
 	"chat.composer.attachments.media.errors.uploadFailed": undefined;

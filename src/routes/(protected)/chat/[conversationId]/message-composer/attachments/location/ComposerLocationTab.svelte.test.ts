@@ -7,7 +7,11 @@ import { PIN_ZOOM } from "#lib/components/location-chooser/constants.ts";
 import { stubMapResizeObserver } from "#lib/components/location-chooser/map-test-helpers.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
-import { decodeGeohash, encodeGeohash } from "#lib/model/geohash.ts";
+import {
+	coarsenGeohash,
+	decodeGeohash,
+	encodeGeohash,
+} from "#lib/model/geohash.ts";
 import { runningOn } from "#lib/test/platform.ts";
 
 vi.hoisted(() => {
@@ -323,6 +327,76 @@ describe("location attachment", () => {
 			]);
 		},
 	);
+});
+
+describe("location precision", () => {
+	it("shows that the pin will be sent exactly until approximate is chosen", () => {
+		const { component } = open();
+		const toggle = screen.getByRole("switch", {
+			name: "Approximate Location",
+		});
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
+		expect(screen.getByText("Sends the exact pin").textContent).toBe(
+			"Sends the exact pin",
+		);
+
+		const { lat, lon } = decodeGeohash(geohash);
+		component.submitSelection();
+		expect(mocks.send).toHaveBeenLastCalledWith([
+			expect.objectContaining({
+				outbound: { type: "Location", body: { lat, lon } },
+			}),
+		]);
+	});
+
+	it("sends the ~110 m cell and says so before the message goes out", async () => {
+		const { component } = open();
+		const toggle = screen.getByRole("switch", {
+			name: "Approximate Location",
+		});
+		await fireEvent.click(toggle);
+		expect(toggle.getAttribute("aria-checked")).toBe("true");
+		expect(
+			screen.getByText("Sends a point within about 110 m").textContent,
+		).toBe("Sends a point within about 110 m");
+
+		const point = decodeGeohash(geohash);
+		const snapped = decodeGeohash(coarsenGeohash(encodeGeohash(point)));
+		component.submitSelection();
+		expect(mocks.send).toHaveBeenCalledExactlyOnceWith([
+			{
+				outbound: {
+					type: "Location",
+					body: { lat: snapped.lat, lon: snapped.lon },
+				},
+				optimistic: {
+					type: "Location",
+					body: { lat: snapped.lat, lon: snapped.lon },
+				},
+			},
+		]);
+		expect(encodeGeohash(snapped)).not.toBe(encodeGeohash(point));
+	});
+
+	it("sends the exact pin again after approximate is turned off", async () => {
+		const { component } = open();
+		const toggle = screen.getByRole("switch", {
+			name: "Approximate Location",
+		});
+		await fireEvent.click(toggle);
+		await fireEvent.click(toggle);
+		expect(screen.getByText("Sends the exact pin").textContent).toBe(
+			"Sends the exact pin",
+		);
+
+		const { lat, lon } = decodeGeohash(geohash);
+		component.submitSelection();
+		expect(mocks.send).toHaveBeenCalledExactlyOnceWith([
+			expect.objectContaining({
+				outbound: { type: "Location", body: { lat, lon } },
+			}),
+		]);
+	});
 });
 
 describe("location attachment text", () => {

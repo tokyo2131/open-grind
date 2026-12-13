@@ -17,14 +17,33 @@ fn tagged_fetcher(tag: char) -> Option<MediaFetcher> {
 	}
 }
 
+/// Hosts the UI actually proxies through `ogmedia://`:
+/// - `cdns.grindr.com` — profile, chat, album, voice, video, and Gaymoji images
+/// - `*.cloudfront.net` — signed chat and album bytes (`media/cache.rs` keys
+///   those URLs on the CloudFront host)
+/// - `media.giphy.com` and `media0`–`media4.giphy.com` — GIF tiles
+pub(crate) fn media_url_allowed(raw: &str) -> bool {
+	crate::https::https_domain(raw).is_some_and(|host| {
+		host == "cdns.grindr.com"
+			|| is_cloudfront_host(&host)
+			|| crate::https::is_giphy_media_host(&host)
+	})
+}
+
+fn is_cloudfront_host(host: &str) -> bool {
+	host == "cloudfront.net"
+		|| host
+			.strip_suffix(".cloudfront.net")
+			.is_some_and(|prefix| !prefix.is_empty() && !prefix.ends_with('.'))
+}
+
 pub fn decode_target(path: &str) -> Option<Target> {
 	let tagged = path.strip_prefix('/')?;
 	let (tag, encoded) = tagged.split_at_checked(1)?;
 	let fetcher = tagged_fetcher(tag.chars().next()?)?;
 	let decoded = URL_SAFE_NO_PAD.decode(encoded).ok()?;
 	let url = String::from_utf8(decoded).ok()?;
-	url.starts_with("https://")
-		.then_some(Target { url, fetcher })
+	media_url_allowed(&url).then_some(Target { url, fetcher })
 }
 
 pub fn host_of(url: &str) -> &str {
@@ -96,5 +115,65 @@ mod tests {
 		);
 
 		assert_eq!(host, "d3lyqctnm3b6pb.cloudfront.net");
+	}
+
+	#[test]
+	fn media_urls_allow_grindr_cloudfront_and_giphy_media_over_https() {
+		for url in [
+			"https://cdns.grindr.com/images/thumb/320x320/ff",
+			"https://cdns.grindr.com/images/profile/1024x1024/abc",
+			"https://cdns.grindr.com/grindr/chat/gaymoji/1_2_Yass.png",
+			"https://cdns.grindr.com/videos/clip.mp4",
+			"https://CDNS.GRINDR.COM/images/thumb/abc",
+			"https://d3lyqctnm3b6pb.cloudfront.net/a.jpg?Expires=1&Signature=x/y+z",
+			"https://d3.cloudfront.net/albums/c.jpg?Signature=OLD",
+			"https://d3w4wp6rol9nvz.cloudfront.net/clip.mp4",
+			"https://a.b.cloudfront.net/nested.jpg",
+			"https://cloudfront.net/apex.jpg",
+			"https://media.giphy.com/media/abc/giphy.gif",
+			"https://media0.giphy.com/media/abc/200.gif",
+			"https://media2.giphy.com/media/abc/200.webp",
+			"https://media4.giphy.com/media/x.gif",
+		] {
+			assert!(media_url_allowed(url), "{url}");
+			assert!(decode_target(&encoded(url)).is_some(), "{url}");
+		}
+	}
+
+	#[test]
+	fn media_urls_reject_lookalikes_userinfo_and_non_https() {
+		for url in [
+			"https://api.giphy.com/v1/gifs/trending",
+			"https://i.giphy.com/abc.gif",
+			"https://giphy.com/gifs/abc",
+			"https://media5.giphy.com/x.gif",
+			"https://media.giphy.com.evil.com/x.gif",
+			"https://a.media2.giphy.com/x.gif",
+			"https://cdns.grindr.com.evil.com/x",
+			"https://evil.cdns.grindr.com/x",
+			"https://notcdns.grindr.com/x",
+			"https://grindr.com/x",
+			"https://notcloudfront.net/a.jpg",
+			"https://cloudfront.net.evil.com/a.jpg",
+			"https://evil.cloudfront.net.evil.com/a.jpg",
+			"https://d3.cloudfront.net.evil.com/a.jpg",
+			"http://cdns.grindr.com/images/thumb/ff",
+			"http://d3.cloudfront.net/a.jpg",
+			"http://media.giphy.com/media/abc/200.gif",
+			"file:///etc/passwd",
+			"ogmedia://localhost/loop",
+			"https://user:secret@cdns.grindr.com/x",
+			"https://cdns.grindr.com@evil.com/x",
+			"https://evil.com@cdns.grindr.com/x",
+			"https://media.giphy.com@d1abcdef.cloudfront.net/200.gif",
+			"https://cdns.grindr.com:8443/x",
+			"https://127.0.0.1/x",
+			"https://[::1]/x",
+			"",
+			"not a url",
+		] {
+			assert!(!media_url_allowed(url), "{url}");
+			assert!(decode_target(&encoded(url)).is_none(), "{url}");
+		}
 	}
 }

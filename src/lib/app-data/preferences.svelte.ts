@@ -6,7 +6,7 @@ import { backdropBlurCalibrationSchema } from "#lib/blur/calibration/decide.ts";
 import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
 import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
-import { geohashSchema } from "#lib/model/geohash.ts";
+import { coarsenGeohash, geohashSchema } from "#lib/model/geohash.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -70,9 +70,20 @@ function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
 let cache: Preferences | null = null;
 let hydrating: Promise<Preferences> | null = null;
 
+// A precision-12 geohash is a few centimeters. The location APIs already
+// send the ~110 m cell from `coarsenGeohash`. Persist that cell so
+// preferences.data does not keep a finer fix than the app shares.
+function coarsePreferences(preferences: Preferences): Preferences {
+	if (preferences.geohash === null) return preferences;
+	const geohash = coarsenGeohash(preferences.geohash);
+	if (geohash === preferences.geohash) return preferences;
+	return { ...preferences, geohash };
+}
+
 function publish(preferences: Preferences): void {
-	cache = preferences;
-	snapshot = preferences;
+	const stored = coarsePreferences(preferences);
+	cache = stored;
+	snapshot = stored;
 	loaded = true;
 }
 
@@ -111,7 +122,8 @@ async function withSystemUnits(
 	});
 }
 
-async function writePreferences(preferences: Preferences): Promise<void> {
+async function writePreferences(incoming: Preferences): Promise<void> {
+	const preferences = coarsePreferences(incoming);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
 		content: encode(preferences),
@@ -126,8 +138,18 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 
 async function readFromDisk(): Promise<Preferences> {
 	const stored = await readStoredPreferences();
-	if (stored !== undefined && !stored.systemUnitsPending) return stored;
-	const preferences = await withSystemUnits(stored ?? {});
+	const snapped =
+		stored === undefined ? undefined : coarsePreferences(stored);
+	const geohashChanged =
+		stored !== undefined &&
+		snapped !== undefined &&
+		snapped.geohash !== stored.geohash;
+	if (snapped !== undefined && !snapped.systemUnitsPending) {
+		if (geohashChanged)
+			await writePreferences(snapped).catch(console.error);
+		return snapped;
+	}
+	const preferences = coarsePreferences(await withSystemUnits(snapped ?? {}));
 	if (!preferences.systemUnitsPending)
 		await writePreferences(preferences).catch(console.error);
 	return preferences;
