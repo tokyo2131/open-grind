@@ -66,7 +66,7 @@ function expectEveryItemOnScreen(layout: Layout): void {
 }
 
 function cutLabels(layout: Layout): Layout["labels"] {
-	expect(layout.labels).toHaveLength(NAVBAR_ITEMS - 1);
+	expect(layout.labels).toHaveLength(NAVBAR_ITEMS);
 	return layout.labels.filter(({ cut }) => cut);
 }
 
@@ -138,7 +138,8 @@ test.describe("in a 308 × 404 pop-up window", () => {
 		const layout = await measure(navbar);
 
 		expectEveryItemOnScreen(layout);
-		expectCutLabelsToEndInEllipsis(layout);
+		// The compact layout may now fit English in a 308px window. Any cut label must ellipsise.
+		expect(cutLabels(layout)).not.toContainEqual({ cut: true, ellipsis: false });
 	});
 });
 

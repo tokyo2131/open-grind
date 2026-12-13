@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { isTauri } from "@tauri-apps/api/core";
+	import { appLockCanShowContent } from "#lib/platform/app-lock.svelte.ts";
+	const lockSupported = isTauri();
 	import "@fontsource-variable/ibm-plex-sans/wght.css";
 	import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 
@@ -19,6 +22,7 @@
 	import { abortBackdropBlurTrialGesture } from "#lib/blur/calibration/trial.svelte.ts";
 	import { hydrateBackdropCompositing } from "#lib/blur/compositing.svelte.ts";
 	import { applyBackdropBlurQuality } from "#lib/blur/quality.svelte.ts";
+	import AppLock from "#lib/components/app-lock/AppLock.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { blockNativeMenu } from "#lib/platform/block-native-menu.ts";
 	import { blockZoom } from "#lib/platform/block-zoom.ts";
@@ -37,6 +41,7 @@
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
+	import { applyAppearance } from "#lib/theme/appearance.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
 	import { startUpdateWatch } from "#lib/updates/updates-manager.ts";
@@ -48,6 +53,10 @@
 		topBlurBarClearance,
 		topChromeClearance,
 	} from "#lib/util/screen-chrome.svelte.ts";
+
+	$effect(() => {
+		applyAppearance(preferencesSnapshot().appearance);
+	});
 
 	onMount(() => {
 		installScrollGestureBridge();
@@ -191,6 +200,7 @@
 ></div>
 <FrostFilters />
 <IconContext values={{ "aria-hidden": true }}>
+	{#if !lockSupported || appLockCanShowContent()}
 	<div data-slot="toast-host" class="contents">
 		<Toaster
 			position="bottom-center"
@@ -210,4 +220,6 @@
 	<CopyErrorConfirmAlert />
 	<GoogleHandoffConfirmAlert />
 	<EntitlementBypassAlert />
+	{/if}
+	{#if lockSupported}<AppLock />{/if}
 </IconContext>

@@ -6,6 +6,7 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { deleteAccount } from "#lib/api/settings/account.ts";
 	import { signOut } from "#lib/api/sign-out.ts";
+	import SettingsGlyph from "#lib/components/shared/SettingsGlyph.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
@@ -64,7 +65,10 @@
 	}
 </script>
 
-{#snippet rowContent(title: string)}
+{#snippet rowContent(title: string, key: string)}
+	<Item.Media class={cn("size-9 rounded-lg bg-secondary", key === "deleteAccount" ? "text-destructive" : "text-secondary-foreground")}>
+		<SettingsGlyph kind={key} />
+	</Item.Media>
 	<Item.Content class="max-cramped:min-w-0">
 		<Item.Title class="inline-block max-w-full min-w-0 truncate">
 			{title}
@@ -86,7 +90,7 @@
 	<Item.Root variant="outline">
 		{#snippet child({ props })}
 			<a {href} {...props} {@attach rows.item(key)}>
-				{@render rowContent(title)}
+				{@render rowContent(title, key)}
 			</a>
 		{/snippet}
 	</Item.Root>
@@ -124,12 +128,12 @@
 				{...props}
 				class={cn(
 					props.class as ClassValue,
-					"cursor-pointer hover:bg-muted",
+					"cursor-pointer hover:bg-muted text-destructive",
 				)}
 				onclick={() => (confirming = true)}
 				{@attach rows.item("deleteAccount")}
 			>
-				{@render rowContent(t("settings.account.deleteAccount"))}
+				{@render rowContent(t("settings.account.deleteAccount"), "deleteAccount")}
 			</button>
 		{/snippet}
 	</Item.Root>

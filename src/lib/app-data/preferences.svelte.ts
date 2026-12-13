@@ -16,10 +16,12 @@ import {
 	regionalSettingsArrived,
 	regionalSettingsArrivedInTime,
 } from "#lib/platform/regional-settings.ts";
+import { appearanceSchema } from "#lib/theme/appearance.ts";
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
 
 const preferencesSchema = z.object({
+	appearance: appearanceSchema,
 	autoUpdateLocation: z.boolean().default(false),
 	backdropBlurCalibration: backdropBlurCalibrationSchema
 		.nullable()

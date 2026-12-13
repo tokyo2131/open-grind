@@ -1,8 +1,5 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import ChatCircleIcon from "phosphor-svelte/lib/ChatCircleIcon";
-	import DotsNineIcon from "phosphor-svelte/lib/DotsNineIcon";
-	import FireIcon from "phosphor-svelte/lib/FireIcon";
 	import { untrack } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -10,10 +7,12 @@
 	import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
-	import SplashIcon from "#lib/components/right-now/SplashIcon.svelte";
+	import { preferencesLoaded, preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import { appLockStatus } from "#lib/platform/app-lock.svelte.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
+	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
-	import { tabsListVariants } from "#lib/components/ui/tabs/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
@@ -30,6 +29,13 @@
 		$props();
 
 	const TABS = ["browse", "rightNow", "interest", "inbox", "me"] as const;
+	let dock = $state<HTMLDivElement>();
+	const ios = currentPlatform() === "ios";
+	const nativeEnabled = () => preferencesLoaded() && preferencesSnapshot().appearance.nativeGlass && !appLockStatus().enabled && !softKeyboardShrinksPage();
+	$effect(() => {
+		if (!ios || !dock || !nativeEnabled()) return;
+		return startNativeGlassDock(dock, () => preferencesSnapshot().appearance, nativeEnabled);
+	});
 
 	let myProfilePhotos = $state(
 		untrack(() =>
@@ -131,27 +137,34 @@
 	<div
 		role="toolbar"
 		aria-label={t("shell.navBar.a11y.sections")}
-		class="flex justify-center gap-2 px-1"
+		class="dock flex items-center justify-center"
+		bind:this={dock}
 		{@attach tabs.container}
 	>
 		<div
-			class={[
-				tabsListVariants({ variant: "default" }),
-				"links min-w-0 [&>a>svg]:size-5!",
-			]}
+			class="links contents"
 		>
 			<a
 				href="/"
+				data-dock-tab="browse"
+				aria-label={t("shell.navBar.tabs.browse")}
 				data-active={currentTab === "browse"}
 				aria-current={currentSection === "browse" ? "page" : undefined}
 				onclick={tabNavigation({ href: "/" })}
 				{@attach tabs.item("browse")}
 			>
-				<DotsNineIcon weight="fill" />
+				<svg viewBox="0 0 24 24" aria-hidden="true" fill={currentTab === "browse" ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.8">
+					<rect x="2.8" y="2.8" width="7.5" height="7.5" rx="2" />
+					<rect x="13.7" y="2.8" width="7.5" height="7.5" rx="2" />
+					<rect x="2.8" y="13.7" width="7.5" height="7.5" rx="2" />
+					<rect x="13.7" y="13.7" width="7.5" height="7.5" rx="2" />
+				</svg>
 				{@render label(t("shell.navBar.tabs.browse"))}
 			</a>
 			<a
 				href="/right-now"
+				data-dock-tab="rightNow"
+				aria-label={t("shell.navBar.tabs.rightNow")}
 				data-active={currentTab === "rightNow"}
 				aria-current={currentSection === "rightNow"
 					? "page"
@@ -159,11 +172,14 @@
 				onclick={tabNavigation({ href: "/right-now" })}
 				{@attach tabs.item("rightNow")}
 			>
-				<SplashIcon weight="fill" />
+				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.3"/><path d="m16.9 7.1-3 6.8-6.8 3 3-6.8 6.8-3Z" fill={currentTab === "rightNow" ? "currentColor" : "none"}/></svg>
 				{@render label(t("shell.navBar.tabs.rightNow"))}
 			</a>
 			<a
 				href="/interest"
+				data-dock-tab="interest"
+				data-unread={hasUnseenTaps}
+				aria-label={t("common.sections.interest")}
 				data-active={currentTab === "interest"}
 				aria-current={currentSection === "interest"
 					? "page"
@@ -174,7 +190,7 @@
 				})}
 				{@attach tabs.item("interest")}
 			>
-				<FireIcon weight="fill" />
+				<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill={currentTab === "interest" ? "currentColor" : "none"}><path d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"/></svg>
 				{@render label(t("common.sections.interest"))}
 				{#if hasUnseenTaps}
 					<Badge
@@ -184,12 +200,15 @@
 			</a>
 			<a
 				href="/chat"
+				data-dock-tab="inbox"
+				data-unread={hasUnread}
+				aria-label={t("shell.navBar.tabs.inbox")}
 				data-active={currentTab === "inbox"}
 				aria-current={currentSection === "inbox" ? "page" : undefined}
 				onclick={tabNavigation({ href: "/chat" })}
 				{@attach tabs.item("inbox")}
 			>
-				<ChatCircleIcon weight="fill" />
+				<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 17.5c1.4 2 3.9 3.2 7 3.2 1 0 2-.2 3-.5l3.6 1-.9-3.3a6.2 6.2 0 0 0 1.3-3.7c0-2.4-1.4-4.5-3.5-5.7"/><path d="M10 3C5.6 3 2 5.9 2 9.5c0 1.5.6 2.8 1.6 3.9L2.5 17l4-1.2c1.1.4 2.3.7 3.5.7 4.4 0 8-2.9 8-6.5S14.4 3 10 3Z" fill={currentTab === "inbox" ? "currentColor" : "none"}/></svg>
 				{@render label(t("shell.navBar.tabs.inbox"))}
 				{#if hasUnread}
 					<Badge
@@ -200,18 +219,17 @@
 		</div>
 		<a
 			href="/settings"
+			data-dock-tab="me"
+			data-active={currentTab === "me"}
 			aria-label={t("shell.navBar.a11y.me")}
 			aria-current={currentSection === "me" ? "page" : undefined}
 			onclick={tabNavigation({ href: "/settings" })}
-			class={[
-				"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none",
-				{
-					"border-2 border-accent": currentTab === "me",
-					"border-border": currentTab !== "me",
-				},
-			]}
 			{@attach tabs.item("me")}
 		>
+			{#if ios}
+				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.4"/><circle cx="12" cy="9" r="3.1" fill={currentTab === "me" ? "currentColor" : "none"}/><path d="M5.5 19c.8-3.5 3-5.2 6.5-5.2s5.7 1.7 6.5 5.2"/></svg>
+			{:else}
+			<span class="size-6 overflow-hidden rounded-full">
 			{#await myProfilePhotos then photos}
 				{@const mainPhoto = photos[0] as
 					| { mediaHash: string }
@@ -225,6 +243,9 @@
 			{:catch}
 				<BrokenUserAvatar />
 			{/await}
+			</span>
+			{/if}
+			{@render label(t("shell.navBar.a11y.me"))}
 		</a>
 	</div>
 </ProgressiveBlur>
@@ -232,8 +253,47 @@
 <style lang="postcss">
 	@reference "$layout";
 
-	.links a {
-		@apply relative inline-flex h-[calc(100%-1px)] max-w-max min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full border border-transparent! px-3 py-1 text-xs whitespace-nowrap text-foreground/60 transition-colors group-data-vertical/tabs:rounded-2xl group-data-vertical/tabs:px-3 group-data-vertical/tabs:py-1.5 hover:bg-input/20 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none dark:text-muted-foreground dark:hover:bg-input/20 data-active:font-medium data-active:text-foreground dark:data-active:border-input dark:data-active:text-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+	.dock {
+		max-width: 30rem;
+		margin-inline: auto;
+		width: calc(100% - 0.75rem);
+		min-height: 3.9rem;
+		padding: 3px;
+		border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+		border-radius: 2rem;
+		background: var(--glass-surface, var(--card));
+		box-shadow: 0 4px 14px rgb(0 0 0 / 0.16);
+	}
+
+	.dock a {
+		@apply relative inline-flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-xs whitespace-nowrap text-muted-foreground transition-colors hover:bg-input/20 motion-reduce:transition-none data-active:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0;
+		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+		font-size: 10.5px;
+		color: var(--dock-foreground, var(--foreground));
+	}
+
+	.dock a :global(svg) {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.dock a[data-active="true"] {
+		background: var(--dock-active, var(--secondary));
+		color: var(--dock-accent, var(--foreground));
+	}
+
+	.dock a:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+
+	.dock:global([data-native-painted]) {
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+	}
+	.dock:global([data-native-painted]) a {
+		opacity: 0;
 	}
 
 	.label {

@@ -39,6 +39,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         CFBundleDisplayName: Nightgilt
+        NSFaceIDUsageDescription: Nightgilt uses Face ID to unlock the app.
         CFBundleShortVersionString: &shortVersion 0.5.4
         CFBundleVersion: &bundleVersion "12005"
     entitlements:
