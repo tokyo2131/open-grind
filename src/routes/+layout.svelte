@@ -19,6 +19,7 @@
 	import { abortBackdropBlurTrialGesture } from "#lib/blur/calibration/trial.svelte.ts";
 	import { hydrateBackdropCompositing } from "#lib/blur/compositing.svelte.ts";
 	import { applyBackdropBlurQuality } from "#lib/blur/quality.svelte.ts";
+	import AppLock from "#lib/components/app-lock/AppLock.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { blockNativeMenu } from "#lib/platform/block-native-menu.ts";
 	import { blockZoom } from "#lib/platform/block-zoom.ts";
@@ -37,6 +38,7 @@
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
+	import { applyAppearance } from "#lib/theme/appearance.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
 	import { startUpdateWatch } from "#lib/updates/updates-manager.ts";
@@ -48,6 +50,10 @@
 		topBlurBarClearance,
 		topChromeClearance,
 	} from "#lib/util/screen-chrome.svelte.ts";
+
+	$effect(() => {
+		applyAppearance(preferencesSnapshot().appearance);
+	});
 
 	onMount(() => {
 		installScrollGestureBridge();
@@ -210,4 +216,5 @@
 	<CopyErrorConfirmAlert />
 	<GoogleHandoffConfirmAlert />
 	<EntitlementBypassAlert />
+	<AppLock />
 </IconContext>

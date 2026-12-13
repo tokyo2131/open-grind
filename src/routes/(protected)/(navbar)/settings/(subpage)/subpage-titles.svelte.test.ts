@@ -38,6 +38,7 @@ const TITLES: Record<string, string> = {
 	"/app/privacy": "Privacy",
 	"/app/security": "Security",
 	"/app/discreet-icon": "Discreet App Icon",
+	"/app/pin": "PIN",
 	"/app/updates": "Updates",
 	"/app/credits": "Credits & Licenses",
 	"/profile": "Edit Profile",

@@ -2,13 +2,12 @@ use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use resvg::tiny_skia::{Color, Mask, MaskType, Pixmap, Transform};
+use resvg::tiny_skia::{Mask, MaskType, Pixmap, Transform};
 use resvg::usvg::{Options, Tree};
 
 const ART: &str = "disguise/color";
 const PRESETS: &str = "src/disguise/presets.json";
-const ORIGINAL_ICON: &str = "../contrib/logo/app-icon.svg";
-const ORIGINAL_BACKGROUND: [u8; 3] = [0x0A, 0x0A, 0x0A];
+const SHIPPED_IOS_ICON: &str = "gen/apple/AppIcon/AppIcon60x60@2x.png";
 const TILE: f32 = 512.0;
 const PREVIEW: u32 = 128;
 const LINUX: u32 = 256;
@@ -40,12 +39,72 @@ fn png(pixmap: &Pixmap) -> Vec<u8> {
 }
 
 fn original_preview(manifest_dir: &Path) -> Vec<u8> {
-	let tree = parse(&manifest_dir.join(ORIGINAL_ICON));
-	let mut pixmap = Pixmap::new(PREVIEW, PREVIEW).expect("a non-empty canvas");
-	let [red, green, blue] = ORIGINAL_BACKGROUND;
-	pixmap.fill(Color::from_rgba8(red, green, blue, 255));
-	resvg::render(&tree, fitted(&tree, PREVIEW as f32), &mut pixmap.as_mut());
-	png(&pixmap)
+	// Home screen artwork from TestFlight run 18. The flat SVG mark is a
+	// different picture and must not replace this one in the picker.
+	fs::read(manifest_dir.join(SHIPPED_IOS_ICON))
+		.expect("the shipped iOS app icon")
+}
+
+fn palette(id: &str) -> Option<([u8; 3], [u8; 3])> {
+	match id {
+		"open-back-door" => Some(([0x1B, 0x3A, 0x2F], [0xE8, 0xF5, 0xE9])),
+		"navigaitor" => Some(([0x1A, 0x73, 0xE8], [0xFF, 0xFF, 0xFF])),
+		"papizza" => Some(([0xC0, 0x39, 0x2B], [0xFF, 0xF3, 0xE0])),
+		"hook-app" => Some(([0x0E, 0x3A, 0x4A], [0xF4, 0xF7, 0xF8])),
+		"bus-sy" => Some(([0xF9, 0xA8, 0x25], [0x1A, 0x1A, 0x1A])),
+		"food-amarelo" => Some(([0xE6, 0x7E, 0x22], [0xFF, 0xFB, 0xF5])),
+		"kvirchat" => Some(([0x5B, 0x2C, 0x6F], [0xF8, 0xF0, 0xFF])),
+		"vibrogym" => Some(([0xB7, 0x1C, 0x1C], [0xFF, 0xFF, 0xFF])),
+		"taps24" => Some(([0x6D, 0x4C, 0x41], [0xFF, 0xF8, 0xE1])),
+		"sosim-settings" => Some(([0x3A, 0x3A, 0x3C], [0xF2, 0xF2, 0xF7])),
+		"cogsoccer" => Some(([0x1B, 0x5E, 0x20], [0xFF, 0xFF, 0xFF])),
+		"cornball" => Some(([0xE6, 0x51, 0x00], [0xFF, 0xFF, 0xFF])),
+		"twinkies" => Some(([0xF5, 0xE6, 0xC8], [0x5D, 0x40, 0x37])),
+		"peaches-online" => Some(([0xE8, 0x8A, 0x6A], [0x4E, 0x2A, 0x1E])),
+		"myeggplants" => Some(([0x4A, 0x14, 0x8C], [0xF3, 0xE5, 0xF5])),
+		"picdictionary" => Some(([0x15, 0x65, 0xC0], [0xFF, 0xFF, 0xFF])),
+		"hayman" => Some(([0x33, 0x69, 0x1E], [0xF1, 0xF8, 0xE9])),
+		"pasact" => Some(([0x37, 0x47, 0x4F], [0xEC, 0xEF, 0xF1])),
+		"blow-today" => Some(([0x02, 0x88, 0xD1], [0xFF, 0xFF, 0xFF])),
+		"greener" => Some(([0x2E, 0x7D, 0x32], [0xFF, 0xFF, 0xFF])),
+		"catfishers" => Some(([0x00, 0x60, 0x64], [0xE0, 0xF7, 0xFA])),
+		"bible" => Some(([0x3E, 0x14, 0x14], [0xF5, 0xE6, 0xC8])),
+		"grindle" => Some(([0x37, 0x41, 0x4F], [0xFF, 0xE0, 0x82])),
+		_ => None,
+	}
+}
+
+fn recolor(pixmap: &mut Pixmap, background: [u8; 3], foreground: [u8; 3]) {
+	for pixel in pixmap.pixels_mut() {
+		let color = pixel.demultiply();
+		let (red, green, blue, alpha) =
+			(color.red(), color.green(), color.blue(), color.alpha());
+		if alpha < 16 {
+			continue;
+		}
+		let next = if red < 36 && green < 36 && blue < 36 {
+			Some(background)
+		} else if red > 190 && green > 100 && blue < 80 {
+			Some(foreground)
+		} else {
+			None
+		};
+		if let Some([next_red, next_green, next_blue]) = next {
+			if let Some(painted) =
+				resvg::tiny_skia::PremultipliedColorU8::from_rgba(
+					next_red, next_green, next_blue, alpha,
+				) {
+				*pixel = painted;
+			}
+		}
+	}
+}
+
+fn varied(id: &str, mut pixmap: Pixmap) -> Pixmap {
+	if let Some((background, foreground)) = palette(id) {
+		recolor(&mut pixmap, background, foreground);
+	}
+	pixmap
 }
 
 fn macos(tree: &Tree) -> Vec<u8> {
@@ -110,7 +169,7 @@ fn table(name: &str, entries: &[(String, PathBuf)]) -> String {
 pub fn generate(manifest_dir: &Path, out_dir: &Path, target_os: &str) {
 	println!("cargo:rerun-if-changed={ART}");
 	println!("cargo:rerun-if-changed={PRESETS}");
-	println!("cargo:rerun-if-changed={ORIGINAL_ICON}");
+	println!("cargo:rerun-if-changed={SHIPPED_IOS_ICON}");
 	let presets: Vec<serde_json::Value> = serde_json::from_str(
 		&fs::read_to_string(manifest_dir.join(PRESETS))
 			.expect("read presets.json"),
@@ -139,7 +198,10 @@ pub fn generate(manifest_dir: &Path, out_dir: &Path, target_os: &str) {
 			id.clone(),
 			write(
 				format!("{id}.preview.png"),
-				png(&render(&tree, PREVIEW, fitted(&tree, PREVIEW as f32))),
+				png(&varied(
+					id,
+					render(&tree, PREVIEW, fitted(&tree, PREVIEW as f32)),
+				)),
 			),
 		));
 		let icon = match target_os {

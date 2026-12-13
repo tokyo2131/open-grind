@@ -1,4 +1,5 @@
 {
+	"NSFaceIDUsageDescription": "settings.app.pin.biometrics.permissionReason",
 	"NSLocationWhenInUseUsageDescription": "common.location.permissionReason",
 	"NSMicrophoneUsageDescription": "common.microphone.permissionReason"
 }

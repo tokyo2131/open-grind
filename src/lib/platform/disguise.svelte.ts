@@ -32,12 +32,11 @@ let hydrated = false;
 function offersDisguises(): boolean {
 	switch (currentPlatform()) {
 		case "android":
+		case "ios":
 		case "linux":
 		case "macos":
 		case "windows":
 			return true;
-		case "ios":
-			return false;
 	}
 }
 
@@ -105,7 +104,7 @@ export async function reopenAfterDisguiseRestart({
 }: {
 	trail: (path: string) => string[];
 }): Promise<void> {
-	if (!offersDisguises()) return;
+	if (currentPlatform() === "ios" || !offersDisguises()) return;
 	const answer = await invoke("disguise_take_resume").catch(() => null);
 	const path = resumeSchema.safeParse(answer).data;
 	if (!path) return;

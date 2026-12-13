@@ -166,6 +166,20 @@
 			"title": "Haptic feedback",
 			"description": "Use the haptic engine for interactions."
 		},
+		"appearance": {
+			"title": "Theme",
+			"description": "Liquid glass picks up these colours on the navigation, cards, icons, and lock screen.",
+			"accent": "Accent",
+			"background": "Background",
+			"glass": "Glass",
+			"presets": {
+				"nightgilt": "Nightgilt",
+				"ink": "Ink",
+				"violet": "Violet",
+				"tide": "Tide",
+				"custom": "Custom"
+			}
+		},
 		"appsMenuEntry": {
 			"title": "Show in apps menu",
 			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."
@@ -194,7 +208,8 @@
 				"android": "The app’s name still shows in notifications and system settings.",
 				"macos": "The app’s name still shows in the menu bar, notifications and system settings. If the Dock keeps the old icon or name, Command-click it there.",
 				"windows": "The app’s name still shows in Task Manager.",
-				"linux": "The app’s name still shows in task managers."
+				"linux": "The app’s name still shows in task managers.",
+				"ios": "iOS changes the icon only. The app name stays as it is."
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
@@ -213,7 +228,33 @@
 		},
 		"pin": {
 			"title": "PIN",
-			"unimplemented": "The PIN lock isn’t implemented yet. Follow the progress in {{issueLink}}."
+			"unimplemented": "The PIN lock isn’t implemented yet. Follow the progress in {{issueLink}}.",
+			"description": "Ask for a PIN when the app opens or comes back from the background.",
+			"set": "Set a PIN",
+			"change": "Change PIN",
+			"disable": "Turn off PIN",
+			"enter": "Enter your PIN",
+			"choose": "Choose a 4-digit PIN",
+			"confirm": "Enter the PIN again",
+			"current": "Enter your current PIN",
+			"new": "Choose a new PIN",
+			"mismatch": "Those PINs don’t match. Try again.",
+			"wrong": "That PIN is incorrect.",
+			"failed": "Couldn’t update the PIN",
+			"biometrics": {
+				"title": "Face ID / Touch ID",
+				"description": "Unlock with Face ID or Touch ID on this iPhone.",
+				"permissionReason": "Open Grind uses Face ID or Touch ID to unlock the app.",
+				"button": "Unlock with Face ID or Touch ID",
+				"failed": "Face ID or Touch ID didn’t unlock the app."
+			},
+			"a11y": {
+				"keypad": "PIN keypad",
+				"digit": "Digit {{digit}}",
+				"delete": "Delete",
+				"lock": "App locked",
+				"entered": "PIN digits entered"
+			}
 		},
 		"privacyPolicy": "Privacy policy"
 	},
