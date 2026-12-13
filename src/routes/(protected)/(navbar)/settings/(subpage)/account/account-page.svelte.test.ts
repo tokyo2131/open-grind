@@ -82,5 +82,55 @@ describe("account settings", () => {
 			),
 		);
 		expect(signOut).not.toHaveBeenCalled();
+		await vi.waitFor(() =>
+			expect(screen.queryByRole("alertdialog")).toBeNull(),
+		);
+
+		await confirmDelete();
+
+		await vi.waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(2));
+		expect(signOut).toHaveBeenCalledOnce();
+	});
+
+	it("ignores a second confirmation while deletion is in flight", async () => {
+		let release: () => void = () => {};
+		deleteAccount.mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+		);
+
+		await fireEvent.click(deleteRow());
+		const dialog = await screen.findByRole("alertdialog");
+		const confirm = within(dialog).getByRole("button", {
+			name: "Delete account",
+		});
+		await fireEvent.click(confirm);
+		await fireEvent.click(confirm);
+
+		expect(deleteAccount).toHaveBeenCalledOnce();
+		expect(confirm.hasAttribute("disabled")).toBe(true);
+		expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+		release();
+
+		await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+	});
+
+	it("does not report a successful deletion as a failure when signing out fails", async () => {
+		signOut.mockRejectedValueOnce(new Error("navigation"));
+
+		await confirmDelete();
+
+		await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+		expect(deleteAccount).toHaveBeenCalledOnce();
+		expect(showErrorToast).toHaveBeenCalledOnce();
+		expect(showErrorToast.mock.calls[0]?.[0]).not.toMatchObject({
+			label: "Couldn’t delete account",
+		});
+		await vi.waitFor(() =>
+			expect(screen.queryByRole("alertdialog")).toBeNull(),
+		);
 	});
 });

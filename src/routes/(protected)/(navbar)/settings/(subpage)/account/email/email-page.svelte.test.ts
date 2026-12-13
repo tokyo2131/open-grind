@@ -70,6 +70,62 @@ describe("the email setting", () => {
 		).toHaveProperty("value", "");
 	});
 
+	it("drops a whitespace-only address and sends a long mixed-case address with the password untrimmed", async () => {
+		await typeInto("New email", "   ");
+
+		expect(
+			screen.queryByRole("button", { name: "Save changes" }),
+		).toBeNull();
+		expect(screen.queryByText("Enter an email address")).toBeNull();
+
+		await typeInto("New email", "用户@example.com");
+
+		expect(screen.getByText("Enter an email address")).toBeTruthy();
+		expect(save().hasAttribute("disabled")).toBe(true);
+		expect(updateEmail).not.toHaveBeenCalled();
+
+		const address = `${"a".repeat(80)}@Example.com`;
+		await typeInto("New email", `  ${address}  `);
+		await fireEvent.input(screen.getByLabelText("Password"), {
+			target: { value: "  current  " },
+		});
+
+		await fireEvent.click(save());
+
+		await vi.waitFor(() =>
+			expect(updateEmail).toHaveBeenCalledExactlyOnceWith({
+				email: address,
+				password: "  current  ",
+			}),
+		);
+	});
+
+	it("sends the change once while a save is already in flight", async () => {
+		let release: () => void = () => {};
+		updateEmail.mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+		);
+		await typeInto("New email", "next@example.com");
+		await fireEvent.input(screen.getByLabelText("Password"), {
+			target: { value: "current" },
+		});
+
+		await fireEvent.click(save());
+		await fireEvent.click(save());
+
+		expect(updateEmail).toHaveBeenCalledOnce();
+		expect(save().hasAttribute("disabled")).toBe(true);
+
+		release();
+
+		await vi.waitFor(() =>
+			expect(success).toHaveBeenCalledWith("Email updated"),
+		);
+	});
+
 	it("keeps what was typed when the update fails", async () => {
 		updateEmail.mockRejectedValueOnce(new Error("taken"));
 		await typeInto("New email", "next@example.com");

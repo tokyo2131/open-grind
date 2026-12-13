@@ -41,15 +41,22 @@
 	});
 
 	async function confirmDelete() {
+		if (deleting) return;
 		deleting = true;
+		let deleted = false;
 		try {
 			await deleteAccount();
+			deleted = true;
 			await signOut();
 		} catch (error) {
-			showErrorToast({
-				label: t("settings.account.delete.errors.failed"),
-				error,
-			});
+			showErrorToast(
+				deleted
+					? { error }
+					: {
+							label: t("settings.account.delete.errors.failed"),
+							error,
+						},
+			);
 		} finally {
 			deleting = false;
 			confirming = false;
@@ -139,13 +146,18 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<fieldset disabled={deleting} class="contents">
-				<AlertDialog.Cancel size="lg" data-autofocus>
+				<AlertDialog.Cancel
+					size="lg"
+					data-autofocus
+					disabled={deleting}
+				>
 					{t("common.actions.cancel")}
 				</AlertDialog.Cancel>
 				<AlertDialog.Action
 					variant="destructive"
 					size="lg"
 					aria-busy={deleting}
+					disabled={deleting}
 					onclick={() => void confirmDelete()}
 				>
 					{#if deleting}
