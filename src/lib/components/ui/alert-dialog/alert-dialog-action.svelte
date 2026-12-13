@@ -25,7 +25,7 @@
 	data-slot="alert-dialog-action"
 	class={cn(
 		buttonVariants({ variant, size }),
-		"cn-alert-dialog-action",
+		"cn-alert-dialog-action min-h-11",
 		className,
 	)}
 	{...restProps}

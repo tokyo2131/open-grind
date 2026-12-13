@@ -22,8 +22,8 @@
 
 <Button
 	variant="ghost"
-	size="icon-sm"
-	class="-my-1 -me-2 shrink-0 text-muted-foreground"
+	size="icon"
+	class="-my-1 size-11 shrink-0 text-muted-foreground"
 	aria-label={t("browse.rightNow.post.a11y.report")}
 	aria-busy={checking}
 	onclick={() => void report()}

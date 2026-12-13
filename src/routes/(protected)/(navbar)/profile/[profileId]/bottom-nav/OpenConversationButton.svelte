@@ -16,7 +16,7 @@
 <Button
 	variant="outline"
 	size="lg"
-	class="flex-1 justify-start bg-input/20!"
+	class="min-h-11 flex-1 justify-start bg-input/20!"
 	href="/chat/{conversationId}"
 >
 	<span class="font-normal text-muted-foreground"

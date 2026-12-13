@@ -20,8 +20,13 @@
 		</Empty.Description>
 	</Empty.Header>
 	<Empty.Content>
-		<Button disabled={enabling} onclick={onEnable} class="min-w-30"
-			>{t("interest.views.untracked.enable")}</Button
+		<Button
+			disabled={enabling}
+			aria-busy={enabling || undefined}
+			onclick={onEnable}
+			class="min-h-11 min-w-30"
 		>
+			{t("interest.views.untracked.enable")}
+		</Button>
 	</Empty.Content>
 </Empty.Root>

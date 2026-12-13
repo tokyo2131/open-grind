@@ -265,7 +265,7 @@
 			{/if}
 		</div>
 	{/if}
-	<div role="status" class="sr-only">
+	<div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
 		{gridState.paging.running
 			? t("browse.grid.a11y.loadingMore")
 			: gridState.paging.failure

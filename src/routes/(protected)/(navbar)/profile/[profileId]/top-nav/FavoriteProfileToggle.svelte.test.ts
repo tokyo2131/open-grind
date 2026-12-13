@@ -79,6 +79,27 @@ afterEach(async () => {
 });
 
 describe("FavoriteProfileToggle", () => {
+	it("marks the switch busy while the favorite is saving", async () => {
+		let finish = () => {};
+		addFavoriteUserMock.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+		);
+		const { toggle } = renderToggle({ isFavorite: false });
+
+		await fireEvent.click(toggle);
+		await tick();
+
+		expect(toggle.getAttribute("aria-busy")).toBe("true");
+		expect(toggle).toHaveProperty("disabled", true);
+		finish();
+		await vi.waitFor(() => {
+			expect(toggle.hasAttribute("aria-busy")).toBe(false);
+		});
+		expect(toggle).toHaveProperty("disabled", false);
+	});
+
 	it.each(states)("names the switch $name", ({ isFavorite, name }) => {
 		const { toggle } = renderToggle({ isFavorite });
 

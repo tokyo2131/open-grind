@@ -190,7 +190,9 @@
 					>
 						{#if conversationId === null}
 							<Card.Content class="m-auto flex p-6">
-								<span class="text-center text-xl text-muted">
+								<span
+									class="text-center text-xl text-balance text-muted-foreground"
+								>
 									{t("chat.layout.selectConversation")}
 								</span>
 							</Card.Content>
