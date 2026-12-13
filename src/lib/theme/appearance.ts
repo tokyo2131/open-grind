@@ -81,10 +81,31 @@ export function foregroundFor(hexColor: string): string {
 	return isLight(hexColor) ? "#1a140c" : "#f7f4ee";
 }
 
+const THEME_PROPERTIES = [
+	"--background",
+	"--card",
+	"--popover",
+	"--primary",
+	"--accent",
+	"--ring",
+	"--glass",
+	"--primary-foreground",
+	"--accent-foreground",
+	"--foreground",
+	"--muted-foreground",
+	"--card-foreground",
+	"--popover-foreground",
+] as const;
+
 export function applyAppearance(appearance: Appearance): void {
 	if (typeof document === "undefined") return;
-	const colors = colorsOf(appearance);
 	const root = document.documentElement;
+	if (appearance.preset === "nightgilt") {
+		for (const property of THEME_PROPERTIES)
+			root.style.removeProperty(property);
+		return;
+	}
+	const colors = colorsOf(appearance);
 	const lightBackground = isLight(colors.background);
 	root.style.setProperty("--background", colors.background);
 	root.style.setProperty(

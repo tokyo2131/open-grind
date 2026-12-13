@@ -6,7 +6,7 @@
 		variants: {
 			variant: {
 				default: "border-transparent",
-				outline: "liquid-glass rounded-2xl",
+				outline: "border-border",
 				muted: "border-transparent bg-muted/50",
 			},
 			size: {

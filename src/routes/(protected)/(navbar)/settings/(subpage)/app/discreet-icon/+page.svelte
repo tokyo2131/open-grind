@@ -146,20 +146,14 @@
 		class="flex min-h-11 w-26 flex-col items-center gap-1.5 rounded-2xl border-[0.5px] border-transparent p-2 transition-colors aria-disabled:opacity-60 can-hover:hover:border-border can-hover:hover:bg-card/70"
 		{@attach roving.item(choice.id)}
 	>
-		<span
-			class={[
-				"icon-squircle relative grid size-16 place-items-center",
-				{ "is-selected": selected },
-			]}
-		>
+		<span class={["icon-tile", { "is-selected": selected }]}>
 			<img
 				src={data.previews[choice.id]}
 				alt=""
 				width="64"
 				height="64"
-				class="icon-squircle-art size-full"
+				class="icon-tile-art"
 			/>
-			<span class="icon-squircle-gloss" aria-hidden="true"></span>
 		</span>
 		<span
 			translate="no"
@@ -226,41 +220,22 @@
 </AlertDialog.Root>
 
 <style>
-	.icon-squircle {
+	.icon-tile {
+		display: grid;
+		width: 4rem;
+		height: 4rem;
+		padding: 2px;
 		border-radius: 22%;
-		padding: 3px;
 	}
 
-	.icon-squircle.is-selected {
-		background: linear-gradient(
-			160deg,
-			color-mix(in oklab, var(--primary) 90%, white),
-			var(--primary) 40%,
-			color-mix(in oklab, var(--primary) 55%, black)
-		);
-		box-shadow:
-			0 0 0 1px color-mix(in oklab, var(--primary) 70%, white),
-			0 10px 22px color-mix(in oklab, var(--primary) 35%, transparent);
+	.icon-tile.is-selected {
+		box-shadow: 0 0 0 2px var(--primary);
 	}
 
-	.icon-squircle-art {
+	.icon-tile-art {
+		width: 100%;
+		height: 100%;
 		border-radius: 22%;
-		box-shadow:
-			inset 0 1px 0 rgb(255 255 255 / 0.35),
-			0 8px 16px rgb(0 0 0 / 0.35);
 		object-fit: cover;
-	}
-
-	.icon-squircle-gloss {
-		position: absolute;
-		inset: 3px;
-		border-radius: 22%;
-		background: linear-gradient(
-			180deg,
-			rgb(255 255 255 / 0.42),
-			rgb(255 255 255 / 0.08) 34%,
-			transparent 52%
-		);
-		pointer-events: none;
 	}
 </style>

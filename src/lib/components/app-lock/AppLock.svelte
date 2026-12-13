@@ -96,7 +96,7 @@
 
 {#if locked}
 	<div
-		class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-8 bg-background/55 px-6 backdrop-blur-2xl"
+		class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-8 bg-background px-6"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="app-lock-title"
@@ -132,7 +132,7 @@
 		{#if biometrics}
 			<button
 				type="button"
-				class="liquid-glass inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium"
+				class="inline-flex min-h-11 items-center gap-2 rounded-full bg-muted px-4 text-sm font-medium"
 				disabled={busy}
 				onclick={() => void biometric({ announce: true })}
 			>

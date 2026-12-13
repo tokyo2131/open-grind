@@ -68,7 +68,7 @@
 			{:else if key === "delete"}
 				<button
 					type="button"
-					class="liquid-glass grid size-16 min-h-11 min-w-11 place-items-center rounded-full text-foreground disabled:opacity-40"
+					class="grid size-16 min-h-11 min-w-11 place-items-center rounded-full bg-muted text-foreground disabled:opacity-40"
 					aria-label={t("settings.app.pin.a11y.delete")}
 					{disabled}
 					onclick={onDelete}
@@ -78,7 +78,7 @@
 			{:else}
 				<button
 					type="button"
-					class="liquid-glass grid size-16 min-h-11 min-w-11 place-items-center rounded-full text-2xl font-medium text-foreground disabled:opacity-40"
+					class="grid size-16 min-h-11 min-w-11 place-items-center rounded-full bg-muted text-2xl font-medium text-foreground disabled:opacity-40"
 					aria-label={t("settings.app.pin.a11y.digit", {
 						digit: key,
 					})}

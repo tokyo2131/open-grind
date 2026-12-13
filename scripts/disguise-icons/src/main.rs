@@ -96,11 +96,11 @@ fn ios_icons() -> Result<(), String> {
 		let icon = parse(&art.join(format!("{}.svg", preset.id)))?;
 		write(
 			out.join(format!("{}@2x.png", preset.id)),
-			raster::square(&icon, 120),
+			raster::square(&icon, 120, &preset.id),
 		)?;
 		write(
 			out.join(format!("{}@3x.png", preset.id)),
-			raster::square(&icon, 180),
+			raster::square(&icon, 180, &preset.id),
 		)?;
 	}
 	println!("{} iOS alternate icons", presets.len());
