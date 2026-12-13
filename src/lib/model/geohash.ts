@@ -289,12 +289,16 @@ export function geohashesCoveringBounds({
 		throw new Error("Invalid bounds");
 	}
 	const found = new Set<string>();
+	// Encode maps +180 onto −180. Compare the box in that same space, or a
+	// box that ends on the antimeridian misses the cell that contains it.
+	const westC = canonicalLongitude(west);
+	const eastC = canonicalLongitude(east);
 	const spans =
-		west <= east
-			? [{ west, east }]
+		westC <= eastC
+			? [{ west: westC, east: eastC }]
 			: [
-					{ west, east: 180 },
-					{ west: -180, east },
+					{ west: westC, east: 180 },
+					{ west: -180, east: eastC },
 				];
 	for (const span of spans) {
 		coverSpan({ south, north, ...span, precision, found });

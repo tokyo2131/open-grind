@@ -252,4 +252,36 @@ describe("geohash neighbors and bounds", () => {
 			),
 		).toBe(true);
 	});
+
+	it("covers the antimeridian cell whether the box says 180 or -180", () => {
+		const onMeridian = encodeGeohash({ lat: 0, lon: 180, precision: 1 });
+		const at180 = geohashesCoveringBounds({
+			south: -10,
+			north: 10,
+			west: 180,
+			east: 180,
+			precision: 1,
+		});
+		const atMinus180 = geohashesCoveringBounds({
+			south: -10,
+			north: 10,
+			west: -180,
+			east: -180,
+			precision: 1,
+		});
+		expect(at180).toEqual(atMinus180);
+		expect(at180).toContain(onMeridian);
+
+		const upTo180 = geohashesCoveringBounds({
+			south: -10,
+			north: 10,
+			west: 170,
+			east: 180,
+			precision: 1,
+		});
+		expect(upTo180).toContain(onMeridian);
+		expect(upTo180).toContain(
+			encodeGeohash({ lat: 0, lon: 175, precision: 1 }),
+		);
+	});
 });
