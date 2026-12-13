@@ -87,6 +87,7 @@ jobs:
 
           test "$(git rev-parse HEAD)" = 8b1fde564b54059ab26f69aa6d27d5c03fc516fd
           jq -e '.bundle.iOS.bundleVersion | tostring == "12006"' src-tauri/tauri.ios.conf.json >/dev/null
+          /usr/libexec/PlistBuddy -c 'Add :manageAppVersionAndBuildNumber bool false' src-tauri/gen/apple/ExportOptions.plist
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
             bun run package:ios -- --testflight
