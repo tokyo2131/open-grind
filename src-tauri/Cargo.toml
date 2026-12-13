@@ -80,6 +80,7 @@ keyring-core = "1.0.0"
 tauri-plugin-devtools = { version = "2.2.2", optional = true }
 tracing = { version = "0.1", features = ["release_max_level_off"] }
 uuid = { version = "1", features = ["v4"] }
+url = "2.5"
 sha2 = "0.10"
 zeroize = { version = "1", features = ["derive"] }
 push-client = { path = "crates/push-client" }

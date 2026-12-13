@@ -2,6 +2,7 @@ import { decode, encode } from "@msgpack/msgpack";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+import { coarsenGeohash, encodeGeohash } from "#lib/model/geohash.ts";
 import {
 	NATIVE_READ_LIMIT_MS,
 	NATIVE_READ_TIMEOUT_MS,
@@ -419,6 +420,47 @@ describe("the interface language", () => {
 			languageSync: null,
 			hapticFeedback: false,
 		});
+	});
+});
+
+describe("stored location", () => {
+	const system = systemWith({ locale: "en-US", measurementSystem: "metric" });
+
+	it("persists the snapped geohash and rewrites a precise one on startup", async () => {
+		const precise = encodeGeohash({ lat: 52.5200123, lon: 13.4050456 });
+		const coarse = coarsenGeohash(precise);
+		expect(coarse).not.toBe(precise);
+
+		const first = await launch({ system });
+		await first.preferences.setPreferences({
+			geohash: precise,
+			hapticFeedback: false,
+		});
+
+		expect(stored()?.geohash).toBe(coarse);
+		expect((await first.preferences.getPreferences()).geohash).toBe(coarse);
+		expect(stored()?.hapticFeedback).toBe(false);
+
+		files.set(
+			PREFERENCES,
+			encode({ ...(stored() ?? {}), geohash: precise }),
+		);
+		const next = await launch({ system });
+
+		expect((await next.preferences.getPreferences()).geohash).toBe(coarse);
+		expect(stored()?.geohash).toBe(coarse);
+		expect(stored()?.hapticFeedback).toBe(false);
+	});
+
+	it("leaves a geohash that is already on the grid as it is", async () => {
+		const coarse = coarsenGeohash(
+			encodeGeohash({ lat: 48.8566, lon: 2.3522 }),
+		);
+		const { preferences } = await launch({ system });
+		await preferences.setPreferences({ geohash: coarse });
+
+		expect(stored()?.geohash).toBe(coarse);
+		expect((await preferences.getPreferences()).geohash).toBe(coarse);
 	});
 });
 
