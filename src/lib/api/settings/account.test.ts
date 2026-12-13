@@ -12,10 +12,13 @@ vi.mock("#lib/api/transport.ts", async (importOriginal) => ({
 }));
 
 import {
+	deleteAccount,
 	getPushSettings,
 	registerPushToken,
 	setPushSettings,
 	unregisterPushToken,
+	updateEmail,
+	updatePassword,
 } from "#lib/api/settings/account.ts";
 
 function respondWith(body: unknown) {
@@ -83,6 +86,50 @@ describe("push settings", () => {
 		expect(fetchRestMock).toHaveBeenCalledExactlyOnceWith(
 			"/v5/push-settings",
 			{ method: "PUT", body: { tapPushNotification: false } },
+		);
+		expect(assertOkMock).toHaveBeenCalledOnce();
+	});
+});
+
+describe("account credentials", () => {
+	it("posts the new email with the current password", async () => {
+		await updateEmail({ email: "next@example.com", password: "current" });
+
+		expect(fetchRestMock).toHaveBeenCalledExactlyOnceWith(
+			"/v3/users/email",
+			{
+				method: "POST",
+				body: { email: "next@example.com", password: "current" },
+			},
+		);
+		expect(assertOkMock).toHaveBeenCalledOnce();
+	});
+
+	it("posts the current and new passwords", async () => {
+		await updatePassword({
+			currentPassword: "current",
+			newPassword: "replacement",
+		});
+
+		expect(fetchRestMock).toHaveBeenCalledExactlyOnceWith(
+			"/v3/users/update-password",
+			{
+				method: "POST",
+				body: {
+					currentPassword: "current",
+					newPassword: "replacement",
+				},
+			},
+		);
+		expect(assertOkMock).toHaveBeenCalledOnce();
+	});
+
+	it("deletes the signed-in profile", async () => {
+		await deleteAccount();
+
+		expect(fetchRestMock).toHaveBeenCalledExactlyOnceWith(
+			"/v3/me/profile",
+			{ method: "DELETE" },
 		);
 		expect(assertOkMock).toHaveBeenCalledOnce();
 	});

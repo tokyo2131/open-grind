@@ -54,7 +54,36 @@
 		"email": "Email",
 		"password": "Password",
 		"deleteAccount": "Delete account",
-		"unimplemented": "Account settings aren’t implemented yet. Follow the progress in {{issueLink}}."
+		"emailForm": {
+			"description": "Change the email you use to sign in. Your password confirms the change.",
+			"newEmail": "New email",
+			"password": "Password",
+			"invalidEmail": "Enter an email address",
+			"saved": "Email updated",
+			"errors": {
+				"saveFailed": "Couldn’t update email"
+			}
+		},
+		"passwordForm": {
+			"description": "Choose a new password for this account.",
+			"current": "Current password",
+			"new": "New password",
+			"confirm": "Confirm new password",
+			"mismatch": "Those passwords don’t match",
+			"same": "Choose a different password",
+			"saved": "Password updated",
+			"errors": {
+				"saveFailed": "Couldn’t update password"
+			}
+		},
+		"delete": {
+			"title": "Delete account?",
+			"description": "This permanently deletes your account and profile. This can’t be undone.",
+			"confirm": "Delete account",
+			"errors": {
+				"failed": "Couldn’t delete account"
+			}
+		}
 	},
 	"privacy": {
 		"showDistance": {

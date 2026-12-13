@@ -182,24 +182,119 @@ export const profileListLoadFailed: Scene = {
 	],
 };
 
-export const accountUnimplemented: Scene = {
+export const emailSettings: Scene = {
 	platform: "phone",
 	views: [
 		{
-			id: "settings/account/unimplemented",
-			screen: "settings/account",
+			id: "settings/account/email",
+			drive: (page) =>
+				visit({
+					page,
+					path: "/settings/account/email",
+					ready: page.getByRole("textbox", { name: "New email" }),
+				}),
+		},
+	],
+};
+
+export const emailSaveFailed: Scene = {
+	platform: "phone",
+	demo: {
+		restFaults: [failing({ method: "POST", path: "/v3/users/email" })],
+	},
+	views: [
+		{
+			id: "settings/account/email/save-failed",
+			screen: "settings/account/email",
 			survivesLocaleSwitch: false,
 			drive: async (page) => {
 				await visit({
 					page,
-					path: "/settings/account",
-					ready: page.getByRole("link", { name: "Email" }),
+					path: "/settings/account/email",
+					ready: page.getByRole("textbox", { name: "New email" }),
 				});
+				await page.getByLabel("New email").fill("next@example.com");
+				await page.getByLabel("Password").fill("current");
 				await addingToast({
 					page,
 					action: () =>
-						press(page.getByRole("link", { name: "Email" })),
+						press(
+							page.getByRole("button", { name: "Save changes" }),
+						),
 				});
+			},
+		},
+	],
+};
+
+export const passwordSettings: Scene = {
+	platform: "phone",
+	views: [
+		{
+			id: "settings/account/password",
+			drive: (page) =>
+				visit({
+					page,
+					path: "/settings/account/password",
+					ready: page.getByLabel("Current password"),
+				}),
+		},
+	],
+};
+
+export const passwordSaveFailed: Scene = {
+	platform: "phone",
+	demo: {
+		restFaults: [
+			failing({ method: "POST", path: "/v3/users/update-password" }),
+		],
+	},
+	views: [
+		{
+			id: "settings/account/password/save-failed",
+			screen: "settings/account/password",
+			survivesLocaleSwitch: false,
+			drive: async (page) => {
+				await visit({
+					page,
+					path: "/settings/account/password",
+					ready: page.getByLabel("Current password"),
+				});
+				await page.getByLabel("Current password").fill("current");
+				await page
+					.getByLabel("New password", { exact: true })
+					.fill("replacement");
+				await page
+					.getByLabel("Confirm new password")
+					.fill("replacement");
+				await addingToast({
+					page,
+					action: () =>
+						press(
+							page.getByRole("button", { name: "Save changes" }),
+						),
+				});
+			},
+		},
+	],
+};
+
+export const deleteAccount: Scene = {
+	platform: "phone",
+	views: [
+		{
+			id: "settings/account/delete",
+			screen: "settings/account",
+			drive: async (page) => {
+				await visit({
+					page,
+					path: "/settings/account",
+					ready: page.getByRole("button", { name: "Delete account" }),
+				});
+				await press(
+					page.getByRole("button", { name: "Delete account" }),
+				);
+				await page.getByRole("alertdialog").waitFor();
 			},
 		},
 	],

@@ -13,6 +13,14 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.subpage.titles.privacy",
 		back: "/settings/account",
 	},
+	[`${base}/account/email`]: {
+		title: "settings.account.email",
+		back: "/settings/account",
+	},
+	[`${base}/account/password`]: {
+		title: "settings.account.password",
+		back: "/settings/account",
+	},
 	[`${base}/account/blocked`]: {
 		title: "settings.subpage.titles.blocked",
 		back: "/settings/account",

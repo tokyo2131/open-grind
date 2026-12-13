@@ -48,3 +48,35 @@ export async function unregisterPushToken(token: string) {
 		method: "DELETE",
 	}).then((res) => res.assertOk());
 }
+
+export async function updateEmail({
+	email,
+	password,
+}: {
+	email: string;
+	password: string;
+}): Promise<void> {
+	await fetchRest("/v3/users/email", {
+		method: "POST",
+		body: { email, password },
+	}).then((res) => res.assertOk());
+}
+
+export async function updatePassword({
+	currentPassword,
+	newPassword,
+}: {
+	currentPassword: string;
+	newPassword: string;
+}): Promise<void> {
+	await fetchRest("/v3/users/update-password", {
+		method: "POST",
+		body: { currentPassword, newPassword },
+	}).then((res) => res.assertOk());
+}
+
+export async function deleteAccount(): Promise<void> {
+	await fetchRest("/v3/me/profile", { method: "DELETE" }).then((res) =>
+		res.assertOk(),
+	);
+}

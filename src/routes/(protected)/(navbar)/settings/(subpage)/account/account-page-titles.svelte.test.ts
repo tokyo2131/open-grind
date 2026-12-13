@@ -12,6 +12,8 @@ afterEach(() => {
 describe("account pages", () => {
 	it.each([
 		{ route: "/settings/account/privacy", title: "Privacy" },
+		{ route: "/settings/account/email", title: "Email" },
+		{ route: "/settings/account/password", title: "Password" },
 		{ route: "/settings/account/blocked", title: "Blocked Users" },
 		{ route: "/settings/account/hidden", title: "Hidden Users" },
 	])(
