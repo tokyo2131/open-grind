@@ -1,12 +1,7 @@
-name: Open Grind TestFlight
+name: Nightgilt 12006 encrypted IPA export
 
 on:
   workflow_dispatch:
-    inputs:
-      upload:
-        description: Upload this validated build to internal TestFlight (main only)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -17,18 +12,9 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - name: Restrict uploads to main
-        env:
-          TESTFLIGHT_UPLOAD: ${{ inputs.upload }}
-        run: |
-          set -euo pipefail
-          if [[ "$TESTFLIGHT_UPLOAD" == true && "$GITHUB_REF" != refs/heads/main ]]; then
-            echo "::error::TestFlight uploads must be built from main"
-            exit 1
-          fi
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: 8b1fde564b54059ab26f69aa6d27d5c03fc516fd
           persist-credentials: false
           submodules: true
 
@@ -96,17 +82,61 @@ jobs:
       - name: Build and validate signed TestFlight IPA
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
-          TESTFLIGHT_UPLOAD: ${{ inputs.upload }}
         run: |
           set -euo pipefail
 
-          args=(--testflight)
-          if [[ "$TESTFLIGHT_UPLOAD" == true ]]; then
-            args+=(--upload)
-          fi
+          test "$(git rev-parse HEAD)" = 8b1fde564b54059ab26f69aa6d27d5c03fc516fd
+          jq -e '.bundle.iOS.bundleVersion | tostring == "12006"' src-tauri/tauri.ios.conf.json >/dev/null
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
-            bun run package:ios -- "${args[@]}"
+            bun run package:ios -- --testflight
+
+      - name: Encrypt the validated IPA for Ben's Mac
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          cat > recipient.pem <<'NIGHTGILT_PUBLIC_CERT'
+          -----BEGIN CERTIFICATE-----
+          MIID/jCCAmagAwIBAgIUKN3qFy0KpCORFRmKal/OWxdMdTgwDQYJKoZIhvcNAQEL
+          BQAwHzEdMBsGA1UEAwwUTmlnaHRnaWx0IElQQSBleHBvcnQwHhcNMjYxMjEzMjA1
+          NzAxWhcNMjYxMjIwMjA1NzAxWjAfMR0wGwYDVQQDDBROaWdodGdpbHQgSVBBIGV4
+          cG9ydDCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAK5nS4SymjI3QssG
+          FFwiPGoYt80aK4/vkdC8zlH2487Sc2kkTS8QhYkRdlFP+hn25C+2uPt5pENFEuUK
+          HH1rRBFu66Mpz3FW9ugXVzl28mUm7HBX9JpqOn6wT8zklYQCbFPO0F5o178UCoOF
+          hluuCWjqUDrTMgMBliTZSFvHJrRwl+Zg3XvdS8q2mJYJUefmIECxAAtFVSoR3F7m
+          u2P4F6cYbQ7BaHfMdH2KCkgBHvElz6xGAugsYdYv0mzYFHw0tSVc35z+mvC+AUiJ
+          QKzRBf2D3BVtsJ6U7h6G0mU2YentnvbfqByBpQ4dqgpioC1pL0oPLp3tLqGkiwxt
+          mrVYdm52qU8TrZRv+5960iUKmaSvywyTuW5m6lUCzQS7mn6lftAQnaYEwD4fRLeh
+          7K89cIuxDEnpB4K+EtltMP8fz13sbNChkC+ZbGuX/8m1DTDv/H/jXfPhKxfJOv/x
+          rTQnTmIUYzrOeccFH3D6a8Cf3ogAH9BfusQpVUBl9qzlXgr7hQIDAQABozIwMDAd
+          BgNVHQ4EFgQUu40AozYcncFYil2Egxa0aNDeJnIwDwYDVR0TAQH/BAUwAwEB/zAN
+          BgkqhkiG9w0BAQsFAAOCAYEAmiyIiBxPokecE8S7KIEde1f36/T0/2pf9rBUmIDV
+          IMCen89/P5oLF81LtpuPFQNx/Ig4UQY2rYrX4+OcNSOnD9anrLbMsASTdAARq27u
+          6DYs7ROKjwfV3bL64FEMA8/4OT+7XEx9BCKR0GI4rLtV+MEmxf8LDdbMqXSkPYNV
+          YYEFWicxF552ckMdxZD5bBM9p41tI4m22euBybsYXLMwUjJvXmTpeAEFtzmYDgej
+          dqBkrstv1HLmWgYKCwDh8FNzTmhvQ6cRl3TeGPtP5sAouxaRSwSkjCjq4C8Q0l6/
+          quHGpN8fryFCoL6weOkyxAnJa0OAI6A2CfXthNX6eHDY1MJC//XSW7Zn+SW2hpK9
+          iZF+w1LC+G1oil2R2HEqKEnK5uKDOW5A3CCtvJslQwM8shSNe8T98CoLQh0dGCsn
+          EP4+lOi/y2gKQxuDrFJvlEj6CTQgfwqGGEpQ/3Z1yugtPHb3DdDJZUs3a+F5YwiY
+          zQnYhiQy8PaDeeCuXtRXFwlD
+          -----END CERTIFICATE-----
+          NIGHTGILT_PUBLIC_CERT
+          openssl=/opt/homebrew/opt/openssl@3/bin/openssl
+          if [[ ! -x "$openssl" ]]; then openssl="$(command -v openssl)"; fi
+          "$openssl" version
+          "$openssl" cms -encrypt -binary -aes-256-gcm \
+            -in "$GITHUB_WORKSPACE/src-tauri/gen/apple/build/arm64/Open Grind.ipa" \
+            -out "$RUNNER_TEMP/Nightgilt-12006.ipa.cms" -outform DER recipient.pem
+
+      - name: Retain only the encrypted file
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Nightgilt-12006-encrypted
+          path: ${{ runner.temp }}/Nightgilt-12006.ipa.cms
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
 
       - name: Remove signing key
         if: always()
