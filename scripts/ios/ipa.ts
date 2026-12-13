@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { $ } from "bun";
 
@@ -73,13 +74,23 @@ async function provisioningProfile(bundle: string): Promise<Plist> {
 	const path = `${bundle}/embedded.mobileprovision`;
 	if (!existsSync(path))
 		throw new Error(`${bundle} has no embedded.mobileprovision`);
-	const decoded =
-		await $`/usr/bin/security cms -D -i ${path} | /usr/bin/plutil -convert json -o - -`
-			.nothrow()
-			.quiet();
-	if (decoded.exitCode !== 0)
-		throw new Error(`${bundle} has an unreadable provisioning profile`);
-	return JSON.parse(decoded.stdout.toString()) as Plist;
+	const decoded = await $`/usr/bin/security cms -D -i ${path}`
+		.nothrow()
+		.quiet();
+	if (decoded.exitCode !== 0 || decoded.stdout.length === 0)
+		throw new Error(`${bundle} provisioning profile CMS decoding failed`);
+
+	// A full provisioning plist contains dates and certificate data that
+	// plutil cannot convert to JSON. Keep only the verifier's input fields.
+	const script = fileURLToPath(new URL("./profile-fields.py", import.meta.url));
+	const parsed = Bun.spawnSync(["/usr/bin/python3", script], {
+		stdin: decoded.stdout,
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	if (parsed.exitCode !== 0)
+		throw new Error(`${bundle} decoded provisioning profile has an invalid plist`);
+	return JSON.parse(parsed.stdout.toString()) as Plist;
 }
 
 async function requireSignedBundleIdentity({
