@@ -37,6 +37,7 @@ export class ViewsState extends ReconcilingListState<
 	#profiles: ViewerProfile[] = $state([]);
 	#previews: ViewPreview[] = $state([]);
 	#viewedMeHidden = $state(false);
+	#viewedMeHiddenKnown = false;
 	#unsubscribeProfileEdits = onProfileEdit(({ profileId, patch }) => {
 		if (patch.isFavorite === undefined) return;
 		this.setFavorite({ profileId, isFavorite: patch.isFavorite });
@@ -136,7 +137,8 @@ export class ViewsState extends ReconcilingListState<
 			return (await getAccountPreferences()).hideViewedMe;
 		} catch (error) {
 			console.error(error);
-			return this.#viewedMeHidden;
+			if (this.#viewedMeHiddenKnown) return this.#viewedMeHidden;
+			throw error;
 		}
 	}
 
@@ -148,6 +150,7 @@ export class ViewsState extends ReconcilingListState<
 		);
 		this.#previews = snapshot.previews;
 		this.#viewedMeHidden = snapshot.viewedMeHidden;
+		this.#viewedMeHiddenKnown = true;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- caller only reads .has() then drops it
 		return new Set(snapshot.profiles.map((profile) => profile.profileId));
 	}

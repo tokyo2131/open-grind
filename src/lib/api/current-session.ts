@@ -6,6 +6,10 @@ export function signedInProfileIdSnapshot(): number | null {
 	return signedIn;
 }
 
+export function forgetSignedInProfileId(): void {
+	signedIn = null;
+}
+
 export async function signedInProfileId(): Promise<number | null> {
 	signedIn = (await callMethod("current_session")).profileId;
 	return signedIn;

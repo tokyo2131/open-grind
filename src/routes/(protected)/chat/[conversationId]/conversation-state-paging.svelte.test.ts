@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getConversationMock } = vi.hoisted(() => ({
+const { getConversationMock, reconcileHandlers } = vi.hoisted(() => ({
 	getConversationMock: vi.fn(),
+	reconcileHandlers: [] as (() => void | Promise<void>)[],
 }));
 
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
@@ -12,7 +13,12 @@ vi.mock("#lib/api/messaging/conversations.ts", () => ({
 	markConversationAsRead: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("#lib/util/reconcile.ts", () => ({
-	reconciler: { subscribe: () => vi.fn() },
+	reconciler: {
+		subscribe(handler: () => void | Promise<void>) {
+			reconcileHandlers.push(handler);
+			return vi.fn();
+		},
+	},
 }));
 vi.mock("./messages", () => ({ getConversation: getConversationMock }));
 vi.mock("#lib/ws.svelte.ts", async (importOriginal) => ({
@@ -104,6 +110,7 @@ const snapshot = (state: ConversationState) => ({
 describe("ConversationState paging", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		reconcileHandlers.length = 0;
 	});
 
 	it("lands the page and clears loading only inside the commit", async () => {
@@ -138,6 +145,41 @@ describe("ConversationState paging", () => {
 			pageKey: null,
 			loadingMore: false,
 		});
+	});
+
+	it("waits to reconcile until an older page has landed", async () => {
+		const state = await withOlderPage();
+		const page = deferred<typeof olderPage>();
+		getConversationMock.mockResolvedValue({
+			messages: [message("m2", 2000), message("m1", 1000)],
+			profile,
+			pageKey: "page-2",
+			lastReadTimestamp: null,
+		});
+		getConversationMock.mockReturnValueOnce(page.promise);
+
+		const loading = state.loadMore();
+		await flush();
+		expect(state.loadingMore).toBe(true);
+
+		const reconcile = reconcileHandlers[0]?.();
+		await flush();
+
+		expect(state.refreshing).toBe(false);
+		expect(getConversationMock).toHaveBeenCalledTimes(2);
+
+		page.resolve(olderPage);
+		await loading;
+		await reconcile;
+		await vi.waitFor(() =>
+			expect(getConversationMock).toHaveBeenCalledTimes(3),
+		);
+
+		expect(state.messages.map((m) => m.messageId)).toEqual([
+			"m2",
+			"m1",
+			"m0",
+		]);
 	});
 
 	it("skips the commit when the conversation closes mid-fetch", async () => {
