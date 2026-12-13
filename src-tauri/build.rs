@@ -27,6 +27,12 @@ fn main() {
 	if target_os == "linux" {
 		build_webkit_extension();
 	}
+	if target_os == "ios" {
+		println!("cargo:rerun-if-changed=native/glass_dock.m");
+		cc::Build::new().file("native/glass_dock.m").flag("-fobjc-arc").compile("og_glass_dock");
+		println!("cargo:rustc-link-lib=framework=UIKit");
+		println!("cargo:rustc-link-lib=framework=WebKit");
+	}
 	tauri_build::build()
 }
 

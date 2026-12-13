@@ -36,7 +36,6 @@ describe("the Security settings", () => {
 			message: "settings.app.discreetAppIcon.unimplemented",
 			issue: 97,
 		},
-		{ name: "PIN", message: "settings.app.pin.unimplemented", issue: 50 },
 	])(
 		"says $name isn’t built yet and links issue $issue without navigating",
 		async ({ name, message, issue }) => {
@@ -52,6 +51,13 @@ describe("the Security settings", () => {
 			});
 		},
 	);
+
+	it("links to functional PIN settings rather than the unimplemented toast", () => {
+		render(SecurityPage);
+		expect(screen.getByRole("link", { name: "PIN" }).getAttribute("href"))
+			.toBe("/settings/app/pin");
+		expect(toast).not.toHaveBeenCalled();
+	});
 
 	it("open the discreet app icon choices where the system can change the icon", () => {
 		disguise.available = true;

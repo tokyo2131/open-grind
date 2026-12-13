@@ -13,7 +13,7 @@
 	bind:pressed
 	class={[
 		buttonVariants({ variant: "secondary" }),
-		"min-h-11 rounded-none first:rounded-l-3xl last:rounded-r-3xl focus:z-10 focus-visible:z-10 data-[state=on]:bg-popover-foreground data-[state=on]:text-popover",
+		"min-h-11 rounded-none first:rounded-l-xl last:rounded-r-xl focus:z-10 focus-visible:z-10 data-[state=on]:bg-popover-foreground data-[state=on]:text-popover",
 		className,
 	]}
 	{...restProps}

@@ -133,10 +133,10 @@
 		</div>
 	{/if}
 	{#if !anonymous}
-		<div class="z-1 flex w-full items-center gap-0.5 p-0.5">
+		<div class="z-1 flex w-full items-center gap-1 p-1">
 			<Badge
 				variant="outline"
-				class="relative max-w-full min-w-0 shrink gap-0 overflow-visible media-pill"
+				class="relative max-w-full min-w-0 shrink gap-0 overflow-visible rounded-md border-transparent bg-black/80 px-1.5 text-white"
 			>
 				<Frost
 					src={photo}
@@ -154,7 +154,7 @@
 				<span
 					class={[
 						"block shrink truncate font-semibold",
-						{ "text-foreground/50": !displayName },
+						{ "text-white/75": !displayName },
 					]}
 				>
 					<DisplayName name={displayName} />

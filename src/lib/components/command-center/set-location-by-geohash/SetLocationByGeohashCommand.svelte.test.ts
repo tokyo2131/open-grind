@@ -170,16 +170,20 @@ describe("set location by geohash command", () => {
 		expect(toastMock.success).not.toHaveBeenCalled();
 	});
 
-	it("sets a pasted uppercase geohash as lowercase", async () => {
+	it("normalizes a pasted uppercase geohash and stores only the coarse cell", async () => {
 		await openWith(`@${GEOHASH.toUpperCase()}`);
 		const set = option(`@${GEOHASH}`);
 		expect(set?.textContent).toContain(GEOHASH);
-		expect(set).toHaveProperty("dataset.selected", "");
+		await vi.waitFor(() =>
+			expect(option(`@${GEOHASH}`)).toHaveProperty("dataset.selected", ""),
+		);
 
 		await fireEvent.click(set!);
 		await vi.waitFor(() => expect(writeMock).toHaveBeenCalledOnce());
 		const written = writeMock.mock.calls[0]?.[0] as { content: Uint8Array };
-		expect(decode(written.content)).toMatchObject({ geohash: GEOHASH });
+		expect(decode(written.content)).toMatchObject({
+			geohash: coarsenGeohash(GEOHASH),
+		});
 	});
 
 	it("drops a query longer than a geohash", async () => {

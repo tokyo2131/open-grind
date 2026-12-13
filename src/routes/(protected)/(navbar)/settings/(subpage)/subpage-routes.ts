@@ -66,6 +66,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.app.sections.security",
 		back: "/settings/app",
 	},
+	[`${base}/app/pin`]: {
+		title: "settings.app.pin.title",
+		back: "/settings/app/security",
+	},
 	[`${base}/app/discreet-icon`]: {
 		title: "settings.app.discreetAppIcon.title",
 		back: "/settings/app/security",

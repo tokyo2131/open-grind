@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { isTauri } from "@tauri-apps/api/core";
+	import { beforeNavigate } from "$app/navigation";
 	import "@fontsource-variable/ibm-plex-sans/wght.css";
 	import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 
 	import "../layout.css";
-	import { beforeNavigate } from "$app/navigation";
 	import IconContext from "phosphor-svelte/lib/IconContext";
 	import { onMount, untrack } from "svelte";
 	import { Toaster } from "svelte-sonner";
@@ -19,9 +20,10 @@
 	import { abortBackdropBlurTrialGesture } from "#lib/blur/calibration/trial.svelte.ts";
 	import { hydrateBackdropCompositing } from "#lib/blur/compositing.svelte.ts";
 	import { applyBackdropBlurQuality } from "#lib/blur/quality.svelte.ts";
+	import AppLock from "#lib/components/app-lock/AppLock.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { appLockCanShowContent } from "#lib/platform/app-lock.svelte.ts";
 	import { blockNativeMenu } from "#lib/platform/block-native-menu.ts";
-	import { blockZoom } from "#lib/platform/block-zoom.ts";
 	import { bindContextMenuKey } from "#lib/platform/context-menu-key.ts";
 	import { trackHoverPointer } from "#lib/platform/hover-pointer.ts";
 	import { keepLinksInApp } from "#lib/platform/in-app-links.ts";
@@ -37,6 +39,7 @@
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
+	import { applyAppearance } from "#lib/theme/appearance.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
 	import { startUpdateWatch } from "#lib/updates/updates-manager.ts";
@@ -49,12 +52,17 @@
 		topChromeClearance,
 	} from "#lib/util/screen-chrome.svelte.ts";
 
+	const lockSupported = isTauri();
+
+	$effect(() => {
+		applyAppearance(preferencesSnapshot().appearance);
+	});
+
 	onMount(() => {
 		installScrollGestureBridge();
 		installNativeInsets({
 			fallback: PUBLIC_TEST_INSETS ? TEST_INSETS : undefined,
 		});
-		const releaseZoomBlock = blockZoom();
 		const releaseNativeMenuBlock = blockNativeMenu();
 		const releaseHoverPointer = trackHoverPointer();
 		const releaseContextMenuKey = bindContextMenuKey();
@@ -71,7 +79,6 @@
 			console.error("Failed to read backdrop compositing", error);
 		});
 		return () => {
-			releaseZoomBlock();
 			releaseNativeMenuBlock();
 			releaseHoverPointer();
 			releaseContextMenuKey();
@@ -191,6 +198,7 @@
 ></div>
 <FrostFilters />
 <IconContext values={{ "aria-hidden": true }}>
+	{#if !lockSupported || appLockCanShowContent()}
 	<div data-slot="toast-host" class="contents">
 		<Toaster
 			position="bottom-center"
@@ -210,4 +218,6 @@
 	<CopyErrorConfirmAlert />
 	<GoogleHandoffConfirmAlert />
 	<EntitlementBypassAlert />
+	{/if}
+	{#if lockSupported}<AppLock />{/if}
 </IconContext>

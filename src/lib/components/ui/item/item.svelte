@@ -2,7 +2,7 @@
 	import { tv, type VariantProps } from "tailwind-variants";
 
 	export const itemVariants = tv({
-		base: "group/item flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 [a]:transition-colors [a]:hover:bg-muted",
+		base: "group/item flex w-full flex-wrap items-center rounded-xl border text-sm transition-colors duration-100 [a]:transition-colors [a]:hover:bg-muted",
 		variants: {
 			variant: {
 				default: "border-transparent",

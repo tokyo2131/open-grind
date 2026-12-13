@@ -31,7 +31,7 @@
 		aria-label={t("browse.quickFilters.a11y.toolbar")}
 		data-scroll-intent="x"
 		class={[
-			"scrollbar-thin -mt-1 flex gap-0.5 overflow-x-auto p-4 pt-1",
+			"scrollbar-thin -mt-1 flex gap-1.5 overflow-x-auto p-4 pt-1",
 			contentClass,
 		]}
 		{@attach chips.container}

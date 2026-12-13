@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { openAttachments } from "./support/drawer";
 
-const RADIUS = "17px";
+const RADIUS = "10px";
 const SQUARE = "0px";
 
 const BANDS = [

@@ -81,9 +81,11 @@
 			},
 		})}
 	{/if}
-	{@render item({
-		key: "pin",
-		title: t("settings.app.pin.title"),
-		unimplemented: { message: "settings.app.pin.unimplemented", issue: 50 },
-	})}
+	<Item.Root variant="outline">
+		{#snippet child({ props })}
+			<a href="/settings/app/pin" {...props} {@attach rows.item("pin")}>
+				{@render rowContent({ title: t("settings.app.pin.title") })}
+			</a>
+		{/snippet}
+	</Item.Root>
 </div>

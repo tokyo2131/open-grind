@@ -37,7 +37,7 @@
 		<a
 			href="/settings/albums"
 			{...props}
-			class={["rounded-full", props.class, "flex-nowrap! ps-3.5"]}
+			class={[props.class, "flex-nowrap! ps-3.5"]}
 		>
 			<Item.Media class="size-10 overflow-hidden rounded-full">
 				{#if loading}
@@ -46,7 +46,7 @@
 					<span
 						class="flex size-full items-center justify-center rounded-full bg-card-foreground/15 text-muted-foreground"
 					>
-						<FolderOpenIcon weight="fill" class="size-5" />
+						<FolderOpenIcon weight="regular" class="size-5" />
 					</span>
 				{:else}
 					<MediaImage

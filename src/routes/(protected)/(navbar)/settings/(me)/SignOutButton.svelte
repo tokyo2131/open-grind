@@ -44,7 +44,7 @@
 			onclick={() => (alertOpen = true)}
 		>
 			<Item.Media>
-				<SignOutIcon weight="fill" class="size-5" />
+				<SignOutIcon weight="regular" class="size-5" />
 			</Item.Media>
 			<Item.Content class="min-w-0">
 				<Item.Title

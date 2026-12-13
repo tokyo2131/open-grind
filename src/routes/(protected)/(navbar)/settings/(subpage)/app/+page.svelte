@@ -4,6 +4,7 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import type { IconComponentProps } from "phosphor-svelte";
 
+	import SettingsGlyph from "#lib/components/shared/SettingsGlyph.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import Link from "#lib/components/ui/link/Link.svelte";
 	import { hapticsAvailable } from "#lib/haptics.ts";
@@ -122,13 +123,16 @@
 	title,
 	description,
 	id,
+	kind = "document",
 	trailingIcon: TrailingIcon = CaretRightIcon,
 }: {
 	title: string;
 	description?: string;
 	id?: string;
+	kind?: string;
 	trailingIcon?: import("svelte").Component<IconComponentProps>;
 })}
+	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"><SettingsGlyph {kind} /></Item.Media>
 	<Item.Content class="max-cramped:min-w-0">
 		<Item.Title
 			id={id && `${id}-title`}
@@ -168,7 +172,7 @@
 				aria-describedby={description && `${id}-description`}
 				{@attach links.item(href)}
 			>
-				{@render rowContent({ title, description, id })}
+				{@render rowContent({ title, description, id, kind: href.slice(href.lastIndexOf("/") + 1) })}
 			</a>
 		{/snippet}
 	</Item.Root>
