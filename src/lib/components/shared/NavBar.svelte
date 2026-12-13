@@ -266,7 +266,7 @@
 	}
 
 	.dock a {
-		@apply relative inline-flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-xs whitespace-nowrap text-muted-foreground transition-colors hover:bg-input/20 motion-reduce:transition-none data-active:font-semibold [&_svg]:pointer-events-none [&_svg]:shrink-0;
+		@apply relative inline-flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-input/20 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0;
 		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 		font-size: 10.5px;
 		color: var(--dock-foreground, var(--foreground));
@@ -278,6 +278,7 @@
 	}
 
 	.dock a[data-active="true"] {
+		font-weight: 600;
 		background: var(--dock-active, var(--secondary));
 		color: var(--dock-accent, var(--foreground));
 	}

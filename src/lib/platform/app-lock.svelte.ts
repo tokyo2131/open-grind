@@ -12,6 +12,7 @@ let locked = $state(true);
 let known = $state(false);
 let failed = $state(false);
 let generation = 0;
+let suspension = 0;
 let resume = $state(0);
 let prompting = false;
 let watching = false;
@@ -77,8 +78,10 @@ export async function unlockWithBiometrics(): Promise<boolean> {
 	if (prompting || !status.enabled || !status.biometrics || !locked)
 		return false;
 	prompting = true;
+	const activeSuspension = suspension;
 	try {
 		await unlockAppWithBiometrics();
+		if (activeSuspension !== suspension || document.hidden) return false;
 		locked = false;
 		return true;
 	} catch {
@@ -98,16 +101,26 @@ export function startAppLock(): () => void {
 		}
 		if (!status.enabled) return;
 		if (document.visibilityState === "hidden") {
+			suspension++;
 			locked = true;
 			return;
 		}
 		locked = true;
 		resume += 1;
 	};
+	const onNativeResume = () => {
+		if (status.enabled && !locked) {
+			suspension++;
+			locked = true;
+			resume++;
+		}
+	};
 	document.addEventListener("visibilitychange", onVisibility);
+	window.addEventListener("nightgilt-native-resume", onNativeResume);
 	void refreshAppLock({ lock: true }).catch(() => {});
 	return () => {
 		document.removeEventListener("visibilitychange", onVisibility);
+		window.removeEventListener("nightgilt-native-resume", onNativeResume);
 		watching = false;
 	};
 }
@@ -115,8 +128,10 @@ export function startAppLock(): () => void {
 export async function unlockWithPin(
 	pin: string,
 ): Promise<"ok" | "wrong" | "failed"> {
+	const activeSuspension = suspension;
 	try {
 		await verifyAppPin(pin);
+		if (activeSuspension !== suspension || document.hidden) return "failed";
 		locked = false;
 		return "ok";
 	} catch (error) {

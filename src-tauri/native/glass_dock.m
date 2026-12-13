@@ -7,6 +7,7 @@
 @interface OGPrivacyShield : UIView
 @property(nonatomic, weak) WKWebView *web;
 @property(nonatomic) NSUInteger revision;
+@property(nonatomic) NSUInteger ticks;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)resume:(NSNotification *)notice;
 @end
@@ -28,6 +29,7 @@
 
 - (void)cover:(__unused NSNotification *)notice {
     self.revision++;
+    self.ticks = 0;
     self.hidden = NO;
     [self.web bringSubviewToFront:self];
 }
@@ -35,6 +37,9 @@
 - (void)resume:(__unused NSNotification *)notice {
     if (self.hidden || !self.web) return;
     NSUInteger revision = self.revision;
+    if (self.ticks++ == 0) {
+        [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('nightgilt-native-resume'))" completionHandler:nil];
+    }
     __weak OGPrivacyShield *weakSelf = self;
     // Keep the snapshot shield up until the web layer has rendered an opaque PIN gate.
     [self.web evaluateJavaScript:@"Boolean(document.querySelector('[data-slot=app-lock]'))" completionHandler:^(id result, NSError *error) {
@@ -42,7 +47,7 @@
         if (!shield || shield.revision != revision || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
         if (!error && [result isKindOfClass:NSNumber.class] && [result boolValue]) {
             shield.hidden = YES;
-        } else {
+        } else if (shield.ticks < 40) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 OGPrivacyShield *next = weakSelf;
                 if (next && next.revision == revision && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {

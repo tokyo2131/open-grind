@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { isTauri } from "@tauri-apps/api/core";
 	import { appLockCanShowContent } from "#lib/platform/app-lock.svelte.ts";
-	const lockSupported = isTauri();
 	import "@fontsource-variable/ibm-plex-sans/wght.css";
 	import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 
@@ -25,7 +24,6 @@
 	import AppLock from "#lib/components/app-lock/AppLock.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { blockNativeMenu } from "#lib/platform/block-native-menu.ts";
-	import { blockZoom } from "#lib/platform/block-zoom.ts";
 	import { bindContextMenuKey } from "#lib/platform/context-menu-key.ts";
 	import { trackHoverPointer } from "#lib/platform/hover-pointer.ts";
 	import { keepLinksInApp } from "#lib/platform/in-app-links.ts";
@@ -54,6 +52,8 @@
 		topChromeClearance,
 	} from "#lib/util/screen-chrome.svelte.ts";
 
+	const lockSupported = isTauri();
+
 	$effect(() => {
 		applyAppearance(preferencesSnapshot().appearance);
 	});
@@ -63,7 +63,6 @@
 		installNativeInsets({
 			fallback: PUBLIC_TEST_INSETS ? TEST_INSETS : undefined,
 		});
-		const releaseZoomBlock = blockZoom();
 		const releaseNativeMenuBlock = blockNativeMenu();
 		const releaseHoverPointer = trackHoverPointer();
 		const releaseContextMenuKey = bindContextMenuKey();
@@ -80,7 +79,6 @@
 			console.error("Failed to read backdrop compositing", error);
 		});
 		return () => {
-			releaseZoomBlock();
 			releaseNativeMenuBlock();
 			releaseHoverPointer();
 			releaseContextMenuKey();
