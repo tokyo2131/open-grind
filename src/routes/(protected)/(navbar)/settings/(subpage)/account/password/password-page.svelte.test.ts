@@ -65,6 +65,67 @@ describe("the password setting", () => {
 		expect(updatePassword).not.toHaveBeenCalled();
 	});
 
+	it("treats a different case, a trailing space, and non-ascii text as a new password", async () => {
+		await fill({ current: "Secret", next: "secret", confirm: "secret" });
+
+		expect(screen.queryByText("Choose a different password")).toBeNull();
+		expect(save().hasAttribute("disabled")).toBe(false);
+
+		await fill({ current: "secret", next: "secret ", confirm: "secret " });
+		await fireEvent.click(save());
+
+		await vi.waitFor(() =>
+			expect(updatePassword).toHaveBeenCalledExactlyOnceWith({
+				currentPassword: "secret",
+				newPassword: "secret ",
+			}),
+		);
+
+		updatePassword.mockClear();
+		await fill({
+			current: "現在のパスワード",
+			next: "新しいパスワード",
+			confirm: "新しいパスワード",
+		});
+		await fireEvent.click(save());
+
+		await vi.waitFor(() =>
+			expect(updatePassword).toHaveBeenCalledExactlyOnceWith({
+				currentPassword: "現在のパスワード",
+				newPassword: "新しいパスワード",
+			}),
+		);
+	});
+
+	it("sends the change once while a save is already in flight", async () => {
+		let release: () => void = () => {};
+		updatePassword.mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+		);
+		await fill({
+			current: "current",
+			next: "replacement",
+			confirm: "replacement",
+		});
+
+		await fireEvent.click(save());
+		await fireEvent.click(save());
+
+		expect(updatePassword).toHaveBeenCalledOnce();
+		expect(save().hasAttribute("disabled")).toBe(true);
+
+		release();
+
+		await vi.waitFor(() =>
+			expect(success).toHaveBeenCalledWith("Password updated"),
+		);
+		expect(field("New password")).toHaveProperty("value", "");
+		expect(field("Confirm new password")).toHaveProperty("value", "");
+	});
+
 	it("sends the current and new passwords and clears them", async () => {
 		await fill({
 			current: "current",
