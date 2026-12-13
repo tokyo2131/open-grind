@@ -1,4 +1,4 @@
-name: Nightgilt 12006 encrypted IPA export
+name: Nightgilt 12007 encrypted IPA export
 
 on:
   workflow_dispatch:
@@ -14,7 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8b1fde564b54059ab26f69aa6d27d5c03fc516fd
           persist-credentials: false
           submodules: true
 
@@ -85,8 +84,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          test "$(git rev-parse HEAD)" = 8b1fde564b54059ab26f69aa6d27d5c03fc516fd
-          jq -e '.bundle.iOS.bundleVersion | tostring == "12006"' src-tauri/tauri.ios.conf.json >/dev/null
+          jq -e '.bundle.iOS.bundleVersion | tostring == "12007"' src-tauri/tauri.ios.conf.json >/dev/null
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
             bun run package:ios -- --testflight
@@ -127,13 +125,13 @@ jobs:
           "$openssl" version
           "$openssl" cms -encrypt -binary -aes-256-gcm \
             -in "$GITHUB_WORKSPACE/src-tauri/gen/apple/build/arm64/Open Grind.ipa" \
-            -out "$RUNNER_TEMP/Nightgilt-12006.ipa.cms" -outform DER recipient.pem
+            -out "$RUNNER_TEMP/Nightgilt-12007.ipa.cms" -outform DER recipient.pem
 
       - name: Retain only the encrypted file
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Nightgilt-12006-encrypted
-          path: ${{ runner.temp }}/Nightgilt-12006.ipa.cms
+          name: Nightgilt-12007-encrypted
+          path: ${{ runner.temp }}/Nightgilt-12007.ipa.cms
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
