@@ -16,7 +16,12 @@
 	let {
 		geohash,
 		currentGeohash,
-	}: { geohash: string | null; currentGeohash: string | null } = $props();
+		query,
+	}: {
+		geohash: string | null;
+		currentGeohash: string | null;
+		query: string;
+	} = $props();
 
 	const geohashToCopy = $derived(geohash === null ? currentGeohash : null);
 	const geohashToSet = $derived(
@@ -65,6 +70,7 @@
 
 <Command.Item
 	value={geohashToCopy === null ? `@${geohash ?? ""}` : "@copy"}
+	keywords={geohash === null ? undefined : [query]}
 	disabled={geohashToCopy === null && geohashToSet === null}
 	class={{
 		"text-muted-foreground": geohashToCopy === null && geohash === null,

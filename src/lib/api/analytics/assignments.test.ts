@@ -20,6 +20,7 @@ import {
 	getPublicAssignments,
 	isAssignmentOn,
 } from "#lib/api/analytics/assignments.ts";
+import { coarsenGeohash, encodeGeohash } from "#lib/model/geohash.ts";
 import { resetNowForTesting, setNowForTesting } from "#lib/util/clock.ts";
 
 const MADRID = "ezjmgtwuz2n0";
@@ -145,6 +146,21 @@ describe("isAssignmentOn", () => {
 		clock += 1;
 		expect(await isAssignmentOn({ key: KEY })).toBe(false);
 		expect(fetchRestMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("reuses the answer for a move inside the same 110m cell", async () => {
+		const home = encodeGeohash({ lat: 40.41681, lon: -3.70381 });
+		const nudged = encodeGeohash({ lat: 40.41684, lon: -3.70384 });
+		expect(coarsenGeohash(home)).toBe(coarsenGeohash(nudged));
+		preferences.geohash = home;
+		respondWithFlag("on");
+
+		expect(await isAssignmentOn({ key: KEY })).toBe(true);
+		preferences.geohash = nudged;
+		respondWithFlag("off");
+
+		expect(await isAssignmentOn({ key: KEY })).toBe(true);
+		expect(fetchRestMock).toHaveBeenCalledOnce();
 	});
 
 	it("asks again for a new location", async () => {

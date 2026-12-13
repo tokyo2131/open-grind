@@ -244,6 +244,24 @@ describe("autoLocation.resolveGeohash", () => {
 		);
 	});
 
+	it("keeps the current geohash when the fix crosses the antimeridian by less than 100m", async () => {
+		const east = { lat: 0, lon: 179.9997 };
+		const west = { lat: 0, lon: -179.9997 };
+		runMock.mockResolvedValue(ok(west));
+		await expect(
+			autoLocation.resolveGeohash(encodeGeohash(east)),
+		).resolves.toBe(encodeGeohash(east));
+	});
+
+	it("follows a fix that crosses the antimeridian by more than 100m", async () => {
+		const east = { lat: 0, lon: 179.998 };
+		const west = { lat: 0, lon: -179.998 };
+		runMock.mockResolvedValue(ok(west));
+		await expect(
+			autoLocation.resolveGeohash(encodeGeohash(east)),
+		).resolves.toBe(encodeGeohash(west));
+	});
+
 	it("turns the setting off and explains what was refused", async () => {
 		const refused = { status: "denied", missing: "precision" } as const;
 		runMock.mockResolvedValue(refused);

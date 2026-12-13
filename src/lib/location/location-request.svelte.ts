@@ -5,6 +5,7 @@ import {
 } from "@tauri-apps/plugin-geolocation";
 
 import { registerAccountCache } from "#lib/api/account-caches.ts";
+import { normalizeCoordinates } from "#lib/model/geohash.ts";
 import { isMobilePlatform } from "#lib/platform/os.ts";
 import { now } from "#lib/util/clock.ts";
 import { Generation } from "#lib/util/generation.ts";
@@ -23,6 +24,33 @@ export type LocationOutcome =
 	| { status: "error"; error: unknown; reason: LocationErrorReason };
 
 const PLUGIN_ERROR_CODE = /^\[(\w+)\]/;
+
+// A negative accuracy is Apple's signal that the coordinates are invalid.
+// Longitude is wrapped so a world-copy reading stays on the same meridian.
+function acceptedFix({
+	latitude,
+	longitude,
+	accuracy,
+}: {
+	latitude: number;
+	longitude: number;
+	accuracy: number;
+}): Fix | null {
+	if (Number.isFinite(accuracy) && accuracy < 0) return null;
+	try {
+		const { lat, lon } = normalizeCoordinates({
+			lat: latitude,
+			lon: longitude,
+		});
+		return {
+			lat,
+			lon,
+			accuracyMeters: Number.isFinite(accuracy) ? accuracy : 0,
+		};
+	} catch {
+		return null;
+	}
+}
 
 function failureOutcome(error: unknown): LocationOutcome {
 	const code =
@@ -92,11 +120,14 @@ class LocationRequest {
 				maximumAge: 0,
 			});
 			if (superseded()) return { status: "aborted" };
-			const fix = {
-				lat: latitude,
-				lon: longitude,
-				accuracyMeters: accuracy,
-			};
+			const fix = acceptedFix({ latitude, longitude, accuracy });
+			if (fix === null) {
+				return {
+					status: "error",
+					error: "invalid-fix",
+					reason: "failed",
+				};
+			}
 			this.lastFix = fix;
 			this.lastFixAt = now();
 			return { status: "ok", coords: fix };
