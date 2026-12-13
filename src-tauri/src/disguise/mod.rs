@@ -14,6 +14,8 @@ use tauri::{AppHandle, Wry};
 mod android;
 #[cfg(desktop)]
 pub(crate) mod desktop;
+#[cfg(target_os = "ios")]
+mod ios;
 mod icons {
 	include!(concat!(env!("OUT_DIR"), "/disguise_icons.rs"));
 }
@@ -39,6 +41,18 @@ static PRESETS: LazyLock<Vec<Preset>> = LazyLock::new(|| {
 
 pub(crate) fn preset(id: &str) -> Option<&'static Preset> {
 	PRESETS.iter().find(|preset| preset.id == id)
+}
+
+pub(crate) fn alternate_icon_name(id: &str) -> Option<&str> {
+	if id == ORIGINAL {
+		None
+	} else {
+		Some(id)
+	}
+}
+
+pub(crate) fn current_id(alternate: Option<&str>) -> String {
+	alternate.unwrap_or(ORIGINAL).to_owned()
 }
 
 #[cfg(desktop)]
@@ -128,10 +142,7 @@ pub async fn disguise_state(
 	#[cfg(desktop)]
 	let (available, current) = (true, desktop::current(&app));
 	#[cfg(target_os = "ios")]
-	let (available, current) = {
-		let _ = &app;
-		(false, ORIGINAL.to_owned())
-	};
+	let (available, current) = (true, ios::current(&app).await?);
 	#[cfg(target_os = "macos")]
 	let rename_needs_admin = macos::rename_needs_admin();
 	#[cfg(any(
@@ -221,8 +232,7 @@ pub async fn disguise_select(
 	#[cfg(desktop)]
 	let selected = desktop::select(&app, &id);
 	#[cfg(target_os = "ios")]
-	let selected =
-		Err(DisguiseError::new("disguises are not available on iOS yet"));
+	let selected = ios::select(&app, &id).await;
 	if selected.is_err() {
 		forget_resume(&app);
 	}
@@ -302,6 +312,54 @@ mod tests {
 		assert_eq!(fresh_resume(&saved(page, 1_000), 1_061), None);
 		assert_eq!(fresh_resume(&saved(page, 1_000), 999), None);
 		assert_eq!(fresh_resume(b"not json", 1_000), None);
+	}
+
+	#[test]
+	fn ios_clears_the_alternate_icon_to_restore_the_original() {
+		assert_eq!(alternate_icon_name(ORIGINAL), None);
+		assert_eq!(alternate_icon_name("hook-app"), Some("hook-app"));
+		assert_eq!(current_id(None), ORIGINAL);
+		assert_eq!(current_id(Some("hook-app")), "hook-app");
+	}
+
+	#[test]
+	fn both_ios_plists_offer_every_disguise_as_an_alternate_icon() {
+		let icons = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+			.join("gen/apple/AlternateIcons");
+		const SOURCES: [&str; 2] = [
+			include_str!("../../Info.ios.plist"),
+			include_str!("../../gen/apple/open-grind_iOS/Info.plist"),
+		];
+		for plist in SOURCES {
+			assert!(plist.contains("<string>Nightgilt</string>"));
+			assert!(plist.contains("<string>AppIcon60x60</string>"));
+			assert!(plist.contains("<string>AppIcon</string>"));
+			assert!(plist.contains("<key>NSFaceIDUsageDescription</key>"));
+			let alternate = plist
+				.split_once("<key>CFBundleAlternateIcons</key>")
+				.expect("alternate icons")
+				.1;
+			let alternate = alternate
+				.split_once("</dict>\n\t</dict>")
+				.map(|(section, _)| section)
+				.unwrap_or(alternate);
+			assert!(!alternate.contains("AppIcon60x60"));
+			for preset in PRESETS.iter() {
+				assert!(
+					alternate.contains(&format!("<key>{}</key>", preset.id)),
+					"{}",
+					preset.id
+				);
+				assert!(
+					alternate
+						.contains(&format!("<string>{}</string>", preset.id)),
+					"{}",
+					preset.id
+				);
+				assert!(icons.join(format!("{}@2x.png", preset.id)).is_file());
+				assert!(icons.join(format!("{}@3x.png", preset.id)).is_file());
+			}
+		}
 	}
 
 	#[test]

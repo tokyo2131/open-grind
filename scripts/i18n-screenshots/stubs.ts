@@ -66,6 +66,11 @@ const nativeAnswers: Record<string, unknown> = {
 	updater_installed_version: null,
 	updater_take_install_outcome: null,
 	push_shown_conversations: [],
+	app_lock_status: {
+		enabled: false,
+		biometrics: false,
+		biometricsAvailable: false,
+	},
 };
 
 function answered(answers: Record<string, unknown>): NativeOverrides {

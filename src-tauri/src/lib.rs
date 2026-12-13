@@ -1,6 +1,7 @@
 pub mod api;
 mod app_data;
 mod app_language;
+mod app_lock;
 mod app_origin;
 #[cfg(any(mobile, target_os = "macos"))]
 mod app_settings;
@@ -379,6 +380,12 @@ pub fn run() {
             disguise::disguise_select,
             disguise::disguise_take_resume,
             disguise::disguise_previews,
+            app_lock::app_lock_status,
+            app_lock::app_lock_set_pin,
+            app_lock::app_lock_verify,
+            app_lock::app_lock_disable,
+            app_lock::app_lock_set_biometrics,
+            app_lock::app_lock_unlock_biometrics,
             #[cfg(any(target_os = "android", desktop))]
             api::update::commands::updater_capability,
             #[cfg(any(target_os = "android", desktop))]

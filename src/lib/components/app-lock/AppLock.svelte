@@ -1,0 +1,144 @@
+<script lang="ts">
+	import FingerprintIcon from "phosphor-svelte/lib/FingerprintIcon";
+	import { onMount } from "svelte";
+
+	import { t } from "#lib/i18n/index.ts";
+	import {
+		appLockLocked,
+		appLockResume,
+		appLockStatus,
+		startAppLock,
+		unlockWithBiometrics,
+		unlockWithPin,
+	} from "#lib/platform/app-lock.svelte.ts";
+	import {
+		deleteDigit,
+		pinDraft,
+		rejectPin,
+		typeDigit,
+	} from "#lib/platform/pin-flow.ts";
+	import PinKeypad from "./PinKeypad.svelte";
+
+	let draft = $state(pinDraft({ name: "current" }));
+	let message = $state<string | null>(null);
+	let busy = $state(false);
+	let promptedFor = -1;
+
+	const locked = $derived(appLockLocked());
+	const biometrics = $derived(
+		appLockStatus().biometrics && appLockStatus().biometricsAvailable,
+	);
+
+	onMount(() => startAppLock());
+
+	async function biometric({ announce }: { announce: boolean }) {
+		if (busy) return;
+		busy = true;
+		message = null;
+		const unlocked = await unlockWithBiometrics();
+		busy = false;
+		if (unlocked) {
+			draft = pinDraft({ name: "current" });
+			return;
+		}
+		if (announce) message = t("settings.app.pin.biometrics.failed");
+	}
+
+	$effect(() => {
+		if (!locked || !biometrics) return;
+		const generation = appLockResume();
+		if (promptedFor === generation) return;
+		promptedFor = generation;
+		void biometric({ announce: false });
+	});
+
+	async function onDigit(digit: string) {
+		if (busy) return;
+		const step = typeDigit(draft, digit);
+		draft = step.draft;
+		message = null;
+		if (step.submit === null) return;
+		busy = true;
+		const result = await unlockWithPin(step.submit.pin);
+		busy = false;
+		if (result === "ok") {
+			draft = pinDraft({ name: "current" });
+			return;
+		}
+		draft = rejectPin(pinDraft({ name: "current" }));
+		message =
+			result === "wrong"
+				? t("settings.app.pin.wrong")
+				: t("settings.app.pin.failed");
+	}
+
+	function holdFocus(event: FocusEvent) {
+		const root = event.currentTarget;
+		if (!(root instanceof HTMLElement)) return;
+		const next = event.relatedTarget;
+		if (next instanceof Node && root.contains(next)) return;
+		root.querySelector("button")?.focus();
+	}
+</script>
+
+<svelte:window
+	onkeydown={(event) => {
+		if (!locked || busy) return;
+		if (/^[0-9]$/.test(event.key)) {
+			event.preventDefault();
+			void onDigit(event.key);
+		} else if (event.key === "Backspace") {
+			event.preventDefault();
+			draft = deleteDigit(draft);
+		}
+	}}
+/>
+
+{#if locked}
+	<div
+		class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-8 bg-background/80 px-6 backdrop-blur-2xl"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="app-lock-title"
+		data-slot="app-lock"
+		tabindex="-1"
+		onfocusout={holdFocus}
+	>
+		<div class="flex max-w-sm flex-col items-center gap-2 text-center">
+			<p
+				id="app-lock-title"
+				class="text-lg font-medium tracking-tight text-foreground"
+			>
+				{t("settings.app.pin.enter")}
+			</p>
+			<p class="text-sm text-muted-foreground">
+				{t("settings.app.pin.description")}
+			</p>
+		</div>
+		<PinKeypad
+			entry={draft.entry}
+			disabled={busy}
+			{onDigit}
+			onDelete={() => (draft = deleteDigit(draft))}
+		/>
+		{#if message}
+			<p
+				class="max-w-xs text-center text-sm text-destructive"
+				role="alert"
+			>
+				{message}
+			</p>
+		{/if}
+		{#if biometrics}
+			<button
+				type="button"
+				class="inline-flex min-h-11 items-center gap-2 rounded-full border-[0.5px] border-border bg-card/70 px-4 text-sm font-medium backdrop-blur-xl"
+				disabled={busy}
+				onclick={() => void biometric({ announce: true })}
+			>
+				<FingerprintIcon class="size-5" />
+				{t("settings.app.pin.biometrics.button")}
+			</button>
+		{/if}
+	</div>
+{/if}

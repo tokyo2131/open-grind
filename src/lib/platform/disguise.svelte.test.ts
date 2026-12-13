@@ -110,15 +110,17 @@ describe("the disguise state", () => {
 		expect(tauri.invoke).toHaveBeenCalledTimes(1);
 	});
 
-	it("does not reach for the backend on iOS, which offers no disguises", async () => {
+	it("reads the iOS icon from the backend, which can switch icons", async () => {
 		runningOn("ios");
-		const { hydrateDisguiseState, disguiseAvailable } =
+		backendReports("hook-app");
+		const { hydrateDisguiseState, disguiseAvailable, currentDisguise } =
 			await import("./disguise.svelte");
 
 		await hydrateDisguiseState();
 
-		expect(tauri.invoke).not.toHaveBeenCalled();
-		expect(disguiseAvailable()).toBe(false);
+		expect(tauri.invoke).toHaveBeenCalledWith("disguise_state");
+		expect(disguiseAvailable()).toBe(true);
+		expect(currentDisguise()).toBe("hook-app");
 	});
 
 	it("selects a disguise and re-reads, so the picker shows what applied", async () => {

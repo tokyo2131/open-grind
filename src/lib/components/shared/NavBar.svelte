@@ -124,7 +124,7 @@
 	tag="nav"
 	aria-label={t("shell.navBar.a11y.navigation")}
 	class="fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav"
-	bgClass="bg-linear-to-t from-background to-transparent"
+	bgClass="bg-linear-to-t from-background/95 via-background/75 to-transparent"
 	hidden={softKeyboardShrinksPage()}
 	{@attach bottomChrome}
 >
@@ -137,7 +137,7 @@
 		<div
 			class={[
 				tabsListVariants({ variant: "default" }),
-				"links min-w-0 [&>a>svg]:size-5!",
+				"links min-w-0 border-[0.5px] border-border bg-card/70 backdrop-blur-xl [&>a>svg]:size-5!",
 			]}
 		>
 			<a
@@ -233,7 +233,7 @@
 	@reference "$layout";
 
 	.links a {
-		@apply relative inline-flex h-[calc(100%-1px)] max-w-max min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full border border-transparent! px-3 py-1 text-xs whitespace-nowrap text-foreground/60 transition-colors group-data-vertical/tabs:rounded-2xl group-data-vertical/tabs:px-3 group-data-vertical/tabs:py-1.5 hover:bg-input/20 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none dark:text-muted-foreground dark:hover:bg-input/20 data-active:font-medium data-active:text-foreground dark:data-active:border-input dark:data-active:text-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+		@apply relative inline-flex h-[calc(100%-1px)] min-h-11 max-w-max min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full border border-transparent! px-3 py-1 text-xs whitespace-nowrap text-foreground/60 transition-colors group-data-vertical/tabs:rounded-2xl group-data-vertical/tabs:px-3 group-data-vertical/tabs:py-1.5 hover:bg-input/20 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none dark:text-muted-foreground dark:hover:bg-input/20 data-active:font-medium data-active:text-foreground dark:data-active:border-input dark:data-active:text-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 	}
 
 	.label {

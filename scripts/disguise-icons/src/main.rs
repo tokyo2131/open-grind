@@ -82,6 +82,31 @@ fn write_layer(
 	}
 }
 
+fn ios_icons() -> Result<(), String> {
+	let repo = repo();
+	let presets: Vec<Preset> = serde_json::from_str(
+		&fs::read_to_string(repo.join("src-tauri/src/disguise/presets.json"))
+			.map_err(|error| error.to_string())?,
+	)
+	.map_err(|error| error.to_string())?;
+	let art = repo.join("src-tauri/disguise/color");
+	let out = repo.join("src-tauri/gen/apple/AlternateIcons");
+	fs::create_dir_all(&out).map_err(|error| error.to_string())?;
+	for preset in &presets {
+		let icon = parse(&art.join(format!("{}.svg", preset.id)))?;
+		write(
+			out.join(format!("{}@2x.png", preset.id)),
+			raster::square(&icon, 120),
+		)?;
+		write(
+			out.join(format!("{}@3x.png", preset.id)),
+			raster::square(&icon, 180),
+		)?;
+	}
+	println!("{} iOS alternate icons", presets.len());
+	Ok(())
+}
+
 fn run() -> Result<(), String> {
 	let repo = repo();
 	let presets: Vec<Preset> = serde_json::from_str(
@@ -140,6 +165,15 @@ fn run() -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+	if std::env::args().any(|arg| arg == "--ios") {
+		return match ios_icons() {
+			Ok(()) => ExitCode::SUCCESS,
+			Err(error) => {
+				eprintln!("{error}");
+				ExitCode::FAILURE
+			}
+		};
+	}
 	match run() {
 		Ok(()) => ExitCode::SUCCESS,
 		Err(error) => {

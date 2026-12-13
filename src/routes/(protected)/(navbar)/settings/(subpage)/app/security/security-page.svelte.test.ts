@@ -30,28 +30,29 @@ describe("the Security settings", () => {
 		expect(screen.queryAllByRole("heading")).toEqual([]);
 	});
 
-	it.each([
-		{
-			name: "Discreet App Icon",
-			message: "settings.app.discreetAppIcon.unimplemented",
-			issue: 97,
-		},
-		{ name: "PIN", message: "settings.app.pin.unimplemented", issue: 50 },
-	])(
-		"says $name isn’t built yet and links issue $issue without navigating",
-		async ({ name, message, issue }) => {
-			render(SecurityPage);
+	it("says Discreet App Icon isn’t built yet where the system cannot change it", async () => {
+		render(SecurityPage);
 
-			const followed = await fireEvent.click(
-				screen.getByRole("link", { name }),
-			);
+		const followed = await fireEvent.click(
+			screen.getByRole("link", { name: "Discreet App Icon" }),
+		);
 
-			expect(followed).toBe(false);
-			expect(toast).toHaveBeenCalledExactlyOnceWith(ToastUnimplemented, {
-				componentProps: { message, issue },
-			});
-		},
-	);
+		expect(followed).toBe(false);
+		expect(toast).toHaveBeenCalledExactlyOnceWith(ToastUnimplemented, {
+			componentProps: {
+				message: "settings.app.discreetAppIcon.unimplemented",
+				issue: 97,
+			},
+		});
+	});
+
+	it("opens the PIN settings", () => {
+		render(SecurityPage);
+
+		expect(
+			screen.getByRole("link", { name: "PIN" }).getAttribute("href"),
+		).toBe("/settings/app/pin");
+	});
 
 	it("open the discreet app icon choices where the system can change the icon", () => {
 		disguise.available = true;

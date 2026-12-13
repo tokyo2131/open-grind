@@ -20,7 +20,7 @@ import {
 
 const BLUR_THUMB = '[data-slot="slider-thumb"]';
 const DESKTOP_ENTRY = { available: true, installed: false };
-const UNIMPLEMENTED_LINKS = [/Discreet App Icon/, /PIN/];
+const UNIMPLEMENTED_LINKS = [/Discreet App Icon/];
 
 async function lowerBlur({
 	page,
@@ -161,7 +161,7 @@ export const appUnimplemented: Scene = {
 						action: () => press(page.getByRole("link", { name })),
 					});
 				}
-				await toastsShown({ page, count: 2 });
+				await toastsShown({ page, count: 1 });
 			},
 		},
 	],

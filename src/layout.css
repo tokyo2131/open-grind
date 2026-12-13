@@ -8,23 +8,23 @@
 
 :root {
 	--radius: 1rem;
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
+	--background: oklch(0.155 0.014 75);
+	--foreground: oklch(0.985 0.006 90);
+	--card: oklch(0.21 0.016 78);
+	--card-foreground: oklch(0.985 0.006 90);
+	--popover: oklch(0.2 0.016 78);
+	--popover-foreground: oklch(0.985 0.006 90);
 	--primary: oklch(86.521% 0.17664 90.372);
 	--primary-foreground: oklch(0.421 0.095 57.708);
-	--secondary: oklch(0.274 0.006 286.033);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
+	--secondary: oklch(0.27 0.014 70);
+	--secondary-foreground: oklch(0.985 0.006 90);
+	--muted: oklch(0.26 0.014 78);
+	--muted-foreground: oklch(0.74 0.02 90);
 	--accent: oklch(86.521% 0.17664 90.372);
 	--accent-foreground: oklch(0.421 0.095 57.708);
 	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
+	--border: oklch(0.96 0.02 90 / 16%);
+	--input: oklch(1 0 0 / 16%);
 	--ring: oklch(0.556 0 0);
 	--focus-ring: color-mix(in oklab, var(--foreground) 40%, transparent);
 	--focus-ring-offset: 0px;
@@ -283,7 +283,7 @@ textarea,
 			@apply -outline-offset-2;
 		}
 		> * {
-			@apply focus-ring-overlay focus-visible:relative;
+			@apply focus-ring-overlay shadow-[inset_0_0_0_0.5px_oklch(1_0_0/0.14)] focus-visible:relative;
 		}
 		> :first-child {
 			border-top-left-radius: var(--grid-radius-top);

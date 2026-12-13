@@ -45,6 +45,11 @@ pub fn monochrome(tree: &Tree) -> Vec<u8> {
 	))
 }
 
+pub fn square(tree: &Tree, size: u32) -> Vec<u8> {
+	let scale = size as f32 / tree.size().width().max(tree.size().height());
+	png(&render(tree, size, Transform::from_scale(scale, scale)))
+}
+
 pub fn notification(tree: &Tree) -> Vec<u8> {
 	let bounds = content_bounds(tree).expect("a glyph with content");
 	let tile = render(tree, TILE as u32, Transform::identity());

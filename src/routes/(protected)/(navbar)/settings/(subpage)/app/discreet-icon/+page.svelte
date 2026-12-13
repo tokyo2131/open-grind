@@ -6,6 +6,7 @@
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { iconSelection } from "#lib/platform/discreet-icon.ts";
 	import {
 		currentDisguise,
 		disguiseFailure,
@@ -62,7 +63,7 @@
 			case "linux":
 				return t("settings.app.discreetAppIcon.stillShown.linux");
 			case "ios":
-				return "";
+				return t("settings.app.discreetAppIcon.stillShown.ios");
 		}
 	}
 
@@ -123,7 +124,10 @@
 
 	function choose(choice: DisguisePreset) {
 		if (applying || choice.id === currentDisguise()) return;
-		if (restartNotice(choice) === null) {
+		if (
+			iconSelection(currentPlatform(), disguiseRenameNeedsAdmin()) ===
+			"apply"
+		) {
 			void apply(choice);
 			return;
 		}
@@ -139,7 +143,7 @@
 		aria-pressed={selected}
 		aria-disabled={applying}
 		onclick={() => choose(choice)}
-		class="flex w-26 flex-col items-center gap-1.5 rounded-lg p-2 transition-colors aria-disabled:opacity-60 can-hover:hover:bg-muted"
+		class="flex min-h-11 w-26 flex-col items-center gap-1.5 rounded-2xl border-[0.5px] border-transparent p-2 transition-colors aria-disabled:opacity-60 can-hover:hover:border-border can-hover:hover:bg-card/70"
 		{@attach roving.item(choice.id)}
 	>
 		<span
