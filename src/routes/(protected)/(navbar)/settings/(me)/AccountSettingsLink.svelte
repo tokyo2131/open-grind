@@ -13,7 +13,7 @@
 	{#snippet child({ props })}
 		<a href="/settings/account" {...props}>
 			<Item.Media>
-				<UserCircleIcon weight="fill" class="size-5" />
+				<UserCircleIcon weight="regular" class="size-5" />
 			</Item.Media>
 			<Item.Content class="min-w-0">
 				<Item.Title

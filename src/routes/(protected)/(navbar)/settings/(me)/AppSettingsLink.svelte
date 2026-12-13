@@ -13,7 +13,7 @@
 	{#snippet child({ props })}
 		<a href="/settings/app" {...props}>
 			<Item.Media>
-				<GearIcon weight="fill" class="size-5" />
+				<GearIcon weight="regular" class="size-5" />
 			</Item.Media>
 			<Item.Content class="min-w-0">
 				<Item.Title

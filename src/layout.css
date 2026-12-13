@@ -132,7 +132,7 @@
 }
 
 @theme {
-	--radius-grid: 17px;
+	--radius-grid: 10px;
 
 	--radius-composer: 22px;
 
@@ -258,7 +258,7 @@ textarea,
 }
 
 .profile-card-distance {
-	@apply text-2xs font-medium tracking-tight text-white/85;
+	@apply rounded-md bg-black/80 px-1.5 py-0.5 text-2xs font-medium tracking-tight text-white;
 	text-shadow:
 		0px 1px 1px rgba(0, 0, 0, 0.2),
 		0px 0px 2px rgba(0, 0, 0, 0.2);
