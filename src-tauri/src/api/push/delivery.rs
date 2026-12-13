@@ -44,10 +44,18 @@ mod tests {
 	const TAURI_IOS_CONF: &str = include_str!("../../../tauri.ios.conf.json");
 
 	#[test]
-	fn the_official_bundle_identifier_is_the_one_the_ios_build_signs() {
+	fn the_registered_bundle_identifier_is_the_one_the_ios_build_signs() {
+		const REGISTERED_BUNDLE_IDENTIFIER: &str =
+			"dev.estopia.free-grind.v7ZC5GS4A6N";
+
 		let conf: serde_json::Value =
 			serde_json::from_str(TAURI_IOS_CONF).unwrap();
-		assert_eq!(conf["identifier"], OFFICIAL_BUNDLE_IDENTIFIER);
+
+		assert_eq!(conf["identifier"], REGISTERED_BUNDLE_IDENTIFIER);
+		assert_eq!(
+			ios_delivery(Some(REGISTERED_BUNDLE_IDENTIFIER)),
+			Some(IosDelivery::Helper)
+		);
 	}
 
 	#[test]

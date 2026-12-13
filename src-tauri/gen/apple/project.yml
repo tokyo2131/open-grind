@@ -38,8 +38,9 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        CFBundleDisplayName: Nightgilt
         CFBundleShortVersionString: &shortVersion 0.5.4
-        CFBundleVersion: &bundleVersion "12000"
+        CFBundleVersion: &bundleVersion "12005"
     entitlements:
       path: open-grind_iOS/open-grind_iOS.entitlements
     scheme:
