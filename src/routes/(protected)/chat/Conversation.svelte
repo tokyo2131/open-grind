@@ -151,7 +151,7 @@
 		aria-label={t("chat.conversations.row.a11y.actions")}
 		aria-haspopup={onEnterSelection ? undefined : "menu"}
 		aria-expanded={onEnterSelection ? undefined : contextMenuOpen}
-		class="absolute end-3 top-1/2 size-8 -translate-y-1/2 transition-none not-focus-visible:sr-only @max-row:end-1.5 @max-row:top-auto @max-row:bottom-1.5 @max-row:size-7 @max-row:translate-y-0"
+		class="absolute end-3 top-1/2 size-11 -translate-y-1/2 transition-none not-focus-visible:sr-only @max-row:end-1.5 @max-row:top-auto @max-row:bottom-1.5 @max-row:translate-y-0"
 		onclick={(event) => dispatchContextMenu(event.currentTarget)}
 	>
 		<DotsThreeIcon weight="bold" />

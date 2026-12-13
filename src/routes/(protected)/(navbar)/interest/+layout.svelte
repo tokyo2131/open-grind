@@ -151,4 +151,11 @@
 			translate: calc(var(--last-tab) * 100%);
 		}
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.tab-chip,
+		.tab-chip-following {
+			animation: none;
+			transition: none;
+		}
+	}
 </style>

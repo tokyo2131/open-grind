@@ -54,7 +54,7 @@
 	<Button
 		variant="secondary"
 		class={[
-			"relative w-11 overflow-clip transition-none *:absolute *:top-1/2 *:left-1/2 *:flex *:-translate-1/2 *:items-center *:justify-center *:gap-1.5 active:translate-y-px",
+			"relative h-11 w-11 overflow-clip p-0 transition-none *:absolute *:top-1/2 *:left-1/2 *:flex *:-translate-1/2 *:items-center *:justify-center *:gap-1.5 active:translate-y-px",
 			className,
 		]}
 		aria-label={t("browse.locationChange.a11y.change")}

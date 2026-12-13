@@ -110,6 +110,7 @@
 					<Button
 						variant="secondary"
 						size="sm"
+						class="min-h-11"
 						aria-label={t("browse.rightNow.post.a11y.edit")}
 						onclick={onedit}
 					>
@@ -121,6 +122,7 @@
 				<Button
 					variant="secondary"
 					size="sm"
+					class="min-h-11"
 					href="/chat/{conversationId}"
 					aria-label={messageLabel}
 				>

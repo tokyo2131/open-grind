@@ -54,6 +54,7 @@
 	aria-label={isFavorite
 		? t("profile.topNav.favorite.a11y.remove")
 		: t("profile.topNav.favorite.a11y.add")}
+	aria-busy={submitting || undefined}
 	class="size-12"
 	disabled={submitting}
 >

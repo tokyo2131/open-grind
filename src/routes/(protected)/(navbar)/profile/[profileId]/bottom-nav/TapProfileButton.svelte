@@ -115,6 +115,7 @@
 			: t(sentKeys[tapType])}
 		aria-describedby={sent ? undefined : hintId}
 		aria-disabled={unavailable}
+		aria-busy={sending || undefined}
 		bind:ref={customAnchor}
 		{...pickerPress}
 		onclick={(event) => {
@@ -124,7 +125,7 @@
 			void send(defaultTapType);
 		}}
 		class={[
-			"aria-disabled:pointer-events-none",
+			"size-11 aria-disabled:pointer-events-none",
 			{
 				"aria-disabled:opacity-100": sent,
 				"aria-disabled:opacity-50": !sent,
@@ -146,7 +147,7 @@
 			aria-label={t("profile.tap.a11y.chooseTap")}
 			aria-haspopup="menu"
 			aria-expanded={open}
-			class="absolute bottom-full left-1/2 mb-2 size-8 -translate-x-1/2 transition-none not-focus-visible:sr-only"
+			class="absolute bottom-full left-1/2 mb-2 size-11 -translate-x-1/2 transition-none not-focus-visible:sr-only"
 			onclick={(event) => openPicker(event.currentTarget)}
 			oncontextmenu={(event) => {
 				event.preventDefault();

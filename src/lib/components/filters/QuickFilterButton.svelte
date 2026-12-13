@@ -34,7 +34,8 @@
 	data-active={active || undefined}
 	{onclick}
 	class={{
-		"bg-white text-popover hover:bg-neutral-200 aria-expanded:bg-white aria-expanded:text-popover":
+		"min-h-11": true,
+		"bg-popover-foreground text-popover hover:bg-popover-foreground/85 aria-expanded:bg-popover-foreground aria-expanded:text-popover":
 			active,
 		"active:translate-y-px": opensDrawer,
 	}}

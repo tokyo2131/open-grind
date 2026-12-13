@@ -59,7 +59,7 @@
 				{#snippet child({ props })}
 					<Button
 						variant="ghost"
-						class="absolute top-5 right-5.75 bg-secondary"
+						class="absolute top-5 right-5.75 bg-secondary after:absolute after:-inset-1.5"
 						size="icon-sm"
 						{...props}
 					>
