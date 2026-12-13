@@ -20,6 +20,7 @@ pub enum AppLockError {
 	WrongPin,
 	NotSet,
 	BiometricsUnavailable,
+	#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 	BiometricsFailed,
 	Store(String),
 }

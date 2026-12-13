@@ -43,6 +43,7 @@ pub(crate) fn preset(id: &str) -> Option<&'static Preset> {
 	PRESETS.iter().find(|preset| preset.id == id)
 }
 
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 pub(crate) fn alternate_icon_name(id: &str) -> Option<&str> {
 	if id == ORIGINAL {
 		None
@@ -51,6 +52,7 @@ pub(crate) fn alternate_icon_name(id: &str) -> Option<&str> {
 	}
 }
 
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 pub(crate) fn current_id(alternate: Option<&str>) -> String {
 	alternate.unwrap_or(ORIGINAL).to_owned()
 }
