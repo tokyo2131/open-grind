@@ -190,6 +190,18 @@
 	}
 	body {
 		@apply bg-background text-foreground;
+		background-image:
+			radial-gradient(
+				80% 42% at 8% -8%,
+				color-mix(in oklab, var(--primary) 34%, transparent),
+				transparent 58%
+			),
+			radial-gradient(
+				60% 36% at 100% 0%,
+				color-mix(in oklab, var(--glass, white) 16%, transparent),
+				transparent 52%
+			);
+		background-attachment: fixed;
 	}
 	html {
 		@apply font-sans;
@@ -1121,4 +1133,21 @@ textarea,
 	:root:root .menu-scrim::backdrop {
 		background-color: rgba(0, 0, 0, 0.62);
 	}
+}
+
+.liquid-glass {
+	background-color: color-mix(in oklab, var(--glass, white) 14%, transparent);
+	background-image: linear-gradient(
+		180deg,
+		color-mix(in oklab, white 34%, transparent),
+		color-mix(in oklab, var(--glass, white) 8%, transparent) 42%,
+		color-mix(in oklab, black 22%, transparent)
+	);
+	-webkit-backdrop-filter: blur(22px) saturate(1.75);
+	backdrop-filter: blur(22px) saturate(1.75);
+	border: 0.5px solid color-mix(in oklab, white 36%, transparent);
+	box-shadow:
+		inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
+		inset 0 -0.5px 0 color-mix(in oklab, black 30%, transparent),
+		0 10px 28px color-mix(in oklab, black 28%, transparent);
 }

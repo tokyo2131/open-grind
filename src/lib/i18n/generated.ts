@@ -979,6 +979,16 @@ export interface Messages {
 	"settings.account.passwordForm.new": undefined;
 	"settings.account.passwordForm.same": undefined;
 	"settings.account.passwordForm.saved": undefined;
+	"settings.app.appearance.accent": undefined;
+	"settings.app.appearance.background": undefined;
+	"settings.app.appearance.description": undefined;
+	"settings.app.appearance.glass": undefined;
+	"settings.app.appearance.presets.custom": undefined;
+	"settings.app.appearance.presets.ink": undefined;
+	"settings.app.appearance.presets.nightgilt": undefined;
+	"settings.app.appearance.presets.tide": undefined;
+	"settings.app.appearance.presets.violet": undefined;
+	"settings.app.appearance.title": undefined;
 	"settings.app.appsMenuEntry.description": undefined;
 	"settings.app.appsMenuEntry.title": undefined;
 	"settings.app.backdropBlur.automatic": undefined;

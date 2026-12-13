@@ -148,8 +148,8 @@
 	>
 		<span
 			class={[
-				"-m-1 rounded-[calc(var(--radius-md)_+_--spacing(1))] border-2 p-0.5",
-				{ "border-transparent": !selected, "border-primary": selected },
+				"icon-squircle relative grid size-16 place-items-center",
+				{ "is-selected": selected },
 			]}
 		>
 			<img
@@ -157,11 +157,9 @@
 				alt=""
 				width="64"
 				height="64"
-				class={[
-					"block size-16 rounded-md",
-					{ "ring-1 ring-border": !selected },
-				]}
+				class="icon-squircle-art size-full"
 			/>
+			<span class="icon-squircle-gloss" aria-hidden="true"></span>
 		</span>
 		<span
 			translate="no"
@@ -226,3 +224,43 @@
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
+
+<style>
+	.icon-squircle {
+		border-radius: 22%;
+		padding: 3px;
+	}
+
+	.icon-squircle.is-selected {
+		background: linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--primary) 90%, white),
+			var(--primary) 40%,
+			color-mix(in oklab, var(--primary) 55%, black)
+		);
+		box-shadow:
+			0 0 0 1px color-mix(in oklab, var(--primary) 70%, white),
+			0 10px 22px color-mix(in oklab, var(--primary) 35%, transparent);
+	}
+
+	.icon-squircle-art {
+		border-radius: 22%;
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.35),
+			0 8px 16px rgb(0 0 0 / 0.35);
+		object-fit: cover;
+	}
+
+	.icon-squircle-gloss {
+		position: absolute;
+		inset: 3px;
+		border-radius: 22%;
+		background: linear-gradient(
+			180deg,
+			rgb(255 255 255 / 0.42),
+			rgb(255 255 255 / 0.08) 34%,
+			transparent 52%
+		);
+		pointer-events: none;
+	}
+</style>

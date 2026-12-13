@@ -6,8 +6,7 @@
 		variants: {
 			variant: {
 				default: "border-transparent",
-				outline:
-					"border-[0.5px] border-border bg-card/75 shadow-[inset_0_1px_0_oklch(1_0_0/0.07)] backdrop-blur-xl",
+				outline: "liquid-glass rounded-2xl",
 				muted: "border-transparent bg-muted/50",
 			},
 			size: {

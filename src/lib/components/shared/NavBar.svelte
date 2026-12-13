@@ -137,7 +137,7 @@
 		<div
 			class={[
 				tabsListVariants({ variant: "default" }),
-				"links min-w-0 border-[0.5px] border-border bg-card/70 backdrop-blur-xl [&>a>svg]:size-5!",
+				"links liquid-glass min-w-0 border-transparent bg-transparent shadow-none [&>a>svg]:size-5!",
 			]}
 		>
 			<a
@@ -204,7 +204,7 @@
 			aria-current={currentSection === "me" ? "page" : undefined}
 			onclick={tabNavigation({ href: "/settings" })}
 			class={[
-				"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none",
+				"liquid-glass flex size-14 shrink-0 rounded-full p-1 transition-colors motion-reduce:transition-none",
 				{
 					"border-2 border-accent": currentTab === "me",
 					"border-border": currentTab !== "me",

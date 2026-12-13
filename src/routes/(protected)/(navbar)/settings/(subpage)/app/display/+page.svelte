@@ -7,6 +7,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { desktopEntryAvailable } from "#lib/platform/desktop-entry.svelte.ts";
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
+	import AppearanceSetting from "./AppearanceSetting.svelte";
 	import AppsMenuEntrySetting from "./AppsMenuEntrySetting.svelte";
 	import BackdropBlurSetting from "./BackdropBlurSetting.svelte";
 	import UnitsSetting from "./UnitsSetting.svelte";
@@ -32,3 +33,4 @@
 {#if desktopEntryAvailable()}
 	<AppsMenuEntrySetting />
 {/if}
+<AppearanceSetting />

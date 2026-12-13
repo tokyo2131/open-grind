@@ -166,6 +166,20 @@
 			"title": "Haptic feedback",
 			"description": "Use the haptic engine for interactions."
 		},
+		"appearance": {
+			"title": "Theme",
+			"description": "Liquid glass picks up these colours on the navigation, cards, icons, and lock screen.",
+			"accent": "Accent",
+			"background": "Background",
+			"glass": "Glass",
+			"presets": {
+				"nightgilt": "Nightgilt",
+				"ink": "Ink",
+				"violet": "Violet",
+				"tide": "Tide",
+				"custom": "Custom"
+			}
+		},
 		"appsMenuEntry": {
 			"title": "Show in apps menu",
 			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."

@@ -38,6 +38,7 @@
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
+	import { applyAppearance } from "#lib/theme/appearance.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
 	import { startUpdateWatch } from "#lib/updates/updates-manager.ts";
@@ -49,6 +50,10 @@
 		topBlurBarClearance,
 		topChromeClearance,
 	} from "#lib/util/screen-chrome.svelte.ts";
+
+	$effect(() => {
+		applyAppearance(preferencesSnapshot().appearance);
+	});
 
 	onMount(() => {
 		installScrollGestureBridge();
