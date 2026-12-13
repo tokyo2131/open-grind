@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { encode } from "@msgpack/msgpack";
+import { decode, encode } from "@msgpack/msgpack";
 import { fireEvent, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -166,6 +166,18 @@ describe("set location by geohash command", () => {
 
 		expect(writeMock).toHaveBeenCalledOnce();
 		expect(toastMock.success).not.toHaveBeenCalled();
+	});
+
+	it("sets a pasted uppercase geohash as lowercase", async () => {
+		await openWith(`@${GEOHASH.toUpperCase()}`);
+		const set = option(`@${GEOHASH}`);
+		expect(set?.textContent).toContain(GEOHASH);
+		expect(set).toHaveProperty("dataset.selected", "");
+
+		await fireEvent.click(set!);
+		await vi.waitFor(() => expect(writeMock).toHaveBeenCalledOnce());
+		const written = writeMock.mock.calls[0]?.[0] as { content: Uint8Array };
+		expect(decode(written.content)).toMatchObject({ geohash: GEOHASH });
 	});
 
 	it("drops a query longer than a geohash", async () => {

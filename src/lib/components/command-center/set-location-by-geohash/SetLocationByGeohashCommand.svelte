@@ -7,7 +7,7 @@
 	import SetLocationByGeohashCommandItem from "./SetLocationByGeohashCommandItem.svelte";
 
 	const queryGeohash = $derived(commandCenterState.query.substring(1));
-	const queryHasValue = $derived(queryGeohash.length > 0);
+	const queryHasValue = $derived(queryGeohash.trim().length > 0);
 	const geohash = $derived.by(() => {
 		if (!queryHasValue) return null;
 		return geohashPrefixSchema.safeParse(queryGeohash).data ?? null;
@@ -20,6 +20,10 @@
 		heading={t("commands.setLocationByGeohash.heading")}
 		value="set-location-by-geohash"
 	>
-		<SetLocationByGeohashCommandItem {geohash} {currentGeohash} />
+		<SetLocationByGeohashCommandItem
+			{geohash}
+			{currentGeohash}
+			query={queryGeohash}
+		/>
 	</Command.Group>
 {/if}

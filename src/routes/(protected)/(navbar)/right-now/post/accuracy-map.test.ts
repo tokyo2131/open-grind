@@ -66,4 +66,18 @@ describe("accuracyMapView", () => {
 
 		expect([...zooms]).toEqual([16, 15, 14, 13, 12]);
 	});
+
+	it("keeps a finite preview at the poles", () => {
+		for (const latitude of [90, -90, 89.9]) {
+			const { zoom, scale } = accuracyMapView({
+				locationRadius: 0,
+				latitude,
+				circleDiameterPx: CIRCLE,
+			});
+			expect(Number.isFinite(zoom)).toBe(true);
+			expect(Number.isFinite(scale)).toBe(true);
+			expect(scale).toBeGreaterThan(0.5);
+			expect(scale).toBeLessThanOrEqual(1);
+		}
+	});
 });

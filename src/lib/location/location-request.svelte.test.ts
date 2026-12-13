@@ -45,6 +45,40 @@ describe("locationRequest", () => {
 		vi.resetAllMocks();
 	});
 
+	it("rejects a fix whose coordinates or accuracy cannot be a place", async () => {
+		getCurrentPositionMock.mockResolvedValue({
+			timestamp: 0,
+			coords: { latitude: 95, longitude: 13, accuracy: 8 },
+		});
+		await expect(locationRequest.run()).resolves.toEqual({
+			status: "error",
+			error: "invalid-fix",
+			reason: "failed",
+		});
+		expect(locationRequest.lastFix).toBeNull();
+
+		getCurrentPositionMock.mockResolvedValue({
+			timestamp: 0,
+			coords: { latitude: 52, longitude: 13, accuracy: -1 },
+		});
+		await expect(locationRequest.run()).resolves.toMatchObject({
+			status: "error",
+			reason: "failed",
+		});
+		expect(locationRequest.lastFix).toBeNull();
+	});
+
+	it("wraps a world-copy longitude onto the same meridian", async () => {
+		getCurrentPositionMock.mockResolvedValue({
+			timestamp: 0,
+			coords: { latitude: 52, longitude: 373, accuracy: 8 },
+		});
+		await expect(locationRequest.run()).resolves.toEqual({
+			status: "ok",
+			coords: { lat: 52, lon: 13, accuracyMeters: 8 },
+		});
+	});
+
 	it("returns coordinates when the permission is already granted", async () => {
 		await expect(locationRequest.run()).resolves.toEqual({
 			status: "ok",

@@ -35,4 +35,38 @@ describe("distanceMeters", () => {
 			6,
 		);
 	});
+
+	it("measures the short arc across the antimeridian", () => {
+		const east = { lat: 0, lon: 179.9997 };
+		const west = { lat: 0, lon: -179.9997 };
+		expect(distanceMeters({ from: east, to: west })).toBeCloseTo(67, 0);
+		expect(distanceMeters({ from: east, to: west })).toBeCloseTo(
+			distanceMeters({ from: west, to: east }),
+			6,
+		);
+		expect(
+			distanceMeters({
+				from: { lat: 0, lon: 180 },
+				to: { lat: 0, lon: -180 },
+			}),
+		).toBe(0);
+	});
+
+	it("does not treat a longitude swing at the pole as a journey", () => {
+		expect(
+			distanceMeters({
+				from: { lat: 90, lon: 0 },
+				to: { lat: 90, lon: 180 },
+			}),
+		).toBeLessThan(1);
+	});
+
+	it("returns NaN when a coordinate is missing", () => {
+		expect(
+			distanceMeters({
+				from: BERLIN,
+				to: { lat: Number.NaN, lon: BERLIN.lon },
+			}),
+		).toBeNaN();
+	});
 });
