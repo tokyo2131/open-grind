@@ -36,9 +36,7 @@ describe("NotFound", () => {
 		expect(container.textContent).toBe(
 			"   Page not found The page you’re looking for doesn’t exist. Go to Browse Report an issue ",
 		);
-		expect(container.querySelector("img")?.getAttribute("alt")).toBe(
-			"Clippy",
-		);
+		expect(container.querySelector("img")?.getAttribute("alt")).toBe("");
 	});
 
 	it("lets Clippy promise what it would never do", async () => {
@@ -69,8 +67,6 @@ describe("NotFound", () => {
 		].map((line) => line.textContent.trim());
 		expect(lines).toHaveLength(9);
 		for (const line of lines) expect(line).toMatch(PSEUDO_MESSAGE);
-		expect(container.querySelector("img")?.getAttribute("alt")).toMatch(
-			PSEUDO_MESSAGE,
-		);
+		expect(container.querySelector("img")?.getAttribute("alt")).toBe("");
 	});
 });

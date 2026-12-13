@@ -71,9 +71,13 @@ trap 'rm -rf "$catalog"' EXIT
 
 compile_icon() {
   local out="$catalog/$1"
+  local source="$PWD/contrib/logo/AppIcon.icon"
+  if [[ "$1" == ios ]]; then
+    source="$PWD/contrib/logo/ios/AppIcon.xcassets"
+  fi
   shift
   mkdir -p "$out"
-  "${XCRUN[@]}" actool "$PWD/contrib/logo/AppIcon.icon" --compile "$out" \
+  "${XCRUN[@]}" actool "$source" --compile "$out" \
     --output-format human-readable-text --errors --warnings \
     --output-partial-info-plist "$out/Info.plist" \
     --app-icon AppIcon --include-all-app-icons "$@"
