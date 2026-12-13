@@ -6,8 +6,10 @@
 let
   sdk = pkgs.apple-sdk;
 
+  # Xcode 27 iOS signing uses swift-rs re-exports through Rust llvm-objcopy.
+  darwinRust = common.rustToolchain.override { extensions = [ "llvm-tools" ]; };
   toolchainInputs =
-    common.cargoInputs
+    builtins.map (input: if input == common.rustToolchain then darwinRust else input) common.cargoInputs
     ++ common.frontendInputs
     ++ common.nativeCcInputs
     ++ [

@@ -33,6 +33,7 @@ targets:
     info:
       path: open-grind_iOS/Info.plist
       properties:
+        CFBundleDisplayName: Nightgilt
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
