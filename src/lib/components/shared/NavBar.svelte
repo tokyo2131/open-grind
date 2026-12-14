@@ -35,7 +35,7 @@
 	}: { ourProfileId: number } & Pick<HTMLAttributes<HTMLElement>, symbol> =
 		$props();
 
-	const TABS = ["browse", "rightNow", "interest", "inbox", "me"] as const;
+	const TABS = ["browse", "activity", "inbox", "me"] as const;
 	let dock = $state<HTMLDivElement>();
 	const ios = currentPlatform() === "ios";
 	const nativeEnabled = () =>
@@ -80,10 +80,10 @@
 			return "browse";
 		}
 		if (route === "/(protected)/(navbar)/right-now") {
-			return "rightNow";
+			return "activity";
 		}
 		if (route.startsWith("/(protected)/(navbar)/interest")) {
-			return "interest";
+			return "activity";
 		}
 		if (route === "/(protected)/chat") {
 			return "inbox";
@@ -297,47 +297,19 @@
 					{@render label(t("shell.navBar.tabs.browse"))}
 				</a>
 				<a
-					href="/right-now"
-					data-dock-tab="rightNow"
-					aria-label={t("shell.navBar.tabs.rightNow")}
-					data-active={currentTab === "rightNow"}
-					aria-current={currentSection === "rightNow"
-						? "page"
-						: undefined}
-					onclick={tabNavigation({ href: "/right-now" })}
-					{@attach tabs.item("rightNow")}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						><circle cx="12" cy="12" r="9.3" /><path
-							d="m16.9 7.1-3 6.8-6.8 3 3-6.8 6.8-3Z"
-							fill={currentTab === "rightNow"
-								? "currentColor"
-								: "none"}
-						/></svg
-					>
-					{@render label(t("shell.navBar.tabs.rightNow"))}
-				</a>
-				<a
 					href="/interest"
-					data-dock-tab="interest"
+					data-dock-tab="activity"
 					data-unread={hasUnseenTaps}
-					aria-label={t("common.sections.interest")}
-					data-active={currentTab === "interest"}
-					aria-current={currentSection === "interest"
+					aria-label={t("shell.navBar.tabs.activity")}
+					data-active={currentTab === "activity"}
+					aria-current={currentSection === "activity"
 						? "page"
 						: undefined}
 					onclick={tabNavigation({
 						href: "/interest",
 						landsOn: "/interest/taps",
 					})}
-					{@attach tabs.item("interest")}
+					{@attach tabs.item("activity")}
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -345,14 +317,14 @@
 						stroke="currentColor"
 						stroke-width="1.8"
 						stroke-linejoin="round"
-						fill={currentTab === "interest"
+						fill={currentTab === "activity"
 							? "currentColor"
 							: "none"}
 						><path
 							d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"
 						/></svg
 					>
-					{@render label(t("common.sections.interest"))}
+					{@render label(t("shell.navBar.tabs.activity"))}
 					{#if hasUnseenTaps}
 						<Badge
 							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
