@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 120
 
     steps:
