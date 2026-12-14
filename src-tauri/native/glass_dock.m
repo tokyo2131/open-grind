@@ -178,7 +178,6 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         NSInteger active = [p[@"active"] integerValue];
         if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
         NSArray *symbols = labels.count == 4 ? @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"] : @[@"square.grid.2x2", @"location.circle", @"heart", @"bubble.left.and.bubble.right", @"person.crop.circle"];
-        NSArray *filled = labels.count == 4 ? @[@"square.grid.2x2.fill", @"bolt.fill", @"bubble.left.fill", @"person.fill"] : @[@"square.grid.2x2.fill", @"location.circle.fill", @"heart.fill", @"bubble.left.and.bubble.right.fill", @"person.crop.circle.fill"];
         UIFont *font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
         for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/labels.count - 8) { [dock hide]; return false; }
         if (!dock) {
@@ -200,7 +199,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
                 UIView *tab = [[UIView alloc] init];
                 UIColor *color = i == active ? accent : foreground;
                 UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightRegular];
-                UIImage *symbol = [UIImage systemImageNamed:(i == active ? filled[i] : symbols[i]) withConfiguration:configuration];
+                UIImage *symbol = [UIImage systemImageNamed:symbols[i] withConfiguration:configuration];
                 if (!symbol) { [dock hide]; dock.lastStyle = nil; return false; }
                 UIImageView *icon = [[UIImageView alloc] initWithImage:symbol];
                 icon.contentMode = UIViewContentModeScaleAspectFit; icon.tintColor = color;
@@ -211,6 +210,19 @@ bool og_set_glass_dock(void *pointer, const char *json) {
                 column.translatesAutoresizingMaskIntoConstraints = NO;
                 [tab addSubview:column];
                 [NSLayoutConstraint activateConstraints:@[[column.centerXAnchor constraintEqualToAnchor:tab.centerXAnchor], [column.centerYAnchor constraintEqualToAnchor:tab.centerYAnchor], [icon.heightAnchor constraintEqualToConstant:23], [icon.widthAnchor constraintEqualToConstant:28]]];
+                if (i == active) {
+                    UIView *underline = [[UIView alloc] init];
+                    underline.backgroundColor = accent;
+                    underline.layer.cornerRadius = 1;
+                    underline.translatesAutoresizingMaskIntoConstraints = NO;
+                    [tab addSubview:underline];
+                    [NSLayoutConstraint activateConstraints:@[
+                        [underline.widthAnchor constraintEqualToAnchor:tab.widthAnchor multiplier:0.26],
+                        [underline.heightAnchor constraintEqualToConstant:2],
+                        [underline.centerXAnchor constraintEqualToAnchor:tab.centerXAnchor],
+                        [underline.bottomAnchor constraintEqualToAnchor:tab.bottomAnchor constant:-2]
+                    ]];
+                }
                 if ([dots[i] boolValue]) {
                     UIView *dot = [[UIView alloc] init]; dot.backgroundColor = accent; dot.layer.cornerRadius = 3.5;
                     dot.translatesAutoresizingMaskIntoConstraints = NO; [tab addSubview:dot];

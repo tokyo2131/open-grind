@@ -57,7 +57,7 @@
 <article
 	data-slot="right-now-post"
 	aria-labelledby={headlineId}
-	class="flex gap-3 py-3"
+	class="flex min-h-24 gap-3 py-3"
 >
 	<div class="relative h-fit shrink-0">
 		<a
@@ -99,7 +99,9 @@
 		{#if photo}
 			<RightNowPostPhoto media={photo} own={ownPost} />
 		{/if}
-		<div class="flex items-center justify-between gap-2">
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+		>
 			<RightNowPostMeta
 				posted={post.posted}
 				distance={post.distance}

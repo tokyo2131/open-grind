@@ -10,12 +10,10 @@
 	import AppearanceSetting from "./AppearanceSetting.svelte";
 	import AppsMenuEntrySetting from "./AppsMenuEntrySetting.svelte";
 	import BackdropBlurSetting from "./BackdropBlurSetting.svelte";
-	import IncognitoSetting from "./IncognitoSetting.svelte";
 	import UnitsSetting from "./UnitsSetting.svelte";
 </script>
 
 <AppearanceSetting />
-<IncognitoSetting />
 {#if matureContentCovered()}
 	<PreferenceSwitchSetting
 		id={MATURE_CONTENT_SETTING_ID}

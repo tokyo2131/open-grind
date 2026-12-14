@@ -4,6 +4,8 @@ import { cleanup, render } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetPlatform, runningOn } from "#lib/test/platform.ts";
+
 const { scrollToTop, feedList } = vi.hoisted(() => ({
 	scrollToTop: {
 		props: null as {
@@ -92,11 +94,13 @@ function mountedScrollToTop() {
 }
 
 beforeEach(() => {
+	runningOn("ios");
 	fakeFeed = new FakeFeedState();
 });
 
 afterEach(() => {
 	cleanup();
+	resetPlatform();
 	scrollToTop.props = null;
 	feedList.focusFirstPost.mockReset();
 });

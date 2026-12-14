@@ -17,12 +17,14 @@
 		text,
 		onjump,
 		labeled = $bindable(false),
+		inline = false,
 		class: className,
 	}: {
 		container: HTMLElement | null;
 		text?: string;
 		onjump?: (jump: { keyboardFocused: boolean }) => void;
 		labeled?: boolean;
+		inline?: boolean;
 		class?: import("svelte/elements").ClassValue;
 	} = $props();
 
@@ -76,7 +78,14 @@
 			? t("shell.scrollToTopButton.a11y.label")
 			: t("shell.scrollToTopButton.a11y.labelWithText", { text })}
 		size={labeled ? "lg" : "icon-lg"}
-		class={cn("absolute inset-x-0 z-10 mx-auto w-fit", className)}
+		class={cn(
+			"w-fit",
+			{
+				"max-w-full": inline,
+				"absolute inset-x-0 z-10 mx-auto": !inline,
+			},
+			className,
+		)}
 		onclick={scrollToTop}
 		onoutroend={() => (labeled = false)}
 	>

@@ -91,10 +91,19 @@ describe("the Display settings", () => {
 			expect(inDocumentOrder([units(), blur()])).toBe(true);
 			expect(haptics() !== null).toBe(vibrates);
 			expect(appsMenu() !== null).toBe(entry);
-			expect(screen.getAllByRole("heading").map((heading) => heading.textContent.trim()))
-				.toEqual(["Theme", "Presets", "Colours", "My themes"]);
-			expect(screen.queryByRole("switch", { name: /^Native Liquid Glass/ }) !== null)
-				.toBe(platform === "ios");
+			expect(
+				screen
+					.getAllByRole("heading")
+					.map((heading) => heading.textContent.trim()),
+			).toEqual(["Theme", "Presets", "My themes"]);
+			expect(
+				screen.queryByRole("switch", { name: /incognito/i }),
+			).toBeNull();
+			expect(
+				screen.queryByRole("switch", {
+					name: /^Native Liquid Glass/,
+				}) !== null,
+			).toBe(platform === "ios");
 		},
 	);
 

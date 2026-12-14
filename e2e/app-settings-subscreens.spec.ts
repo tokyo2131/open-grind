@@ -39,7 +39,7 @@ test("App Settings lists Language, the subscreens, the privacy policy and the cr
 			"Language English",
 			"Display Units, blur level, haptics",
 			"Notifications Push notifications, categories",
-			"Privacy Message reads, profile views, GIPHY",
+			"Privacy Online status, message reads, profile views",
 			"Security App icon & name, PIN",
 			"Privacy policy",
 			"Credits & Licenses",
@@ -72,9 +72,13 @@ test("Privacy holds the online status, read receipt, profile view and GIPHY swit
 	await openAppSubscreen(page, subscreen("Privacy"));
 
 	await expect(subpageTitle(page)).toHaveText("Privacy");
+	await expect(
+		page.getByText(/Grindr controls who appears in its grid/),
+	).toBeVisible();
 	const switches = page.getByRole("main").getByRole("switch");
-	await expect(switches).toHaveCount(4);
+	await expect(switches).toHaveCount(5);
 	for (const [index, name] of [
+		"Pause activity sharing",
 		"Stay online while the app is open",
 		"Reveal message read status",
 		"Reveal profile views",

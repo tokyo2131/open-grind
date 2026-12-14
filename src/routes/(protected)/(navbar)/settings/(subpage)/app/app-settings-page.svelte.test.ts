@@ -281,7 +281,7 @@ describe("the app settings menu", () => {
 			const expected = {
 				Display: display,
 				Notifications: notifications,
-				Privacy: "Message reads, profile views, GIPHY",
+				Privacy: "Online status, message reads, profile views",
 				Security: security,
 			};
 
@@ -304,7 +304,7 @@ describe("the app settings menu", () => {
 		expect(rows()).toEqual([...SUBSCREENS_WITHOUT_NOTIFICATIONS, ...ABOUT]);
 		expect(descriptions()).toEqual({
 			Display: "Units, blur level, haptics",
-			Privacy: "Message reads, profile views, GIPHY",
+			Privacy: "Online status, message reads, profile views",
 			Security: "App icon, PIN",
 		});
 		expect(

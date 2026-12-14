@@ -152,8 +152,14 @@
 		}
 	},
 	"conversations": {
-		"searchLoaded": "Search loaded chats",
-		"noSearchResults": "No matching chats loaded.",
+		"searchLoaded": "Search conversations",
+		"searchPartial_one": "Searching {{count}} loaded conversation. Older conversations may still be available.",
+		"searchPartial_other": "Searching {{count}} loaded conversations. Older conversations may still be available.",
+		"searchComplete_one": "Searching {{count}} conversation in this inbox view.",
+		"searchComplete_other": "Searching {{count}} conversations in this inbox view.",
+		"searchMore": "Load older conversations",
+		"noSearchResults": "No matching conversations in this inbox view.",
+		"noSearchResultsPartial": "No matches yet. Load older conversations to keep searching.",
 		"a11y": {
 			"loadingMore": "Loading more conversations"
 		},

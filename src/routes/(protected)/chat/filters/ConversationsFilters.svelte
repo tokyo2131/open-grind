@@ -17,11 +17,13 @@
 		onchange,
 		inert = false,
 		locked = false,
+		inline = false,
 	}: {
 		filters: ConversationFilters;
 		onchange: (values: Partial<ConversationFilterValues>) => void;
 		inert?: boolean;
 		locked?: boolean;
+		inline?: boolean;
 	} = $props();
 
 	const CHIPS = [
@@ -44,23 +46,24 @@
 	let open = $state({ distance: false, position: false });
 </script>
 
-<ProgressiveBlur
-	direction="topToBottom"
-	data-fixed-header
-	class="absolute inset-x-0 top-0 z-10"
-	bgClass="bg-linear-to-b from-background to-transparent"
-	{inert}
-	{@attach !inert && topChrome}
->
+{#snippet toolbar()}
 	<div
 		role="toolbar"
 		aria-label={t("chat.filters.a11y.toolbar")}
 		data-scroll-intent="x"
-		class="scrollbar-thin flex gap-0.5 overflow-x-auto px-4 pt-4 pb-2"
+		class={[
+			"flex px-4 pb-2",
+			{
+				"inbox-filters flex-wrap gap-1.5": inline,
+				"scrollbar-thin gap-0.5 overflow-x-auto pt-4": !inline,
+			},
+		]}
 		inert={locked}
 		{@attach chips.container}
 	>
-		<div class="flex h-9 w-fit items-center">
+		<div
+			class={{ contents: inline, "flex h-9 w-fit items-center": !inline }}
+		>
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}
 				bind:pressed={
@@ -72,7 +75,9 @@
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
-		<div class="flex h-9 w-fit items-center">
+		<div
+			class={{ contents: inline, "flex h-9 w-fit items-center": !inline }}
+		>
 			<QuickFilterToggle
 				bind:pressed={
 					() => values.unread, (unread) => onchange({ unread })
@@ -115,7 +120,22 @@
 			{t("common.filters.position.label")}
 		</QuickFilterButton>
 	</div>
-</ProgressiveBlur>
+{/snippet}
+
+{#if inline}
+	<div {inert}>{@render toolbar()}</div>
+{:else}
+	<ProgressiveBlur
+		direction="topToBottom"
+		data-fixed-header
+		class="absolute inset-x-0 top-0 z-10"
+		bgClass="bg-linear-to-b from-background to-transparent"
+		{inert}
+		{@attach !inert && topChrome}
+	>
+		{@render toolbar()}
+	</ProgressiveBlur>
+{/if}
 
 <DistanceQuickFilter
 	bind:open={open.distance}
@@ -127,3 +147,10 @@
 	positions={values.positions}
 	onapply={(positions) => onchange({ positions })}
 />
+
+<style>
+	.inbox-filters :global(button) {
+		border-radius: 0.65rem;
+		padding-inline: 0.625rem;
+	}
+</style>

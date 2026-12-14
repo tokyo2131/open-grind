@@ -9,12 +9,14 @@
 	let {
 		ownPost,
 		compact = false,
+		inline = false,
 		onjoin,
 		onopen,
 		ref = $bindable(null),
 	}: {
 		ownPost: RightNowPostState;
 		compact?: boolean;
+		inline?: boolean;
 		onjoin: () => void;
 		onopen: () => void;
 		ref?: HTMLElement | null;
@@ -70,10 +72,12 @@
 {#if !unknown}
 	<div
 		data-slot="join-button"
-		class={[
-			"absolute end-[max(var(--spacing)*4,calc(50%-var(--spacing)*80+var(--spacing)*4))] bottom-nav-clear z-10 max-w-[min(calc(50%-var(--spacing)*11),var(--spacing)*69)]",
-			{ "floating-chip": running },
-		]}
+		class={{
+			"ms-auto min-w-0": inline,
+			"absolute end-[max(var(--spacing)*4,calc(50%-var(--spacing)*80+var(--spacing)*4))] bottom-nav-clear z-10 max-w-[min(calc(50%-var(--spacing)*11),var(--spacing)*69)]":
+				!inline,
+			"floating-chip": running,
+		}}
 		transition:fly={FLOATING_CHIP_FLY}
 	>
 		{#if running}

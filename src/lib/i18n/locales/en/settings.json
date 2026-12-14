@@ -131,7 +131,7 @@
 				"android": "Push notifications, categories",
 				"desktop": "Notification categories"
 			},
-			"privacy": "Message reads, profile views, GIPHY",
+			"privacy": "Online status, message reads, profile views",
 			"security": {
 				"iconAndName": "App icon & name, PIN",
 				"iconOnly": "App icon, PIN"
@@ -178,16 +178,23 @@
 			"noSavedThemes": "Save a named palette to switch back to it later.",
 			"themeName": "Theme name",
 			"themeNamePlaceholder": "Name your theme",
-			"saveTheme": "Save theme",
-			"updateTheme": "Update theme",
-			"saveCopy": "Save as new",
+			"saveTheme": "Save and apply",
+			"updateTheme": "Update and apply",
+			"saveCopy": "Save and apply a copy",
 			"confirmDelete": "Confirm delete",
-			"nativeGlass": "Native Liquid Glass preview",
-			"nativeGlassDescription": "Experimental iOS 26+ dock. Uses the standard dock when unavailable, with VoiceOver, or while app lock is enabled. Keep your PIN enabled.",
+			"nativeGlass": "Native Liquid Glass",
+			"nativeGlassDescription": "Requires iOS 26 or later. Nightgilt uses its standard dock when native glass is unavailable.",
+			"nativeGlassActive": "Dock now: Native Liquid Glass",
+			"nativeGlassFallback": "Dock now: Standard glass",
+			"nativeGlassHidden": "Dock is hidden on this screen.",
+			"editPalette": "Customize colours",
+			"saveNamedHelp": "Enter a name to keep this palette in My themes and apply it now.",
+			"themeLimit": "My themes is full. Delete a theme before saving another.",
+			"discard": "Discard changes",
 			"apply": "Apply theme",
 			"saving": "Saving theme…",
 			"saveFailed": "Could not save the theme. Try again.",
-			"applied": "Theme saved.",
+			"applied": "Theme applied.",
 			"accent": "Accent",
 			"background": "Background",
 			"glass": "Glass",
@@ -204,12 +211,16 @@
 			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."
 		},
 		"incognito": {
-			"title": "Incognito Mode",
-			"description": "Pause Stay online updates, profile views and read receipts from Nightgilt. Your profile can still appear to others."
+			"title": "Pause activity sharing",
+			"description": "Pause online updates, profile-view sharing and read receipts from Nightgilt. Your profile can still appear in Grindr’s grid."
 		},
 		"stayOnline": {
 			"title": "Stay online while the app is open",
 			"description": "Refresh your online status in the background automatically, while the app is open."
+		},
+		"profileVisibility": {
+			"title": "Profile visibility",
+			"description": "Grindr controls who appears in its grid. Your profile can still appear when you turn off online updates, read receipts or profile-view sharing."
 		},
 		"revealMessageRead": {
 			"title": "Reveal message read status",

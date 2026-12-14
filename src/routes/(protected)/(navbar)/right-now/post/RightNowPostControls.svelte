@@ -8,10 +8,12 @@
 	let {
 		ownPost,
 		compact = false,
+		inline = false,
 		sheetOpen = $bindable(false),
 	}: {
 		ownPost: RightNowPostState;
 		compact?: boolean;
+		inline?: boolean;
 		sheetOpen?: boolean;
 	} = $props();
 
@@ -54,6 +56,7 @@
 	bind:ref={postButton}
 	{ownPost}
 	{compact}
+	{inline}
 	onjoin={() => (confirmOpen = true)}
 	onopen={() => (sheetOpen = true)}
 />

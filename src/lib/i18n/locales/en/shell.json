@@ -50,12 +50,10 @@
 	"navBar": {
 		"a11y": {
 			"navigation": "Main",
-			"me": "Me",
+			"me": "You",
 			"sections": "Sections"
 		},
 		"tabs": {
-			"activity": "Activity",
-			"you": "You",
 			"browse": "Browse",
 			"activity": "Activity",
 			"rightNow": "Right Now",

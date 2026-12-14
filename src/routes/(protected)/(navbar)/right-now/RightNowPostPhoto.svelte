@@ -13,7 +13,7 @@
 		$props();
 
 	const frameClass = cn(
-		"relative block aspect-square w-full max-w-3xs overflow-hidden rounded-xl bg-muted",
+		"relative block aspect-video w-full max-w-3xs overflow-hidden rounded-lg bg-muted",
 	);
 
 	const src = $derived(proxyMediaUrl(media.data.thumbnailUrl));
@@ -31,7 +31,7 @@
 		alt={t("browse.rightNow.photo.alt")}
 		class="size-full rounded-xl"
 		imgClass={{ "scale-110 blur-xl": blurred }}
-		aspectRatio="1 / 1"
+		aspectRatio="16 / 9"
 		tone="photo"
 		size="md"
 		loading="lazy"

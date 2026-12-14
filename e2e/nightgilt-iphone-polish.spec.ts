@@ -14,8 +14,8 @@ test("iPhone Browse retains three square columns and the reference four-tab rail
 	const dock = page.locator('[data-slot="navbar"] .reference-tabs');
 	await expect(dock.getByRole("link")).toHaveCount(4);
 	const dockBox = (await dock.boundingBox())!;
-	expect(dockBox.x).toBeGreaterThanOrEqual(0);
-	expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(390);
+	expect(dockBox.x).toBeGreaterThanOrEqual(12);
+	expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(378);
 
 	const grid = page.locator('[data-slot="grid-cells"]');
 	const links = grid.getByRole("link");
@@ -55,7 +55,7 @@ test("iPhone Browse retains three square columns and the reference four-tab rail
 
 	await dock.getByRole("link", { name: "You" }).click();
 	await expect(
-		page.getByRole("heading", { name: "Me", exact: true }),
+		page.getByRole("heading", { name: "You", exact: true }),
 	).toBeVisible();
 	await expect(page.locator('[data-slot="me-version"]')).toContainText(
 		"Nightgilt",
@@ -104,6 +104,13 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 	]);
 
 	await nav.getByRole("link", { name: "Activity", exact: true }).click();
+	const feed = page.locator('[data-slot="right-now-scroller"]');
+	const toolbar = page.getByRole("toolbar").first();
+	await expect(feed).toBeVisible();
+	const toolbarBox = (await toolbar.boundingBox())!;
+	const feedBox = (await feed.boundingBox())!;
+	expect(feedBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height);
+	await page.screenshot({ path: info.outputPath("activity.png") });
 	await expect(
 		page.getByRole("link", { name: "Interest", exact: true }),
 	).toBeVisible();
@@ -124,10 +131,32 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 	await expect(
 		page.getByRole("heading", { name: "Inbox", exact: true }),
 	).toBeVisible();
-	const search = page.getByRole("searchbox", { name: "Search loaded chats" });
+	const search = page.getByRole("searchbox", {
+		name: "Search conversations",
+	});
 	await expect(search).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Position", exact: true }),
+	).toBeInViewport({ ratio: 1 });
+	const inboxScroller = (await page
+		.locator('[data-slot="conversations-scroller"]')
+		.boundingBox())!;
+	const inboxDock = (await nav.locator(".reference-tabs").boundingBox())!;
+	expect(inboxScroller.y + inboxScroller.height).toBeLessThanOrEqual(
+		inboxDock.y + 1,
+	);
+	await expect(
+		page
+			.locator('[data-slot="conversation-row"] [data-slot="item"]')
+			.first(),
+	).toHaveCSS("border-top-width", "0px");
 	await search.fill("nothing-matches-this-test");
-	await expect(page.getByText("No matching chats loaded.")).toBeVisible();
+	await expect(
+		page.getByText("No matching conversations in this inbox view."),
+	).toBeVisible();
+	await expect(search).toHaveAccessibleDescription(
+		/^Searching \d+ conversations? in this inbox view\.$/,
+	);
 	await search.clear();
 	await page.screenshot({ path: info.outputPath("inbox.png") });
 });

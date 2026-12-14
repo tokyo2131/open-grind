@@ -21,6 +21,7 @@
 
 	const feed = untrack(() => getRightNowFeedState(ourProfileId));
 	const ownPost = untrack(() => getRightNowPostState(ourProfileId));
+	const ios = currentPlatform() === "ios";
 
 	let container: HTMLDivElement | null = $state(null);
 	let list: ReturnType<typeof RightNowFeedList> | undefined = $state();
@@ -64,54 +65,85 @@
 	}
 </script>
 
-<main class="screen-nav-host">
-	<QuickFiltersBar contentClass="mx-auto w-full max-w-160">
+<main
+	class={[
+		"screen-nav-host",
+		{ "flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]": ios },
+	]}
+>
+	<QuickFiltersBar inline={ios} contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
-		{#if currentPlatform() === "ios"}
+		{#if ios}
 			<a
 				class="flex min-h-11 items-center rounded-lg bg-secondary px-3 text-sm"
 				href="/interest/taps">{t("common.sections.interest")}</a
 			>
 		{/if}
 	</QuickFiltersBar>
-	{#if !feed.loading && (feed.entries.length > 0 || !feed.error)}
-		<DataRefreshControl
-			{container}
-			updating={feed.refreshing}
-			failed={feed.refreshFailed}
-			position="top"
-			onrefresh={() => void feed.refresh()}
-		/>
-	{/if}
-	<div
-		bind:this={container}
-		data-slot="right-now-scroller"
-		class="relative pull-scroller scroll-pt-header-clear-17 scroll-pb-nav-clear [scrollbar-gutter:stable_both-edges]"
-		onscroll={() => feed.followScroll(container?.scrollTop ?? 0)}
-	>
-		<div
-			data-refresh-content
-			class="mx-auto min-h-overscrollable flex w-full max-w-160 flex-col px-4 pt-header-clear-17 pb-nav-clear"
-		>
-			<RightNowFeedList
-				bind:this={list}
-				{feed}
-				{ourProfileId}
-				ownPostId={ownPost.post?.id ?? null}
-				ownPostUnderReview={ownPost.pendingModeration}
-				joinable={ownPost.status === "none" &&
-					ownPost.freePostsLeft !== 0}
-				onedit={ownPost.post === null ? null : () => (sheetOpen = true)}
+	<div class={{ "relative min-h-0 flex-1": ios, contents: !ios }}>
+		{#if !feed.loading && (feed.entries.length > 0 || !feed.error)}
+			<DataRefreshControl
+				{container}
+				updating={feed.refreshing}
+				failed={feed.refreshFailed}
+				position="top"
+				onrefresh={() => void feed.refresh()}
 			/>
+		{/if}
+		<div
+			bind:this={container}
+			data-slot="right-now-scroller"
+			class={[
+				"relative pull-scroller [scrollbar-gutter:stable_both-edges]",
+				{ "scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios },
+			]}
+			onscroll={() => feed.followScroll(container?.scrollTop ?? 0)}
+		>
+			<div
+				data-refresh-content
+				class={[
+					"mx-auto min-h-overscrollable flex w-full max-w-160 flex-col px-4",
+					{ "pb-2": ios, "pt-header-clear-17 pb-nav-clear": !ios },
+				]}
+			>
+				<RightNowFeedList
+					bind:this={list}
+					{feed}
+					{ourProfileId}
+					ownPostId={ownPost.post?.id ?? null}
+					ownPostUnderReview={ownPost.pendingModeration}
+					joinable={ownPost.status === "none" &&
+						ownPost.freePostsLeft !== 0}
+					onedit={ownPost.post === null
+						? null
+						: () => (sheetOpen = true)}
+				/>
+			</div>
 		</div>
 	</div>
-	<ScrollToTopButton
-		{container}
-		text={feed.hasNewPosts ? t("browse.rightNow.feed.newPosts") : undefined}
-		onjump={(jump) => void jumpToTop(jump)}
-		bind:labeled={labeledChip}
-		class="bottom-nav-clear"
-	/>
-	<RightNowPostControls {ownPost} compact={labeledChip} bind:sheetOpen />
+	<div
+		class={{
+			"mx-auto flex min-h-14 w-full max-w-160 shrink-0 flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-1":
+				ios,
+			contents: !ios,
+		}}
+	>
+		<ScrollToTopButton
+			{container}
+			inline={ios}
+			text={feed.hasNewPosts
+				? t("browse.rightNow.feed.newPosts")
+				: undefined}
+			onjump={(jump) => void jumpToTop(jump)}
+			bind:labeled={labeledChip}
+			class={{ "bottom-nav-clear": !ios }}
+		/>
+		<RightNowPostControls
+			{ownPost}
+			inline={ios}
+			compact={labeledChip}
+			bind:sheetOpen
+		/>
+	</div>
 </main>

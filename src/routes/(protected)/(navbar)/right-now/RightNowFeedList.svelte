@@ -66,7 +66,7 @@
 			<Skeleton class="size-12 shrink-0 rounded-full" />
 			<div class="flex min-w-0 flex-1 flex-col gap-2">
 				<Skeleton class="h-6 w-3/4" />
-				<Skeleton class="aspect-square w-full max-w-3xs rounded-xl" />
+				<Skeleton class="aspect-video w-full max-w-3xs rounded-xl" />
 				<div class="flex items-center justify-between gap-2">
 					<Skeleton class="h-5 w-1/3" />
 					<Skeleton class="h-8 w-24 rounded-4xl" />
@@ -91,7 +91,7 @@
 		/>
 	</div>
 {:else}
-	<ul class="flex flex-col" {@attach posts.container}>
+	<ul class="flex flex-col divide-y divide-border" {@attach posts.container}>
 		{#each feed.entries as item (item.data.id)}
 			<li {@attach posts.item(item.data.id)}>
 				{#if item.type === "right_now_post_v3" || item.type === "locked_post_v1"}

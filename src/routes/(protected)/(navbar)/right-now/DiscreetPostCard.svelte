@@ -51,7 +51,7 @@
 <article
 	data-slot="right-now-discreet-post"
 	aria-labelledby={headlineId}
-	class="flex gap-3 py-3"
+	class="flex min-h-24 gap-3 py-3"
 >
 	<div
 		class="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"

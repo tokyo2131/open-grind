@@ -126,12 +126,11 @@
 			label: "shell.navBar.tabs.you",
 		},
 	] as const;
-	const referenceSection = $derived(currentSection);
 	const referenceFocus = new RovingFocusState({
 		keys: () => referenceTabs.map(({ key }) => key),
 		orientation: "horizontal",
 		wrap: "loop",
-		restingKey: () => referenceSection ?? "browse",
+		restingKey: () => currentSection ?? "browse",
 	});
 
 	const tabs = new RovingFocusState({
@@ -191,10 +190,10 @@
 					<a
 						{href}
 						data-dock-tab={key}
-						aria-current={referenceSection === key
+						aria-current={currentSection === key
 							? "page"
 							: undefined}
-						data-active={referenceSection === key}
+						data-active={currentSection === key}
 						data-unread={(key === "activity" && hasUnseenTaps) ||
 							(key === "inbox" && hasUnread)}
 						aria-label={t(tabLabel)}
@@ -204,9 +203,7 @@
 						<span class="relative">
 							<Icon
 								aria-hidden="true"
-								weight={referenceSection === key
-									? "fill"
-									: "regular"}
+								weight="regular"
 								class="size-5"
 							/>
 							{#if (key === "activity" && hasUnseenTaps) || (key === "inbox" && hasUnread)}
@@ -418,8 +415,36 @@
 	@reference "$layout";
 
 	.reference-rail {
-		border-top: 1px solid var(--border);
-		background-color: var(--background);
+		padding-inline: max(
+			0.75rem,
+			var(--safe-area-left),
+			var(--safe-area-right)
+		);
+		pointer-events: none;
+	}
+	.reference-tabs {
+		padding: 2px;
+		border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+		border-radius: 9999px;
+		background: color-mix(
+			in srgb,
+			var(--background) 76%,
+			var(--glass-surface)
+		);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+		pointer-events: auto;
+	}
+	@media (prefers-reduced-transparency: no-preference) {
+		.reference-tabs {
+			background: color-mix(in srgb, var(--background) 84%, transparent);
+			backdrop-filter: blur(18px) saturate(120%);
+		}
+	}
+	.reference-tabs:global([data-native-painted]) {
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+		backdrop-filter: none;
 	}
 	.reference-rail a {
 		display: flex;
@@ -431,6 +456,11 @@
 		justify-content: center;
 		gap: 0.25rem;
 		font-size: 0.75rem;
+		border-radius: 9999px;
+	}
+	.reference-rail a:hover,
+	.reference-rail a:active {
+		background: var(--secondary);
 	}
 	.reference-rail a[aria-current="page"] {
 		color: var(--accent-text, var(--primary));
@@ -439,9 +469,9 @@
 	.reference-rail a[aria-current="page"]::after {
 		content: "";
 		position: absolute;
-		inset-inline: 20%;
-		bottom: 0;
-		height: 3px;
+		inset-inline: 37%;
+		bottom: 3px;
+		height: 2px;
 		border-radius: 99px;
 		background: var(--accent-text, var(--primary));
 	}

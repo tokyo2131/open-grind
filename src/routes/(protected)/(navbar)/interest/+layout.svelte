@@ -20,7 +20,7 @@
 		tabChipDetachesAtRest,
 	} from "./tabs";
 
-	let { data }: import("./$types").LayoutProps = $props();
+	let { data, children }: import("./$types").LayoutProps = $props();
 
 	const chipDetachesAtRest = tabChipDetachesAtRest();
 	const uid = $props.id();
@@ -65,6 +65,7 @@
 </script>
 
 <PageTitle page={t(routed.label)} />
+{@render children()}
 <Tabs.Root activationMode="manual" bind:value={() => routed.href, selectTab}>
 	{#snippet child({ props })}
 		<div {...props} class="interest">

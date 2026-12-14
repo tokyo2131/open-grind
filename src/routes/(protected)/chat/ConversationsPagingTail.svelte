@@ -11,11 +11,13 @@
 		hasMore,
 		listEmpty,
 		filtered,
+		manual = false,
 	}: {
 		paging: SentinelPaging;
 		hasMore: boolean;
 		listEmpty: boolean;
 		filtered: boolean;
+		manual?: boolean;
 	} = $props();
 </script>
 
@@ -43,5 +45,7 @@
 			<Skeleton class="h-24.5 w-full shrink-0" />
 		{/each}
 	{/if}
-	<PagingSentinel {paging} class="h-0" />
+	{#if !manual}
+		<PagingSentinel {paging} class="h-0" />
+	{/if}
 {/if}

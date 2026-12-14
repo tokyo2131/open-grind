@@ -3,6 +3,19 @@
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
 </script>
 
+<div class="space-y-1 px-1 pb-2">
+	<h2 class="text-base font-semibold">
+		{t("settings.app.profileVisibility.title")}
+	</h2>
+	<p class="text-sm text-muted-foreground">
+		{t("settings.app.profileVisibility.description")}
+	</p>
+</div>
+<PreferenceSwitchSetting
+	preference="incognitoMode"
+	title={t("settings.app.incognito.title")}
+	description={t("settings.app.incognito.description")}
+/>
 <PreferenceSwitchSetting
 	preference="stayOnline"
 	title={t("settings.app.stayOnline.title")}

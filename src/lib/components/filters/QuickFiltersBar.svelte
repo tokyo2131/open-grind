@@ -11,34 +11,50 @@
 		contentClass,
 		heading,
 		children,
+		inline = false,
 	}: {
 		contentClass?: import("svelte/elements").ClassValue;
 		heading?: import("svelte").Snippet;
 		children: import("svelte").Snippet;
+		inline?: boolean;
 	} = $props();
 
 	const chips = setQuickFilterChips(new QuickFilterChips());
 </script>
 
-<ProgressiveBlur
-	data-fixed-header
-	class="fixed top-0 left-0 z-10 w-full px-safe"
-	bgClass="bg-linear-to-b from-background to-transparent"
-	contentClass="flex flex-col pt-fixed-header"
-	direction="topToBottom"
-	{@attach topChrome}
->
+{#snippet toolbar()}
 	{@render heading?.()}
 	<div
 		role="toolbar"
 		aria-label={t("browse.quickFilters.a11y.toolbar")}
 		data-scroll-intent="x"
 		class={[
-			"scrollbar-thin -mt-1 flex gap-1.5 overflow-x-auto p-4 pt-1",
+			"flex gap-1.5",
+			{
+				"flex-wrap items-center px-4 py-2": inline,
+				"scrollbar-thin -mt-1 overflow-x-auto p-4 pt-1": !inline,
+			},
 			contentClass,
 		]}
 		{@attach chips.container}
 	>
 		{@render children()}
 	</div>
-</ProgressiveBlur>
+{/snippet}
+
+{#if inline}
+	<div class="shrink-0 border-b border-border bg-background">
+		{@render toolbar()}
+	</div>
+{:else}
+	<ProgressiveBlur
+		data-fixed-header
+		class="fixed top-0 left-0 z-10 w-full px-safe"
+		bgClass="bg-linear-to-b from-background to-transparent"
+		contentClass="flex flex-col pt-fixed-header"
+		direction="topToBottom"
+		{@attach topChrome}
+	>
+		{@render toolbar()}
+	</ProgressiveBlur>
+{/if}

@@ -7,7 +7,6 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
-	import ReferenceHeading from "#lib/components/shared/ReferenceHeading.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -303,26 +302,61 @@
 	onConfirm={() => void confirmDelete()}
 />
 
-<div class="flex h-full w-full min-w-list-rail flex-col">
+{#snippet filters(inline: boolean)}
+	<ConversationsFilters
+		filters={conversations.filters}
+		onchange={(values) => conversations.setFilters(values)}
+		inert={selecting}
+		locked={filtersLocked}
+		{inline}
+	/>
+{/snippet}
+
+<div
+	class={[
+		"flex h-full min-h-0 w-full min-w-list-rail flex-col",
+		{ "pb-[calc(var(--nav-height)+0.375rem)]": ios },
+	]}
+>
 	{#if ios && !selecting}
-		<header class="px-4 pt-[calc(var(--safe-area-top)+0.75rem)] pb-2">
-			<ReferenceHeading title={t("shell.navBar.tabs.inbox")} />
+		{@const showScope =
+			searchText &&
+			!conversations.loading &&
+			(!conversations.error || conversations.entries.length > 0)}
+		<header class="px-4 pt-2 pb-2">
+			<h1 class="text-2xl leading-tight font-bold tracking-tight">
+				{t("shell.navBar.tabs.inbox")}
+			</h1>
 			<input
 				type="search"
 				bind:value={search}
 				aria-label={t("chat.conversations.searchLoaded")}
+				aria-describedby={showScope ? "inbox-search-scope" : undefined}
 				placeholder={t("chat.conversations.searchLoaded")}
-				class="mt-3 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-sm outline-none focus-visible:ring-2"
+				class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
 			/>
+			{#if showScope}
+				<p
+					id="inbox-search-scope"
+					class="mt-1 text-xs text-muted-foreground"
+				>
+					{t(
+						conversations.nextPage !== null
+							? "chat.conversations.searchPartial"
+							: "chat.conversations.searchComplete",
+						{ count: conversations.entries.length },
+					)}
+				</p>
+			{/if}
 		</header>
 	{/if}
+	{#if ios && !selecting}
+		{@render filters(true)}
+	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
-		<ConversationsFilters
-			filters={conversations.filters}
-			onchange={(values) => conversations.setFilters(values)}
-			inert={selecting}
-			locked={filtersLocked}
-		/>
+		{#if !ios}
+			{@render filters(false)}
+		{/if}
 		{#if !conversations.loading && (conversations.entries.length > 0 || !conversations.error)}
 			<DataRefreshControl
 				container={covered ? null : container}
@@ -338,7 +372,8 @@
 			class={[
 				"flex min-h-0 flex-1 scroll-pb-nav-clear-above-safe-area flex-col gap-1 overflow-auto overscroll-contain px-4",
 				{
-					"scroll-pt-header-clear-15 pt-header-clear-15": !selecting,
+					"scroll-pt-header-clear-15 pt-header-clear-15":
+						!ios && !selecting,
 					"scroll-pt-[calc(var(--selection-bar-height)+var(--bar-content-gap))] pt-[calc(var(--selection-bar-height)+var(--bar-content-gap))]":
 						selecting,
 				},
@@ -348,7 +383,12 @@
 		>
 			{#if conversations.loading}
 				{#each Array(8)}
-					<Skeleton class="h-24.5 w-full shrink-0" />
+					<Skeleton
+						class={[
+							"w-full shrink-0",
+							{ "h-15": ios, "h-24.5": !ios },
+						]}
+					/>
 				{/each}
 			{:else if conversations.error && conversations.entries.length === 0}
 				<div class="flex flex-1">
@@ -361,7 +401,10 @@
 			{:else}
 				<div
 					data-refresh-content
-					class="min-h-overscrollable flex shrink-0 flex-col gap-1 pb-nav-clear"
+					class={[
+						"min-h-overscrollable flex shrink-0 flex-col gap-1",
+						{ "pb-3": ios, "pb-nav-clear": !ios },
+					]}
 				>
 					<div
 						bind:this={rows}
@@ -403,21 +446,39 @@
 					</div>
 					{#if searchText && visibleEntries.length === 0}
 						<p class="p-4 text-sm text-muted-foreground">
-							{t("chat.conversations.noSearchResults")}
+							{t(
+								conversations.nextPage !== null
+									? "chat.conversations.noSearchResultsPartial"
+									: "chat.conversations.noSearchResults",
+							)}
 						</p>
+					{/if}
+					{#if searchText && conversations.nextPage !== null && !conversations.paging.failure}
+						<button
+							type="button"
+							class="min-h-11 self-center rounded-lg px-3 text-sm font-medium text-primary hover:bg-secondary disabled:opacity-60"
+							disabled={conversations.paging.running}
+							onclick={() => void conversations.paging.run()}
+							>{t(
+								conversations.paging.running
+									? "chat.conversations.a11y.loadingMore"
+									: "chat.conversations.searchMore",
+							)}</button
+						>
 					{/if}
 					<ConversationsPagingTail
 						paging={conversations.paging}
 						hasMore={conversations.nextPage !== null}
 						listEmpty={conversations.entries.length === 0}
 						filtered={conversations.filters.filtered}
+						manual={searchText !== ""}
 					/>
 				</div>
 			{/if}
 		</div>
 		<ScrollToTopButton
 			{container}
-			class="bottom-(--nav-clear)"
+			class={{ "bottom-3": ios, "bottom-(--nav-clear)": !ios }}
 			onjump={({ keyboardFocused }) => {
 				if (keyboardFocused) void roving.focusFirst();
 			}}
@@ -426,14 +487,20 @@
 </div>
 
 <style>
-	.reference-rows
-		:global([data-slot="conversation-row"] > [data-slot="item"]) {
+	.reference-rows :global([data-slot="conversation-row"] [data-slot="item"]) {
 		border-radius: 0;
 		border-width: 0 0 1px;
 	}
-	.reference-rows
-		:global([data-slot="conversation-row"] [data-slot="item-title"]) {
-		font-size: 1rem;
-		font-weight: 650;
+	.reference-rows :global([data-slot="item-media"]) {
+		padding: 0.375rem 0.5rem 0.375rem 0;
+	}
+	.reference-rows :global([data-slot="avatar"]),
+	.reference-rows :global([data-slot="avatar"] > *) {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+	.reference-rows :global([data-slot="profile-item-link"]) {
+		padding-block: 0.5rem;
+		padding-inline-end: 0.5rem;
 	}
 </style>

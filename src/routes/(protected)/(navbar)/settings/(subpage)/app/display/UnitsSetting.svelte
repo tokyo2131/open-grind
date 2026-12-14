@@ -20,7 +20,7 @@
 	const value = $derived(pending ?? preferencesSnapshot().units);
 </script>
 
-<Item.Root variant="outline" class="gap-3 p-4">
+<Item.Root variant="outline" class="gap-2 p-3">
 	<Item.Content class="gap-1">
 		<Item.Title>{t("settings.app.units.title")}</Item.Title>
 		<Item.Description>
