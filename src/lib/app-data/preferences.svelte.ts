@@ -44,6 +44,7 @@ const preferencesSchema = z.object({
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
 	showMatureContent: z.boolean().default(false),
 	stayOnline: z.boolean().default(true),
+	incognitoMode: z.boolean().default(false),
 	systemUnitsPending: z.boolean().default(false),
 	units: unitSystemSchema.default("metric"),
 });
