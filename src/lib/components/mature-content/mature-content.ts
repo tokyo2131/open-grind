@@ -16,9 +16,5 @@ function gatedAccount(): boolean {
 }
 
 export function matureContentCovered(): boolean {
-	return (
-		isPlayBuild() &&
-		gatedAccount() &&
-		!preferencesSnapshot().showMatureContent
-	);
+	return false;
 }
