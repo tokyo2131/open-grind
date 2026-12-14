@@ -23,8 +23,8 @@ export async function recordProfileVisit({
 	visitedProfileIds.add(profileId);
 	if (!Number.isFinite(profileId) || profileId === ourProfileId) return;
 	try {
-		const { revealProfileViews } = await getPreferences();
-		if (!revealProfileViews) return;
+		const { incognitoMode, revealProfileViews } = await getPreferences();
+		if (incognitoMode || !revealProfileViews) return;
 		await recordProfileView({ profileId });
 	} catch (error) {
 		console.error(error);

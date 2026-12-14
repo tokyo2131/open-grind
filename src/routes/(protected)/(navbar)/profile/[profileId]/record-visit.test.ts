@@ -55,6 +55,20 @@ describe("recordProfileVisit", () => {
 		expect(recordProfileViewMock).not.toHaveBeenCalled();
 	});
 
+	it("does not send a view from Nightgilt while Incognito is on", async () => {
+		getPreferencesMock.mockResolvedValue({
+			incognitoMode: true,
+			revealProfileViews: true,
+		});
+
+		await recordProfileVisit({
+			profileId: PROFILE_ID,
+			ourProfileId: OUR_ID,
+		});
+
+		expect(recordProfileViewMock).not.toHaveBeenCalled();
+	});
+
 	it("records nothing for a non-numeric profile id", async () => {
 		await recordProfileVisit({
 			profileId: Number("nobody"),

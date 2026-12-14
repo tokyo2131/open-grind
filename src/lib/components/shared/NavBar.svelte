@@ -120,17 +120,13 @@
 			label: "shell.navBar.tabs.inbox",
 		},
 		{
-			key: "me",
+			key: "you",
 			href: "/settings",
 			icon: UserIcon,
 			label: "shell.navBar.tabs.you",
 		},
 	] as const;
-	const referenceSection = $derived(
-		currentSection === "rightNow" || currentSection === "interest"
-			? "activity"
-			: currentSection,
-	);
+	const referenceSection = $derived(currentSection);
 	const referenceFocus = new RovingFocusState({
 		keys: () => referenceTabs.map(({ key }) => key),
 		orientation: "horizontal",
@@ -372,7 +368,7 @@
 				href="/settings"
 				data-dock-tab="you"
 				data-active={currentTab === "you"}
-				aria-label={t("shell.navBar.a11y.you")}
+				aria-label={t("shell.navBar.tabs.you")}
 				aria-current={currentSection === "you" ? "page" : undefined}
 				onclick={tabNavigation({ href: "/settings" })}
 				{@attach tabs.item("you")}
@@ -388,7 +384,9 @@
 							cx="12"
 							cy="9"
 							r="3.1"
-							fill={currentTab === "you" ? "currentColor" : "none"}
+							fill={currentTab === "you"
+								? "currentColor"
+								: "none"}
 						/><path
 							d="M5.5 19c.8-3.5 3-5.2 6.5-5.2s5.7 1.7 6.5 5.2"
 						/></svg
@@ -410,7 +408,7 @@
 						{/await}
 					</span>
 				{/if}
-				{@render label(t("shell.navBar.a11y.me"))}
+				{@render label(t("shell.navBar.tabs.you"))}
 			</a>
 		</div>
 	</ProgressiveBlur>

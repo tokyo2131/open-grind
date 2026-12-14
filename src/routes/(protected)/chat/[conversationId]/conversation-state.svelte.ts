@@ -587,8 +587,8 @@ export class ConversationState {
 	}
 
 	async #markRead(messageId: string): Promise<void> {
-		const { revealMessageRead } = await getPreferences();
-		if (!revealMessageRead) return;
+		const { incognitoMode, revealMessageRead } = await getPreferences();
+		if (incognitoMode || !revealMessageRead) return;
 		try {
 			await markConversationAsRead({
 				conversationId: this.conversationId,

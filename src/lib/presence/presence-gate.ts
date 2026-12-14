@@ -5,7 +5,9 @@ import {
 import { pushDeeplinkAhead } from "#lib/push/opening-deeplink.ts";
 
 export function staysOnline(): boolean {
-	return preferencesLoaded() && preferencesSnapshot().stayOnline;
+	if (!preferencesLoaded()) return false;
+	const { incognitoMode, stayOnline } = preferencesSnapshot();
+	return stayOnline && !incognitoMode;
 }
 
 export async function showsOnReturn({

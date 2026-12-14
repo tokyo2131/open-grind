@@ -61,7 +61,7 @@ function profileWith(photos: Profile["medias"]): Profile {
 function avatarSrc(container: HTMLElement): string | null {
 	return (
 		container
-			.querySelector('a[aria-label="Me"] img')
+			.querySelector('a[data-dock-tab="you"] img')
 			?.getAttribute("src") ?? null
 	);
 }
@@ -107,7 +107,7 @@ describe("NavBar", () => {
 
 		expect(tabNames()).toEqual({
 			navigation: "Main",
-			links: ["Browse", "Right Now", "Interest", "Inbox", "Me"],
+			links: ["Browse", "Activity", "Inbox", "You"],
 		});
 	});
 
@@ -129,7 +129,7 @@ describe("NavBar", () => {
 
 		const { navigation, links } = tabNames();
 		expect(navigation).toMatch(PSEUDO_MESSAGE);
-		expect(links).toHaveLength(5);
+		expect(links).toHaveLength(4);
 		for (const link of links) expect(link).toMatch(PSEUDO_MESSAGE);
 	});
 

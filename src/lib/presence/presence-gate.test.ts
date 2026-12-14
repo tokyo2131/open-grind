@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { preferences, pushDeeplinkAheadMock } = vi.hoisted(() => ({
-	preferences: { loaded: true, stayOnline: true },
+	preferences: { loaded: true, stayOnline: true, incognitoMode: false },
 	pushDeeplinkAheadMock: vi.fn(() => Promise.resolve(false)),
 }));
 
@@ -18,6 +18,7 @@ import { showsOnReturn, staysOnline } from "./presence-gate";
 beforeEach(() => {
 	preferences.loaded = true;
 	preferences.stayOnline = true;
+	preferences.incognitoMode = false;
 	pushDeeplinkAheadMock.mockResolvedValue(false);
 });
 
@@ -27,6 +28,11 @@ describe("staysOnline", () => {
 
 		preferences.stayOnline = false;
 
+		expect(staysOnline()).toBe(false);
+	});
+
+	it("suppresses presence updates when Incognito is enabled", () => {
+		preferences.incognitoMode = true;
 		expect(staysOnline()).toBe(false);
 	});
 

@@ -203,6 +203,10 @@
 			"title": "Show in apps menu",
 			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."
 		},
+		"incognito": {
+			"title": "Incognito Mode",
+			"description": "Pause Stay online updates, profile views and read receipts from Nightgilt. Your profile can still appear to others."
+		},
 		"stayOnline": {
 			"title": "Stay online while the app is open",
 			"description": "Refresh your online status in the background automatically, while the app is open."

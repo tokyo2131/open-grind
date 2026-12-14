@@ -17,7 +17,6 @@
 		discardStagedMedia,
 		mediaFileKindOf,
 	} from "#lib/platform/media-file.ts";
-	import { currentPlatform } from "#lib/platform/os.ts";
 	import { pickMultipleMedia } from "#lib/platform/media-picker.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";

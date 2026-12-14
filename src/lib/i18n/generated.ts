@@ -1056,6 +1056,8 @@ export interface Messages {
 	"settings.app.giphy.title": undefined;
 	"settings.app.hapticFeedback.description": undefined;
 	"settings.app.hapticFeedback.title": undefined;
+	"settings.app.incognito.description": undefined;
+	"settings.app.incognito.title": undefined;
 	"settings.app.language.helpTranslate": undefined;
 	"settings.app.pin.a11y.delete": undefined;
 	"settings.app.pin.a11y.digit": { digit: string };
