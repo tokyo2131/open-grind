@@ -60,7 +60,7 @@
 			"activity": "Activity",
 			"rightNow": "Right Now",
 			"inbox": "Inbox",
-			"me": "You"
+			"you": "You"
 		}
 	},
 	"notFound": {

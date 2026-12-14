@@ -35,7 +35,7 @@
 	}: { ourProfileId: number } & Pick<HTMLAttributes<HTMLElement>, symbol> =
 		$props();
 
-	const TABS = ["browse", "activity", "inbox", "me"] as const;
+	const TABS = ["browse", "activity", "inbox", "you"] as const;
 	let dock = $state<HTMLDivElement>();
 	const ios = currentPlatform() === "ios";
 	const nativeEnabled = () =>
@@ -89,7 +89,7 @@
 			return "inbox";
 		}
 		if (route === "/(protected)/(navbar)/settings/(me)") {
-			return "me";
+			return "you";
 		}
 		return null;
 	});
@@ -370,12 +370,12 @@
 			</div>
 			<a
 				href="/settings"
-				data-dock-tab="me"
-				data-active={currentTab === "me"}
-				aria-label={t("shell.navBar.a11y.me")}
-				aria-current={currentSection === "me" ? "page" : undefined}
+				data-dock-tab="you"
+				data-active={currentTab === "you"}
+				aria-label={t("shell.navBar.a11y.you")}
+				aria-current={currentSection === "you" ? "page" : undefined}
 				onclick={tabNavigation({ href: "/settings" })}
-				{@attach tabs.item("me")}
+				{@attach tabs.item("you")}
 			>
 				{#if ios}
 					<svg
@@ -388,7 +388,7 @@
 							cx="12"
 							cy="9"
 							r="3.1"
-							fill={currentTab === "me" ? "currentColor" : "none"}
+							fill={currentTab === "you" ? "currentColor" : "none"}
 						/><path
 							d="M5.5 19c.8-3.5 3-5.2 6.5-5.2s5.7 1.7 6.5 5.2"
 						/></svg
