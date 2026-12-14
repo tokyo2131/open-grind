@@ -21,6 +21,7 @@ import {
 import PrivacyPage from "./+page.svelte";
 
 const SWITCHES = [
+	{ title: "Pause activity sharing", preference: "incognitoMode" },
 	{ title: "Stay online while the app is open", preference: "stayOnline" },
 	{ title: "Reveal message read status", preference: "revealMessageRead" },
 	{ title: "Reveal profile views", preference: "revealProfileViews" },
@@ -44,14 +45,14 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("the Privacy settings", () => {
-	it("list the online status, read receipt, profile view and GIPHY switches under no headings", () => {
+	it("explains profile visibility and lists the privacy switches in order", () => {
 		render(PrivacyPage);
 
 		expect(
 			screen
 				.getAllByRole("switch")
 				.map((control) => control.getAttribute("aria-checked")),
-		).toEqual(["false", "false", "false", "false"]);
+		).toEqual(SWITCHES.map(() => "false"));
 		expect(
 			SWITCHES.map(({ title }) =>
 				screen
@@ -62,8 +63,13 @@ describe("the Privacy settings", () => {
 						}),
 					),
 			),
-		).toEqual([0, 1, 2, 3]);
-		expect(screen.queryAllByRole("heading")).toEqual([]);
+		).toEqual(SWITCHES.map((_, index) => index));
+		expect(
+			screen.getByRole("heading", { name: "Profile visibility" }),
+		).toBeVisible();
+		expect(
+			screen.getByText(/Grindr controls who appears in its grid/),
+		).toBeVisible();
 	});
 
 	it.each(SWITCHES)(

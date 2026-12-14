@@ -1,4 +1,5 @@
 <script lang="ts">
+	import "./conversation-rows.css";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { onDestroy, tick } from "svelte";
@@ -324,7 +325,9 @@
 			!conversations.loading &&
 			(!conversations.error || conversations.entries.length > 0)}
 		<header class="px-4 pt-2 pb-2">
-			<h1 class="text-2xl leading-tight font-bold tracking-tight">
+			<h1
+				class="text-ios-large-title leading-tight font-bold tracking-tight"
+			>
 				{t("shell.navBar.tabs.inbox")}
 			</h1>
 			<input
@@ -386,7 +389,7 @@
 					<Skeleton
 						class={[
 							"w-full shrink-0",
-							{ "h-15": ios, "h-24.5": !ios },
+							{ "h-21": ios, "h-24.5": !ios },
 						]}
 					/>
 				{/each}
@@ -415,7 +418,7 @@
 							: -1}
 						class={[
 							"flex flex-col empty:hidden",
-							{ "reference-rows": ios, "gap-1": !ios },
+							{ "ios-conversation-rows": ios, "gap-1": !ios },
 						]}
 						{@attach roving.container}
 					>
@@ -485,22 +488,3 @@
 		/>
 	</div>
 </div>
-
-<style>
-	.reference-rows :global([data-slot="conversation-row"] [data-slot="item"]) {
-		border-radius: 0;
-		border-width: 0 0 1px;
-	}
-	.reference-rows :global([data-slot="item-media"]) {
-		padding: 0.375rem 0.5rem 0.375rem 0;
-	}
-	.reference-rows :global([data-slot="avatar"]),
-	.reference-rows :global([data-slot="avatar"] > *) {
-		width: 2.75rem;
-		height: 2.75rem;
-	}
-	.reference-rows :global([data-slot="profile-item-link"]) {
-		padding-block: 0.5rem;
-		padding-inline-end: 0.5rem;
-	}
-</style>

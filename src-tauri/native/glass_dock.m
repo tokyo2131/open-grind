@@ -85,8 +85,10 @@ API_AVAILABLE(ios(26.0))
 @interface OGGlassDock : UIVisualEffectView
 @property(nonatomic, weak) WKWebView *web;
 @property(nonatomic, strong) NSTimer *lease;
-@property(nonatomic, strong) UIStackView *row;
-@property(nonatomic, copy) NSString *lastStyle;
+@property(nonatomic, strong) UITabBar *tabBar;
+@property(nonatomic, strong) UIView *selection;
+@property(nonatomic, copy) NSArray<NSString *> *labels;
+@property(nonatomic, copy) NSString *glassColor;
 @property(nonatomic) BOOL keyboardVisible;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)hide;
@@ -101,17 +103,23 @@ API_AVAILABLE(ios(26.0))
         self.userInteractionEnabled = NO;
         self.accessibilityElementsHidden = YES;
         self.isAccessibilityElement = NO;
-        self.row = [[UIStackView alloc] init];
-        self.row.axis = UILayoutConstraintAxisHorizontal;
-        self.row.distribution = UIStackViewDistributionFillEqually;
-        self.row.alignment = UIStackViewAlignmentFill;
-        self.row.translatesAutoresizingMaskIntoConstraints = NO;
-        [self.contentView addSubview:self.row];
+        self.selection = [[UIView alloc] init];
+        self.selection.layer.cornerCurve = kCACornerCurveContinuous;
+        [self.contentView addSubview:self.selection];
+        self.tabBar = [[UITabBar alloc] init];
+        self.tabBar.itemPositioning = UITabBarItemPositioningFill;
+        self.tabBar.translatesAutoresizingMaskIntoConstraints = NO;
+        UITabBarAppearance *appearance = [[UITabBarAppearance alloc] init];
+        [appearance configureWithTransparentBackground];
+        appearance.selectionIndicatorImage = [[UIImage alloc] init];
+        self.tabBar.standardAppearance = appearance;
+        self.tabBar.scrollEdgeAppearance = appearance;
+        [self.contentView addSubview:self.tabBar];
         [NSLayoutConstraint activateConstraints:@[
-            [self.row.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:3],
-            [self.row.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-3],
-            [self.row.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:2],
-            [self.row.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-2]
+            [self.tabBar.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:3],
+            [self.tabBar.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-3],
+            [self.tabBar.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:2],
+            [self.tabBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-2]
         ]];
         for (NSString *name in @[UIApplicationWillResignActiveNotification, UIKeyboardWillShowNotification, UIKeyboardWillHideNotification,
                                  UIAccessibilityVoiceOverStatusDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification]) {
@@ -162,7 +170,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         NSDictionary *p = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
         if (![p isKindOfClass:NSDictionary.class]) { [dock hide]; return false; }
         NSArray *rect = p[@"rect"], *labels = p[@"labels"], *dots = p[@"dots"];
-        if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || (labels.count != 4 && labels.count != 5) || ![dots isKindOfClass:NSArray.class] || dots.count != labels.count) { [dock hide]; return false; }
+        if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || labels.count != 4 || ![dots isKindOfClass:NSArray.class] || dots.count != labels.count) { [dock hide]; return false; }
         for (id n in rect) if (![n isKindOfClass:NSNumber.class] || !isfinite([n doubleValue])) { [dock hide]; return false; }
         for (id n in labels) if (![n isKindOfClass:NSString.class] || [n length] > 80) { [dock hide]; return false; }
         for (id n in dots) if (![n isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
@@ -177,7 +185,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         if (!tint || !accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
         NSInteger active = [p[@"active"] integerValue];
         if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
-        NSArray *symbols = labels.count == 4 ? @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"] : @[@"square.grid.2x2", @"location.circle", @"heart", @"bubble.left.and.bubble.right", @"person.crop.circle"];
+        NSArray *symbols = @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"];
         UIFont *font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
         for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/labels.count - 8) { [dock hide]; return false; }
         if (!dock) {
@@ -186,49 +194,47 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             [web addSubview:dock];
         }
         dock.frame = frame;
-        dock.row.semanticContentAttribute = [p[@"rtl"] boolValue] ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
+        BOOL rtl = [p[@"rtl"] boolValue];
+        dock.tabBar.semanticContentAttribute = rtl ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
         dock.overrideUserInterfaceStyle = [p[@"light"] boolValue] ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
-        NSString *style = [NSString stringWithFormat:@"%@|%@|%@|%@|%@|%ld|%@", p[@"glass"], p[@"accent"], p[@"foreground"], labels, dots, (long)active, p[@"light"]];
-        if (![dock.lastStyle isEqualToString:style]) {
+        if (![dock.glassColor isEqualToString:p[@"glass"]]) {
             UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-            glass.tintColor = [tint colorWithAlphaComponent:0.10];
+            glass.tintColor = [tint colorWithAlphaComponent:0.08];
             dock.effect = glass;
-            dock.lastStyle = style;
-            for (UIView *child in [dock.row.arrangedSubviews copy]) { [dock.row removeArrangedSubview:child]; [child removeFromSuperview]; }
+            dock.glassColor = p[@"glass"];
+        }
+        dock.tabBar.tintColor = accent;
+        dock.tabBar.unselectedItemTintColor = foreground;
+        if (![dock.labels isEqualToArray:labels]) {
+            NSMutableArray<UITabBarItem *> *items = [NSMutableArray arrayWithCapacity:labels.count];
+            UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightRegular];
             for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
-                UIView *tab = [[UIView alloc] init];
-                UIColor *color = i == active ? accent : foreground;
-                UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightRegular];
                 UIImage *symbol = [UIImage systemImageNamed:symbols[i] withConfiguration:configuration];
-                if (!symbol) { [dock hide]; dock.lastStyle = nil; return false; }
-                UIImageView *icon = [[UIImageView alloc] initWithImage:symbol];
-                icon.contentMode = UIViewContentModeScaleAspectFit; icon.tintColor = color;
-                UILabel *label = [[UILabel alloc] init];
-                label.text = labels[i]; label.font = font; label.textColor = color; label.textAlignment = NSTextAlignmentCenter;
-                UIStackView *column = [[UIStackView alloc] initWithArrangedSubviews:@[icon, label]];
-                column.axis = UILayoutConstraintAxisVertical; column.alignment = UIStackViewAlignmentCenter; column.spacing = 3;
-                column.translatesAutoresizingMaskIntoConstraints = NO;
-                [tab addSubview:column];
-                [NSLayoutConstraint activateConstraints:@[[column.centerXAnchor constraintEqualToAnchor:tab.centerXAnchor], [column.centerYAnchor constraintEqualToAnchor:tab.centerYAnchor], [icon.heightAnchor constraintEqualToConstant:23], [icon.widthAnchor constraintEqualToConstant:28]]];
-                if (i == active) {
-                    UIView *underline = [[UIView alloc] init];
-                    underline.backgroundColor = accent;
-                    underline.layer.cornerRadius = 1;
-                    underline.translatesAutoresizingMaskIntoConstraints = NO;
-                    [tab addSubview:underline];
-                    [NSLayoutConstraint activateConstraints:@[
-                        [underline.widthAnchor constraintEqualToAnchor:tab.widthAnchor multiplier:0.26],
-                        [underline.heightAnchor constraintEqualToConstant:2],
-                        [underline.centerXAnchor constraintEqualToAnchor:tab.centerXAnchor],
-                        [underline.bottomAnchor constraintEqualToAnchor:tab.bottomAnchor constant:-2]
-                    ]];
-                }
-                if ([dots[i] boolValue]) {
-                    UIView *dot = [[UIView alloc] init]; dot.backgroundColor = accent; dot.layer.cornerRadius = 3.5;
-                    dot.translatesAutoresizingMaskIntoConstraints = NO; [tab addSubview:dot];
-                    [NSLayoutConstraint activateConstraints:@[[dot.widthAnchor constraintEqualToConstant:7], [dot.heightAnchor constraintEqualToConstant:7], [dot.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:-2], [dot.topAnchor constraintEqualToAnchor:icon.topAnchor]]];
-                }
-                [dock.row addArrangedSubview:tab];
+                if (!symbol) { [dock hide]; return false; }
+                [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:symbol]];
+            }
+            [dock.tabBar setItems:items animated:NO];
+            dock.labels = labels;
+        }
+        for (NSUInteger i = 0; i < labels.count; i++) {
+            UITabBarItem *item = dock.tabBar.items[i];
+            item.badgeColor = accent;
+            item.badgeValue = [dots[i] boolValue] ? @"" : nil;
+        }
+        dock.tabBar.selectedItem = dock.tabBar.items[active];
+        CGFloat tabWidth = (frame.size.width - 6) / labels.count;
+        NSUInteger visualIndex = rtl ? labels.count - 1 - active : active;
+        CGRect selection = CGRectMake(6 + tabWidth * visualIndex, 4, tabWidth - 6, frame.size.height - 8);
+        dock.selection.backgroundColor = [foreground colorWithAlphaComponent:0.12];
+        dock.selection.layer.cornerRadius = selection.size.height / 2;
+        if (!CGRectEqualToRect(dock.selection.frame, selection)) {
+            if (CGRectIsEmpty(dock.selection.frame) || UIAccessibilityIsReduceMotionEnabled()) {
+                dock.selection.frame = selection;
+            } else {
+                [UIView animateWithDuration:0.28 delay:0
+                                    options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseInOut
+                                 animations:^{ dock.selection.frame = selection; }
+                                 completion:nil];
             }
         }
         [web bringSubviewToFront:dock]; dock.hidden = NO;

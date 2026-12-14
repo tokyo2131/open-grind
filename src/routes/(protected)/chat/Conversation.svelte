@@ -181,7 +181,7 @@
 				class={[
 					"wrap-anywhere",
 					{
-						"font-medium text-white":
+						"font-medium text-foreground":
 							draft === "" &&
 							conversation.data.unreadCount > 0 &&
 							!conversation.data.muted,
@@ -222,7 +222,15 @@
 					</span>
 				</span>
 				{#if conversation.data.unreadCount > 0}
+					<span class="sr-only"
+						>{t("chat.conversations.a11y.unreadCount", {
+							count: conversation.data.unreadCount,
+						})}</span
+					>
 					<Badge
+						aria-hidden="true"
+						data-conversation-unread
+						data-muted={conversation.data.muted || undefined}
 						variant={conversation.data.muted
 							? "secondary"
 							: "default"}

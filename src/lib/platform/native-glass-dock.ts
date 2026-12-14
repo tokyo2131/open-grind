@@ -52,7 +52,7 @@ export function nativeDockPayload(
 	const links = Array.from(
 		dock.querySelectorAll<HTMLAnchorElement>("a[data-dock-tab]"),
 	);
-	if (links.length !== 4 && links.length !== 5) return null;
+	if (links.length !== 4) return null;
 	const active = links.findIndex((link) => link.dataset.active === "true");
 	if (active < 0) return null;
 	// Only paint above the currently visible, unobstructed navigation.
@@ -164,19 +164,28 @@ export function startNativeGlassDock(
 	// Heartbeat is a native lease, not an animation loop. A native timer removes
 	// stale chrome if the webview freezes, navigates away or stops communicating.
 	const timer = window.setInterval(check, 500);
-	const observer = new MutationObserver(() => {
+	const observer = new MutationObserver((records) => {
 		if (
 			document.querySelector(
 				'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',
 			)
-		)
+		) {
 			hide();
+		} else if (records.some(({ target }) => dock.contains(target))) {
+			check();
+		}
 	});
 	observer.observe(document.body, {
 		childList: true,
 		subtree: true,
 		attributes: true,
-		attributeFilter: ["aria-modal", "open"],
+		attributeFilter: [
+			"aria-modal",
+			"open",
+			"aria-label",
+			"data-active",
+			"data-unread",
+		],
 	});
 	const resize = new ResizeObserver(check);
 	resize.observe(dock);

@@ -1,0 +1,71 @@
+.ios-conversation-rows [data-slot="conversation-row"] [data-slot="item"] {
+	min-height: 5.25rem;
+	border-radius: 0;
+	border: 0;
+}
+
+.ios-conversation-rows [data-slot="conversation-row"] {
+	position: relative;
+}
+
+.ios-conversation-rows
+	[data-slot="conversation-row"]
+	+ [data-slot="conversation-row"]::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	inset-inline-start: 4rem;
+	height: 1px;
+	background: color-mix(in srgb, var(--border) 55%, var(--background));
+	pointer-events: none;
+}
+
+.ios-conversation-rows [data-slot="item-media"] {
+	padding: 0.5rem;
+	padding-inline-start: 0;
+}
+
+.ios-conversation-rows [data-slot="avatar"],
+.ios-conversation-rows [data-slot="avatar"] > * {
+	width: 3.5rem;
+	height: 3.5rem;
+	border-radius: 50%;
+	overflow: hidden;
+}
+
+.ios-conversation-rows [data-slot="profile-item-link"] {
+	padding-block: 0.5rem;
+	padding-inline-end: 0.5rem;
+}
+
+.ios-conversation-rows [data-slot="item-title"] {
+	font-size: 1.0625rem;
+	font-weight: 600;
+}
+
+.ios-conversation-rows [data-slot="item-description"] {
+	font-size: 1rem;
+	line-height: 1.25;
+}
+
+.ios-conversation-rows [data-slot="item-actions"] {
+	font-size: 0.8125rem;
+}
+
+.ios-conversation-rows [data-conversation-unread] {
+	background: none;
+	border: 0;
+	color: var(--accent-text);
+}
+
+.ios-conversation-rows [data-conversation-unread][data-muted] {
+	color: var(--muted-foreground);
+}
+
+.ios-conversation-rows [data-conversation-unread]::before {
+	content: "";
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 50%;
+	background: currentColor;
+}

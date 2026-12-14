@@ -63,7 +63,7 @@ describe("appearance themes", () => {
 		);
 	});
 
-	it("migrates an old custom theme without enabling unverified native chrome", () => {
+	it("defaults to native glass and preserves an explicit opt-out", () => {
 		const old = appearanceSchema.parse({
 			preset: "custom",
 			accent: "#fe12ab",
@@ -71,7 +71,10 @@ describe("appearance themes", () => {
 			glass: "#bbbbbb",
 		});
 		expect(old.savedThemes).toEqual([]);
-		expect(old.nativeGlass).toBe(false);
+		expect(old.nativeGlass).toBe(true);
+		expect(appearanceSchema.parse({ nativeGlass: false }).nativeGlass).toBe(
+			false,
+		);
 		expect(colorsOf(old).accent).toBe("#fe12ab");
 	});
 

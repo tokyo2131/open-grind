@@ -4,6 +4,7 @@
 	import type { Snippet } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { attachSystemBackGesture } from "#lib/platform/system-back-gesture.svelte.ts";
 	import { navigationPending } from "#lib/util/history.ts";
 	import { STACK_Z, stackMotion } from "./motion";
@@ -15,6 +16,7 @@
 	let { children }: { children: Snippet } = $props();
 
 	const motion = stackMotion();
+	const iosTabs = new Set(["/", "/right-now", "/chat", "/settings"]);
 
 	let host: HTMLElement | null = $state(null);
 	let dim: HTMLElement | null = $state(null);
@@ -56,7 +58,31 @@
 		return () => snapshot.node.remove();
 	};
 
-	onNavigate((navigation) => stack.navigate(navigation));
+	onNavigate((navigation) => {
+		const finishStackNavigation = stack.navigate(navigation);
+		const from = navigation.from?.url.pathname;
+		const to = navigation.to?.url.pathname;
+		if (
+			finishStackNavigation ||
+			currentPlatform() !== "ios" ||
+			prefersReducedMotion.current ||
+			!from ||
+			!to ||
+			from === to ||
+			!iosTabs.has(from) ||
+			!iosTabs.has(to)
+		)
+			return finishStackNavigation;
+
+		return () => {
+			currentScreenRoot()
+				?.querySelector("main")
+				?.animate?.([{ opacity: 0.76 }, { opacity: 1 }], {
+					duration: 180,
+					easing: "ease-out",
+				});
+		};
+	});
 
 	$effect(() => attachSystemBackGesture(stack));
 

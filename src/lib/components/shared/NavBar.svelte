@@ -153,6 +153,9 @@
 			const current = page.url.pathname;
 			if (current === landsOn) {
 				event.preventDefault();
+				if (ios && href === "/") {
+					window.dispatchEvent(new Event("nightgilt-browse-top"));
+				}
 				return;
 			}
 			if (!isWithin({ pathname: current, root: href })) return;
@@ -454,7 +457,7 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 0.25rem;
+		gap: 0.125rem;
 		font-size: 0.75rem;
 		border-radius: 9999px;
 	}
@@ -465,15 +468,7 @@
 	.reference-rail a[aria-current="page"] {
 		color: var(--accent-text, var(--primary));
 		font-weight: 700;
-	}
-	.reference-rail a[aria-current="page"]::after {
-		content: "";
-		position: absolute;
-		inset-inline: 37%;
-		bottom: 3px;
-		height: 2px;
-		border-radius: 99px;
-		background: var(--accent-text, var(--primary));
+		background: var(--secondary);
 	}
 	.reference-tabs:global([data-native-painted]) a {
 		opacity: 0;

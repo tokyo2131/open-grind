@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from "svelte";
+
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
 	import { registerGhostFixup } from "#lib/components/navigation/stack/screen-root.ts";
@@ -8,6 +10,11 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import {
+		glidingToTop,
+		jumpThenGlideToTop,
+		TOP_SLOP_PX,
+	} from "#lib/util/scroll.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
 	import Grid from "./Grid.svelte";
 	import TopBar from "./top-bar/TopBar.svelte";
@@ -15,11 +22,73 @@
 	const ios = currentPlatform() === "ios";
 	let gridContainer: HTMLElement | null = $state(null);
 	let grid: ReturnType<typeof Grid> | undefined = $state();
+	let header: HTMLElement | null = $state(null);
+	let headerHidden = $state(
+		ios && untrack(() => gridState.scrollY > TOP_SLOP_PX),
+	);
+	let directionAnchor = Math.max(
+		0,
+		untrack(() => gridState.scrollY),
+	);
+	let scrollReady = false;
+	const DIRECTION_THRESHOLD = 20;
+
+	function onScroll() {
+		const scroller = gridContainer;
+		if (!scroller || (ios && !scrollReady)) return;
+		const top = Math.max(
+			0,
+			Math.min(
+				scroller.scrollTop,
+				scroller.scrollHeight - scroller.clientHeight,
+			),
+		);
+		gridState.scrollY = top;
+		if (!ios) return;
+		if (top <= TOP_SLOP_PX) {
+			headerHidden = false;
+			directionAnchor = top;
+			return;
+		}
+		if (glidingToTop(scroller)) {
+			directionAnchor = top;
+			return;
+		}
+		if (headerHidden) {
+			directionAnchor = Math.max(directionAnchor, top);
+			if (directionAnchor - top < DIRECTION_THRESHOLD) return;
+			headerHidden = false;
+		} else {
+			directionAnchor = Math.min(directionAnchor, top);
+			if (
+				top - directionAnchor < DIRECTION_THRESHOLD ||
+				(header?.contains(document.activeElement) &&
+					document.activeElement?.matches(":focus-visible"))
+			)
+				return;
+			headerHidden = true;
+		}
+		directionAnchor = top;
+	}
+
+	function returnToTop() {
+		if (!gridContainer) return;
+		headerHidden = false;
+		jumpThenGlideToTop({ element: gridContainer });
+	}
+
+	$effect(() => {
+		if (!ios) return;
+		window.addEventListener("nightgilt-browse-top", returnToTop);
+		return () =>
+			window.removeEventListener("nightgilt-browse-top", returnToTop);
+	});
 
 	restoreScrollOnce({
 		container: () => gridContainer,
 		state: gridState,
 		resolveTop: ({ scroller, savedTop }) => {
+			scrollReady = true;
 			const revealId = gridState.consumeReveal();
 			if (revealId === null) return savedTop;
 			return revealedGridScrollTop({
@@ -47,6 +116,8 @@
 
 	$effect(() =>
 		gridState.onStartOver(() => {
+			headerHidden = false;
+			directionAnchor = 0;
 			if (gridContainer) gridContainer.scrollTop = 0;
 		}),
 	);
@@ -55,52 +126,90 @@
 <PageTitle page={t("shell.navBar.tabs.browse")} />
 <LocationGate>
 	{#snippet children({ geohash })}
-		<main class="screen-nav-host">
-			<TopBar />
-			{#if !gridState.loading && !gridState.error}
-				<DataRefreshControl
-					container={gridContainer}
-					updating={gridState.refreshing}
-					failed={gridState.refreshFailed}
-					position="top"
-					onrefresh={() =>
-						void gridState.refresh({ keepLoadedPages: false })}
-				/>
+		<main
+			class={[
+				"screen-nav-host",
+				{
+					"flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]":
+						ios,
+				},
+			]}
+		>
+			{#if ios}
+				<header
+					bind:this={header}
+					class={["browse-header", { collapsed: headerHidden }]}
+					inert={headerHidden}
+					data-slot="browse-header"
+				>
+					<div class="min-h-0 overflow-clip"><TopBar /></div>
+				</header>
+			{:else}
+				<TopBar />
 			{/if}
-			<div
-				data-slot="grid-scroller"
-				class={[
-					"pull-scroller scroll-pb-nav-clear",
-					{
-						"scroll-pt-header-clear-26": ios,
-						"scroll-pt-header-clear-17": !ios,
-					},
-				]}
-				bind:this={gridContainer}
-				onscroll={() =>
-					(gridState.scrollY = gridContainer?.scrollTop ?? 0)}
-			>
+			<div class={{ "relative min-h-0 flex-1": ios, contents: !ios }}>
+				{#if !gridState.loading && !gridState.error}
+					<DataRefreshControl
+						container={gridContainer}
+						updating={gridState.refreshing}
+						failed={gridState.refreshFailed}
+						position="top"
+						onrefresh={() =>
+							void gridState.refresh({ keepLoadedPages: false })}
+					/>
+				{/if}
 				<div
-					data-slot="grid-content"
-					data-refresh-content
+					data-slot="grid-scroller"
 					class={[
-						"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3 pb-nav-clear",
+						"pull-scroller",
 						{
-							"pt-header-clear-26": ios,
-							"pt-header-clear-17": !ios,
+							"[overflow-anchor:none]": ios,
+							"scroll-pt-header-clear-17 scroll-pb-nav-clear":
+								!ios,
 						},
 					]}
+					bind:this={gridContainer}
+					onscroll={onScroll}
 				>
-					<Grid bind:this={grid} {geohash} />
+					<div
+						data-slot="grid-content"
+						data-refresh-content
+						class={[
+							"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3",
+							{
+								"pb-2": ios,
+								"pt-header-clear-17 pb-nav-clear": !ios,
+							},
+						]}
+					>
+						<Grid bind:this={grid} {geohash} />
+					</div>
 				</div>
+				<ScrollToTopButton
+					container={gridContainer}
+					class={{ "bottom-3": ios, "bottom-nav-clear": !ios }}
+					onjump={({ keyboardFocused }) => {
+						if (keyboardFocused) grid?.focusFirstCard();
+					}}
+				/>
 			</div>
-			<ScrollToTopButton
-				container={gridContainer}
-				class="bottom-nav-clear"
-				onjump={({ keyboardFocused }) => {
-					if (keyboardFocused) grid?.focusFirstCard();
-				}}
-			/>
 		</main>
 	{/snippet}
 </LocationGate>
+
+<style>
+	.browse-header {
+		display: grid;
+		grid-template-rows: 1fr;
+		flex: none;
+		transition: grid-template-rows 220ms ease-out;
+	}
+	.browse-header.collapsed {
+		grid-template-rows: 0fr;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.browse-header {
+			transition: none;
+		}
+	}
+</style>

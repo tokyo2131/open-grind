@@ -90,6 +90,32 @@ test("iPhone attachment sheet puts camera and photo library in the same row", as
 	await page.screenshot({ path: info.outputPath("attachments.png") });
 });
 
+test("Browse collapses on downward scroll, restores across tabs, and returns to the top on reselect", async ({
+	page,
+}) => {
+	await installTauriShim(page, { platform: "ios" });
+	await openGrid(page);
+	const header = page.locator('[data-slot="browse-header"]');
+	const scroller = page.locator('[data-slot="grid-scroller"]');
+	const dock = page.getByRole("navigation", { name: "Main", exact: true });
+	await expect(header.getByRole("heading", { name: "Nearby" })).toBeVisible();
+	await scroller.evaluate((element) => (element.scrollTop = 240));
+	await expect(header).toHaveAttribute("inert", "");
+	await expect.poll(async () => (await header.boundingBox())?.height).toBe(0);
+	await dock.getByRole("link", { name: "Activity" }).click();
+	await dock.getByRole("link", { name: "Browse" }).click();
+	await expect
+		.poll(() => scroller.evaluate((element) => element.scrollTop))
+		.toBeGreaterThan(160);
+	await expect(header).toHaveAttribute("inert", "");
+	await scroller.evaluate((element) => (element.scrollTop -= 60));
+	await expect(header.getByRole("heading", { name: "Nearby" })).toBeVisible();
+	await dock.getByRole("link", { name: "Browse" }).click();
+	await expect
+		.poll(() => scroller.evaluate((element) => element.scrollTop))
+		.toBe(0);
+});
+
 test("the approved reference keeps existing profile and inbox actions live", async ({
 	page,
 }, info) => {

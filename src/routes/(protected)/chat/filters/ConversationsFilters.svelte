@@ -52,10 +52,11 @@
 		aria-label={t("chat.filters.a11y.toolbar")}
 		data-scroll-intent="x"
 		class={[
-			"flex px-4 pb-2",
+			"flex pb-2",
 			{
-				"inbox-filters flex-wrap gap-1.5": inline,
-				"scrollbar-thin gap-0.5 overflow-x-auto pt-4": !inline,
+				"inbox-filters scrollbar-thin gap-0.5 overflow-x-auto px-2":
+					inline,
+				"scrollbar-thin gap-0.5 overflow-x-auto px-4 pt-4": !inline,
 			},
 		]}
 		inert={locked}
@@ -150,7 +151,10 @@
 
 <style>
 	.inbox-filters :global(button) {
-		border-radius: 0.65rem;
-		padding-inline: 0.625rem;
+		flex-shrink: 0;
+		min-width: 2.75rem;
+		border-radius: 0.625rem;
+		padding-inline: 0.25rem;
+		font-size: 0.875rem;
 	}
 </style>

@@ -34,7 +34,7 @@ export const DEFAULT_APPEARANCE = {
 	...PRESET_COLORS.nightgilt,
 	savedThemes: [] as SavedTheme[],
 	activeThemeId: null as string | null,
-	nativeGlass: false,
+	nativeGlass: true,
 };
 export const appearanceSchema = z
 	.object({
@@ -68,7 +68,10 @@ export const appearanceSchema = z
 					.slice(0, 24);
 			}),
 		activeThemeId: z.string().max(80).nullable().catch(null).default(null),
-		nativeGlass: z.boolean().catch(false).default(false),
+		nativeGlass: z
+			.boolean()
+			.catch(DEFAULT_APPEARANCE.nativeGlass)
+			.default(DEFAULT_APPEARANCE.nativeGlass),
 	})
 	.catch({ ...DEFAULT_APPEARANCE })
 	.default({ ...DEFAULT_APPEARANCE });

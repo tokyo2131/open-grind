@@ -191,7 +191,7 @@ describe("Conversation preview line", () => {
 			1,
 		);
 
-		expect(descriptionClass(unread)).toContain("text-white");
+		expect(descriptionClass(unread)).toContain("text-foreground");
 		cleanup();
 
 		drafts.save({ conversationId: CONVERSATION_ID, text: "see you at" });
@@ -200,7 +200,7 @@ describe("Conversation preview line", () => {
 			1,
 		);
 
-		expect(descriptionClass(drafted)).not.toContain("text-white");
+		expect(descriptionClass(drafted)).not.toContain("text-foreground");
 	});
 
 	it("keeps message words out of page translation but not a type label", () => {

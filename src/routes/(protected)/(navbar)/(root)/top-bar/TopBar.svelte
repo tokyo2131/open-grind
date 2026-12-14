@@ -6,7 +6,6 @@
 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
 	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
 	import LocationChange from "#lib/components/location-chooser/LocationChange.svelte";
-	import ReferenceHeading from "#lib/components/shared/ReferenceHeading.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -17,9 +16,9 @@
 	let openFilters = $state({ all: false, age: false, position: false });
 </script>
 
-{#snippet heading()}
-	<div class="px-3">
-		<div class="mb-2 flex min-h-11 items-center gap-2">
+{#if ios}
+	<div class="bg-background px-4 pt-2 pb-3">
+		<div class="mb-1 flex min-h-11 items-center gap-2">
 			<LocationChange registerChip={false} showLabel />
 			<Button
 				variant="outline"
@@ -42,20 +41,15 @@
 				<MagnifyingGlassIcon class="size-5!" aria-hidden="true" />
 			</Button>
 		</div>
-		<ReferenceHeading title={t("browse.nearbyHeading")} />
+		<h1 class="text-ios-large-title leading-tight font-bold tracking-tight">
+			{t("browse.nearbyHeading")}
+		</h1>
 	</div>
-{/snippet}
-
-<QuickFiltersBar
-	heading={ios ? heading : undefined}
-	contentClass={{
-		"mt-0 gap-1.5 px-3 pb-2 pt-0 [&_button]:min-h-11 [&_button]:px-3": ios,
-	}}
->
-	{#if !ios}
+{:else}
+	<QuickFiltersBar>
 		<LocationChange />
 		<QuickFilters bind:openFilters />
 		<CommandCenterTrigger />
-	{/if}
-</QuickFiltersBar>
+	</QuickFiltersBar>
+{/if}
 <GridFilters bind:open={openFilters.all} />

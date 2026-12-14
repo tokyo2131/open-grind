@@ -296,6 +296,7 @@ export interface Messages {
 	"chat.conversation.navBar.distanceUnknown": undefined;
 	"chat.conversation.unavailable": undefined;
 	"chat.conversations.a11y.loadingMore": undefined;
+	"chat.conversations.a11y.unreadCount": { count: number };
 	"chat.conversations.empty.filteredDescription": undefined;
 	"chat.conversations.empty.title": undefined;
 	"chat.conversations.errors.deleteFailed": { count: number };

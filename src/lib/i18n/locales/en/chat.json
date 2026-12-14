@@ -161,7 +161,9 @@
 		"noSearchResults": "No matching conversations in this inbox view.",
 		"noSearchResultsPartial": "No matches yet. Load older conversations to keep searching.",
 		"a11y": {
-			"loadingMore": "Loading more conversations"
+			"loadingMore": "Loading more conversations",
+			"unreadCount_one": "{{count}} unread message",
+			"unreadCount_other": "{{count}} unread messages"
 		},
 		"errors": {
 			"refreshFailed": "Couldn’t refresh conversations",
