@@ -57,8 +57,10 @@
 			"activity": "Activity",
 			"you": "You",
 			"browse": "Browse",
+			"activity": "Activity",
 			"rightNow": "Right Now",
-			"inbox": "Inbox"
+			"inbox": "Inbox",
+			"me": "You"
 		}
 	},
 	"notFound": {

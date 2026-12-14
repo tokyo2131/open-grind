@@ -1,0 +1,12 @@
+{
+	"shell": {
+		"navBar": {
+			"tabs": {
+				"browse": "Browse",
+				"activity": "Activity",
+				"inbox": "Inbox",
+				"me": "You"
+			}
+		}
+	}
+}

@@ -1,14 +1,20 @@
 <script lang="ts">
 	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
 
+	import { testRelayFrom } from "#lib/calling/invitation.ts";
 	import BackLink from "#lib/components/navigation/BackLink.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
+	import ConversationCalls from "./ConversationCalls.svelte";
 	import ConversationNavBarProfile from "./ConversationNavBarProfile.svelte";
 
+	const testRelay = import.meta.env.DEV
+		? import.meta.env.VITE_NIGHTGILT_TEST_CALL_RELAY
+		: undefined;
+	const relay = testRelayFrom(testRelay);
 	const conversationState = $derived(getConversationState()());
 </script>
 
@@ -30,6 +36,11 @@
 	</BackLink>
 	{#if conversationState.profile !== null}
 		<ConversationNavBarProfile profile={conversationState.profile} />
+		{#if relay}
+			{#key conversationState.conversationId}
+				<ConversationCalls {relay} />
+			{/key}
+		{/if}
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>
 	{:else}

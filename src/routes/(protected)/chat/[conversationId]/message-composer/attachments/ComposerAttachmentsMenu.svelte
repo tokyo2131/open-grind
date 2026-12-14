@@ -19,6 +19,7 @@
 	import { decodeGeohash } from "#lib/model/geohash.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import type { Coordinates } from "#lib/location/location-request.svelte.ts";
+	import ComposerCameraAction from "./media/ComposerCameraAction.svelte";
 	import ComposerAlbumsTab from "./albums/ComposerAlbumsTab.svelte";
 	import ComposerLocationTab from "./location/ComposerLocationTab.svelte";
 	import ComposerCameraAction from "./media/ComposerCameraAction.svelte";
@@ -105,6 +106,7 @@
 				tabindex={-1}
 				class="flex-1 flex-col data-[state=active]:flex"
 			>
+				<ComposerCameraAction onClose={() => (open = false)} />
 				<ComposerMediaTab
 					quickActions={ios ? quickActions : undefined}
 					bind:this={tabs.media}
