@@ -238,7 +238,7 @@
 </script>
 
 <div
-	class="relative isolate h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:rounded-[inherit]"
+	class="nightgilt-map relative isolate h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:rounded-[inherit]"
 >
 	<Map
 		options={{
@@ -334,3 +334,9 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	:global(.dark) .nightgilt-map :global(.leaflet-tile-pane) {
+		filter: invert(0.92) hue-rotate(178deg) saturate(0.68) contrast(1.14);
+	}
+</style>
