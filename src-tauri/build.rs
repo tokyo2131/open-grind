@@ -29,7 +29,12 @@ fn main() {
 	}
 	if target_os == "ios" {
 		println!("cargo:rerun-if-changed=native/glass_dock.m");
-		cc::Build::new().file("native/glass_dock.m").flag("-fobjc-arc").compile("og_glass_dock");
+		cc::Build::new()
+			.file("native/glass_dock.m")
+			.flag("-fobjc-arc")
+			.compile("og_glass_dock");
+		println!("cargo:rustc-link-lib=framework=CoreGraphics");
+		println!("cargo:rustc-link-lib=framework=QuartzCore");
 		println!("cargo:rustc-link-lib=framework=UIKit");
 		println!("cargo:rustc-link-lib=framework=WebKit");
 	}

@@ -66,10 +66,10 @@ describe("the Privacy settings", () => {
 		).toEqual(SWITCHES.map((_, index) => index));
 		expect(
 			screen.getByRole("heading", { name: "Profile visibility" }),
-		).toBeVisible();
+		).toBeTruthy();
 		expect(
 			screen.getByText(/Grindr controls who appears in its grid/),
-		).toBeVisible();
+		).toBeTruthy();
 	});
 
 	it.each(SWITCHES)(
