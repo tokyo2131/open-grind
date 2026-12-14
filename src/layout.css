@@ -1061,6 +1061,11 @@ textarea,
 	}
 }
 
+/* The floating iOS dock supplies the value; its scoped rules also turn it off. */
+[data-slot="navbar"] .dock.ios-dock {
+	backdrop-filter: var(--nightgilt-dock-backdrop, none);
+}
+
 @supports not (
 	(-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
 ) {

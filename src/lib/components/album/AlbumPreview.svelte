@@ -83,7 +83,10 @@
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
 		const epoch = accountEpoch();
-		loadAlbumSlides(albumId, freshAccess ? { fresh: true } : undefined)
+		const slidesRequest = freshAccess
+			? loadAlbumSlides(albumId, { fresh: true })
+			: loadAlbumSlides(albumId);
+		slidesRequest
 			.then((slides) => {
 				if (controller.signal.aborted || !isAccountEpochCurrent(epoch))
 					return;

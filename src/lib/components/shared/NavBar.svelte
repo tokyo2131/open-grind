@@ -478,7 +478,7 @@
 			var(--glass-surface, var(--card)) 93%,
 			transparent
 		);
-		backdrop-filter: blur(16px);
+		--nightgilt-dock-backdrop: blur(16px);
 	}
 
 	.dock.ios-dock a[data-active="true"] {
@@ -488,7 +488,7 @@
 	@media (prefers-reduced-transparency: reduce) {
 		.ios-dock {
 			background: var(--glass-surface, var(--card));
-			backdrop-filter: none;
+			--nightgilt-dock-backdrop: none;
 		}
 	}
 
@@ -519,7 +519,7 @@
 		background: transparent;
 		border-color: transparent;
 		box-shadow: none;
-		backdrop-filter: none;
+		--nightgilt-dock-backdrop: none;
 	}
 	.dock:global([data-native-painted]) a {
 		opacity: 0;
