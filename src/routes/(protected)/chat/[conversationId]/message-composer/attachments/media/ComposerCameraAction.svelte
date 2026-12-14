@@ -10,7 +10,10 @@
 	import { getMessageComposerContext } from "../../message-composer-context.svelte";
 	import { getSendMediaOffer } from "../../send-media/send-media-offer.svelte";
 
-	let { onClose }: { onClose: () => void } = $props();
+	let {
+		onClose,
+		concise = false,
+	}: { onClose: () => void; concise?: boolean } = $props();
 	const composer = getMessageComposerContext();
 	const offer = getSendMediaOffer();
 	const iOS = currentPlatform() === "ios";
@@ -67,11 +70,15 @@
 	/>
 	<button
 		type="button"
-		class="mx-3 mt-2 mb-1 flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium focus-visible:ring-2"
+		class="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-secondary px-2 text-sm font-medium focus-visible:ring-2"
 		disabled={staging || composer().disabled || composer().recording}
 		onclick={() => input?.click()}
 	>
-		<CameraIcon class="size-5" />
-		{t("chat.composer.attachments.media.takePhoto")}
+		<CameraIcon aria-hidden="true" class="size-5 shrink-0" />
+		{t(
+			concise
+				? "chat.composer.attachments.media.cameraShort"
+				: "chat.composer.attachments.media.takePhoto",
+		)}
 	</button>
 {/if}

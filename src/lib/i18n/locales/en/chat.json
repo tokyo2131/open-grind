@@ -263,6 +263,9 @@
 			},
 			"media": {
 				"takePhoto": "Take a photo",
+				"cameraShort": "Camera",
+				"libraryShort": "Photo Library",
+				"addToChat": "Add to chat",
 				"photoLibrary": "Choose from Photo Library",
 				"empty": {
 					"title": "No Media Sent Yet"

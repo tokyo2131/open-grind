@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { getVersion } from "@tauri-apps/api/app";
 	import { version } from "$app/env";
 	import { page } from "$app/state";
 
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
@@ -13,22 +15,32 @@
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
 
+	const ios = currentPlatform() === "ios";
+	const releaseVersion = ios ? getVersion().catch(() => null) : null;
+
 	const { data }: import("./$types").PageProps = $props();
 
+	let projectOpen = $state(false);
+	const PROJECT_LINKS = [
+		"website",
+		"sourceCode",
+		"announcements",
+		"discussion",
+	];
 	const LINK_KEYS = [
 		"profile",
 		"albums",
 		"account",
 		"app",
 		"signOut",
-		"website",
-		"sourceCode",
-		"announcements",
-		"discussion",
+		...(ios ? ["project"] : []),
 	];
 
 	const links = new RovingFocusState({
-		keys: () => LINK_KEYS,
+		keys: () => [
+			...LINK_KEYS,
+			...(!ios || projectOpen ? PROJECT_LINKS : []),
+		],
 		orientation: "both",
 		openerScope: page.url.pathname,
 	});
@@ -44,9 +56,15 @@
 	>
 		<div class="flex w-full p-4 pb-nav-clear">
 			<div
-				class="m-auto flex w-full max-w-120 flex-col gap-3"
+				class={[
+					"m-auto flex w-full max-w-120 flex-col",
+					{ "me-ios gap-0": ios, "gap-3": !ios },
+				]}
 				{@attach links.container}
 			>
+				{#if ios}<h1 class="px-3 pt-2 pb-3 text-2xl font-semibold">
+						{t("shell.navBar.a11y.me")}
+					</h1>{/if}
 				<ProfileLink
 					id={data.ourProfileId}
 					{@attach links.item("profile")}
@@ -60,15 +78,46 @@
 				<AppSettingsLink {@attach links.item("app")} />
 				<SignOutButton {@attach links.item("signOut")} />
 				<span role="separator"></span>
-				<Socials {links} />
+				{#if ios}
+					<details
+						bind:open={projectOpen}
+						class="mt-3 border-b border-border"
+					>
+						<summary
+							class="min-h-12 cursor-pointer px-3 py-3 text-sm focus-visible:ring-2"
+							{@attach links.item("project")}
+						>
+							{t("settings.me.projectCredits")}
+						</summary>
+						{#if projectOpen}<Socials {links} />{/if}
+					</details>
+				{:else}
+					<Socials {links} />
+				{/if}
 				<span
 					data-slot="me-version"
 					translate="no"
 					class="px-4 pt-2 pb-7 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground select-text"
 				>
-					{version}
+					{#if ios}
+						{#await releaseVersion then release}{t(
+								"settings.me.brandName",
+							)}{release ? ` · ${release}` : ""}{/await}
+					{:else}{version}{/if}
 				</span>
 			</div>
 		</div>
 	</div>
 </main>
+
+<style>
+	.me-ios > :global([data-slot="item"]) {
+		min-height: 48px;
+		border-width: 0 0 1px;
+		border-color: var(--border);
+		border-radius: 0;
+	}
+	.me-ios > :global([data-slot="item"]:first-of-type) {
+		margin-bottom: 0.5rem;
+	}
+</style>

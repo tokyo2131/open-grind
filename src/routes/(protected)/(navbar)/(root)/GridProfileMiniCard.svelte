@@ -42,6 +42,7 @@
 
 <a href="/profile/{id}" onclick={openInPager} class="overflow-hidden" {...rest}>
 	<ProfileMiniCard
+		browseCard
 		mediaHash={medias?.[0]?.mediaHash ?? null}
 		{displayName}
 		{age}

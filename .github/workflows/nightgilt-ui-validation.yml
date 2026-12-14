@@ -39,4 +39,12 @@ jobs:
         run: bun run test:unit
       - name: Exercise narrow layouts, theme persistence and navigation
         if: ${{ !cancelled() }}
-        run: bun run test:e2e -- navbar-layout.spec.ts navbar-avatar.spec.ts theme-studio.spec.ts photo-grid-corners.spec.ts
+        run: bun run test:e2e -- navbar-layout.spec.ts navbar-avatar.spec.ts theme-studio.spec.ts photo-grid-corners.spec.ts nightgilt-iphone-polish.spec.ts
+      - name: Save rendered iPhone-sized test screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nightgilt-iphone-rendered-screens
+          path: test-results/nightgilt-iphone-polish-*/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

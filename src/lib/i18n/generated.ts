@@ -113,6 +113,7 @@ export interface Messages {
 	"browse.locationEmpty.pickManually": undefined;
 	"browse.locationEmpty.title": undefined;
 	"browse.locationEmpty.useCurrentLocation": undefined;
+	"browse.nearbyHeading": undefined;
 	"browse.quickFilters.a11y.allFilters": undefined;
 	"browse.quickFilters.a11y.toolbar": undefined;
 	"browse.rightNow.empty.noPosts.description": undefined;
@@ -222,9 +223,12 @@ export interface Messages {
 	"chat.composer.attachments.location.approximate": undefined;
 	"chat.composer.attachments.location.precision.approximate": undefined;
 	"chat.composer.attachments.location.precision.exact": undefined;
+	"chat.composer.attachments.media.addToChat": undefined;
+	"chat.composer.attachments.media.cameraShort": undefined;
 	"chat.composer.attachments.media.empty.title": undefined;
 	"chat.composer.attachments.media.errors.openPickerFailed": undefined;
 	"chat.composer.attachments.media.errors.uploadFailed": undefined;
+	"chat.composer.attachments.media.libraryShort": undefined;
 	"chat.composer.attachments.media.photoLibrary": undefined;
 	"chat.composer.attachments.media.sent": undefined;
 	"chat.composer.attachments.media.takePhoto": undefined;
@@ -1121,8 +1125,10 @@ export interface Messages {
 	"settings.hidden.a11y.toggle": undefined;
 	"settings.hidden.empty.description": undefined;
 	"settings.hidden.empty.title": undefined;
+	"settings.me.brandName": undefined;
 	"settings.me.profile.errors.loadNameFailed": undefined;
 	"settings.me.profile.viewProfile": undefined;
+	"settings.me.projectCredits": undefined;
 	"settings.me.signOut.description": undefined;
 	"settings.me.signOut.title": undefined;
 	"settings.me.socials.announcements": undefined;

@@ -31,6 +31,7 @@
 		hadRecentChat = false,
 		rightNow = "NOT_ACTIVE",
 		anonymous = false,
+		browseCard = false,
 		href = null,
 		onclick,
 		class: className,
@@ -47,6 +48,7 @@
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;
 		anonymous?: boolean;
+		browseCard?: boolean;
 		href?: string | null;
 		onclick?: (event: MouseEvent) => void;
 		class?: import("svelte/elements").ClassValue;
@@ -78,7 +80,7 @@
 			onload={() => (loadedMediaHash = mediaHash)}
 		/>
 	</div>
-	{#if distance !== null}
+	{#if distance !== null && (!browseCard || anonymous)}
 		<span class="profile-card-distance absolute top-1 right-1.5">
 			<DistanceFormatted {distance} />
 		</span>
@@ -133,40 +135,67 @@
 		</div>
 	{/if}
 	{#if !anonymous}
-		<div class="z-1 flex w-full items-center gap-1 p-1">
-			<Badge
-				variant="outline"
-				class="relative max-w-full min-w-0 shrink gap-0 overflow-visible rounded-md border-transparent bg-black/80 px-1.5 text-white"
+		<div
+			class={[
+				"z-1 flex w-full items-center gap-1 p-1",
+				{
+					"bg-linear-to-t from-black/95 via-black/70 to-transparent px-2 pt-5 pb-1.5":
+						browseCard,
+				},
+			]}
+		>
+			<div
+				class={{
+					"flex min-w-0 flex-1 flex-col": browseCard,
+					contents: !browseCard,
+				}}
 			>
-				<Frost
-					src={photo}
-					blur="pill"
-					class="-inset-px"
-					photoClass="-inset-s-0.5 -bottom-0.5"
-				/>
-				<ProfileStatusIndicator
-					{onlineUntil}
-					{isVisiting}
-					class="me-1"
-				/>
-				<ProfileRightNowIndicator status={rightNow} class="me-1" />
-
-				<span
+				<Badge
+					variant="outline"
 					class={[
-						"block shrink truncate font-semibold",
-						{ "text-white/75": !displayName },
+						"relative max-w-full min-w-0 shrink gap-0 overflow-visible rounded-md border-transparent text-white",
+						{
+							"border-none bg-transparent px-0 py-0": browseCard,
+							"bg-black/80 px-1.5": !browseCard,
+						},
 					]}
 				>
-					<DisplayName name={displayName} />
-				</span>
-				{#if age !== null}
-					,&nbsp;<span
-						class="line-clamp-1 block max-w-full shrink-0 truncate"
+					{#if !browseCard}<Frost
+							src={photo}
+							blur="pill"
+							class="-inset-px"
+							photoClass="-inset-s-0.5 -bottom-0.5"
+						/>{/if}
+					<ProfileStatusIndicator
+						{onlineUntil}
+						{isVisiting}
+						class="me-1"
+					/>
+					<ProfileRightNowIndicator status={rightNow} class="me-1" />
+
+					<span
+						class={[
+							"block shrink truncate font-semibold",
+							{ "text-white/75": !displayName },
+						]}
 					>
-						{age}
+						<DisplayName name={displayName} />
 					</span>
+					{#if age !== null}
+						,&nbsp;<span
+							class="line-clamp-1 block max-w-full shrink-0 truncate"
+						>
+							{age}
+						</span>
+					{/if}
+				</Badge>
+				{#if browseCard && distance !== null}
+					<span
+						class="block truncate text-2xs leading-tight text-white/90"
+						><DistanceFormatted {distance} /></span
+					>
 				{/if}
-			</Badge>
+			</div>
 			{#if unread !== null && unread > 0}
 				<span
 					class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/20 bg-primary text-2xs font-semibold text-primary-foreground"

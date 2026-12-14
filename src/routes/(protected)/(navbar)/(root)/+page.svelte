@@ -6,11 +6,13 @@
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
 	import Grid from "./Grid.svelte";
 	import TopBar from "./top-bar/TopBar.svelte";
 
+	const ios = currentPlatform() === "ios";
 	let gridContainer: HTMLElement | null = $state(null);
 	let grid: ReturnType<typeof Grid> | undefined = $state();
 
@@ -67,7 +69,13 @@
 			{/if}
 			<div
 				data-slot="grid-scroller"
-				class="pull-scroller scroll-pt-header-clear-17 scroll-pb-nav-clear"
+				class={[
+					"pull-scroller scroll-pb-nav-clear",
+					{
+						"scroll-pt-header-clear-29": ios,
+						"scroll-pt-header-clear-17": !ios,
+					},
+				]}
 				bind:this={gridContainer}
 				onscroll={() =>
 					(gridState.scrollY = gridContainer?.scrollTop ?? 0)}
@@ -75,7 +83,13 @@
 				<div
 					data-slot="grid-content"
 					data-refresh-content
-					class="@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-4 pt-header-clear-17 pb-nav-clear"
+					class={[
+						"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3 pb-nav-clear",
+						{
+							"pt-header-clear-29": ios,
+							"pt-header-clear-17": !ios,
+						},
+					]}
 				>
 					<Grid bind:this={grid} {geohash} />
 				</div>

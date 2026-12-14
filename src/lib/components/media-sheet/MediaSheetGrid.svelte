@@ -33,6 +33,7 @@
 		emptyTitle,
 		addLabel,
 		onAdd,
+		showAddTile = true,
 		pending = 0,
 		remove,
 		onRemoved,
@@ -47,6 +48,7 @@
 		emptyTitle: string;
 		addLabel: string;
 		onAdd: () => void;
+		showAddTile?: boolean;
 		pending?: number;
 		remove: (item: Item) => Promise<void>;
 		onRemoved: (item: Item) => void;
@@ -54,7 +56,11 @@
 	} = $props();
 
 	const tiles = new RovingFocusState({
-		keys: () => [ADD_TILE_KEY, ...uploadingKeys, ...itemKeys],
+		keys: () => [
+			...(showAddTile ? [ADD_TILE_KEY] : []),
+			...uploadingKeys,
+			...itemKeys,
+		],
 		orientation: "grid",
 		wrap: "rows",
 	});
@@ -162,21 +168,21 @@
 					</Empty.Media>
 					<Empty.Title>{emptyTitle}</Empty.Title>
 				</Empty.Header>
-				<Empty.Content>
-					<Button onclick={onAdd}>
-						<PlusIcon weight="bold" />
-						{addLabel}
-					</Button>
-				</Empty.Content>
+				{#if showAddTile}<Empty.Content>
+						<Button onclick={onAdd}>
+							<PlusIcon weight="bold" />
+							{addLabel}
+						</Button>
+					</Empty.Content>{/if}
 			</Empty.Root>
 		{/snippet}
 		{#snippet leading()}
-			<AddTile
-				label={addLabel}
-				class="aspect-(--photo-grid-aspect)"
-				attach={tiles.item(ADD_TILE_KEY)}
-				onclick={onAdd}
-			/>
+			{#if showAddTile}<AddTile
+					label={addLabel}
+					class="aspect-(--photo-grid-aspect)"
+					attach={tiles.item(ADD_TILE_KEY)}
+					onclick={onAdd}
+				/>{/if}
 			{#each Array(pending)}
 				<MediaImage
 					src={null}

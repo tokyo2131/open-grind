@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
+	import type { Snippet } from "svelte";
 
 	import {
 		addMediaToDrawer,
@@ -16,8 +17,8 @@
 		discardStagedMedia,
 		mediaFileKindOf,
 	} from "#lib/platform/media-file.ts";
-	import { currentPlatform } from "#lib/platform/os.ts";
 	import { pickMultipleMedia } from "#lib/platform/media-picker.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import { getConversationState } from "../../../conversation-state.svelte";
@@ -30,10 +31,12 @@
 		onClose,
 		onSelectionChange,
 		expiring,
+		quickActions,
 	}: {
 		onClose: () => void;
 		onSelectionChange: (selection: TabSelection) => void;
 		expiring: boolean;
+		quickActions?: Snippet<[() => void]>;
 	} = $props();
 
 	const composer = getMessageComposerContext();
@@ -122,7 +125,9 @@
 	}
 </script>
 
+{@render quickActions?.(() => void addMedia())}
 <MediaSheetGrid
+	showAddTile={!quickActions}
 	items={media}
 	{error}
 	onRetry={() => void load()}

@@ -337,6 +337,6 @@
 
 <style>
 	:global(.dark) .nightgilt-map :global(.leaflet-tile-pane) {
-		filter: invert(0.92) hue-rotate(178deg) saturate(0.68) contrast(1.14);
+		filter: invert(0.91) hue-rotate(180deg) saturate(0.32) brightness(1.16);
 	}
 </style>

@@ -13,8 +13,11 @@
 
 	let {
 		openFilters = $bindable(),
-	}: { openFilters: { all: boolean; age: boolean; position: boolean } } =
-		$props();
+		ios = false,
+	}: {
+		openFilters: { all: boolean; age: boolean; position: boolean };
+		ios?: boolean;
+	} = $props();
 
 	const chips = quickFilterChips();
 
@@ -53,8 +56,9 @@
 >
 	{t("common.filters.position.label")}
 </QuickFilterButton>
-<div class="flex h-9 w-fit items-center">
+<div class={["flex w-fit items-center", { "gap-1.5": ios, "h-9": !ios }]}>
 	<QuickFilterToggle
+		class={{ "rounded-full!": ios }}
 		bind:pressed={
 			() => filters.isOnline,
 			(isOnline) => gridState.filters.set({ isOnline })
@@ -64,6 +68,7 @@
 		{t("common.filters.online")}
 	</QuickFilterToggle>
 	<QuickFilterToggle
+		class={{ "rounded-full!": ios }}
 		bind:pressed={
 			() => filters.isRightNow,
 			(isRightNow) => gridState.filters.set({ isRightNow })
@@ -73,6 +78,7 @@
 		{t("common.filters.rightNow")}
 	</QuickFilterToggle>
 	<QuickFilterToggle
+		class={{ "rounded-full!": ios }}
 		bind:pressed={
 			() => filters.isFresh,
 			(isFresh) => gridState.filters.set({ isFresh })

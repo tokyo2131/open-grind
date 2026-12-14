@@ -6,8 +6,13 @@
 
 	let {
 		fullsize = true,
+		compactPeek = false,
 		children,
-	}: { fullsize?: boolean; children: Snippet } = $props();
+	}: {
+		fullsize?: boolean;
+		compactPeek?: boolean;
+		children: Snippet;
+	} = $props();
 
 	const SETTLE_QUIET_MS = 140;
 	const EXPANDED_TOLERANCE_PX = 1;
@@ -179,7 +184,10 @@
 		<div
 			bind:this={peek}
 			data-slot="sheet-peek"
-			class="pointer-events-none h-2/5"
+			class={[
+				"pointer-events-none",
+				{ "h-[54%]": compactPeek, "h-2/5": !compactPeek },
+			]}
 		></div>
 	{/if}
 	<div

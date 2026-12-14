@@ -9,9 +9,11 @@
 
 	let {
 		contentClass,
+		heading,
 		children,
 	}: {
 		contentClass?: import("svelte/elements").ClassValue;
+		heading?: import("svelte").Snippet;
 		children: import("svelte").Snippet;
 	} = $props();
 
@@ -26,6 +28,7 @@
 	direction="topToBottom"
 	{@attach topChrome}
 >
+	{@render heading?.()}
 	<div
 		role="toolbar"
 		aria-label={t("browse.quickFilters.a11y.toolbar")}

@@ -27,6 +27,8 @@
 		}
 	},
 	"me": {
+		"brandName": "Nightgilt",
+		"projectCredits": "Project links and credits",
 		"profile": {
 			"viewProfile": "View your profile",
 			"errors": {

@@ -103,7 +103,7 @@
 				(newValue: boolean) => void setAutoUpdateLocation(newValue)
 			}
 		/>
-		<span class="truncate py-1">
+		<span class="py-1">
 			{t("browse.locationChooser.autoUpdate")}
 		</span>
 	</Label>
@@ -113,21 +113,24 @@
 		<ResponsiveDialog.Content
 			class="flex flex-col"
 			dialogClass="h-[calc(var(--screen-safe)-4rem)] sm:max-w-200"
-			drawerClass="mt-0! mb-(--safe-area-bottom) h-full!"
+			drawerClass="mt-auto! mb-(--safe-area-bottom) h-auto! max-h-[min(76dvh,calc(var(--screen-safe)-1rem))] overflow-y-auto"
 			data-autofocus
 		>
-			<ResponsiveDialog.Header class="sr-only">
+			<ResponsiveDialog.Header class="px-1 pt-3 text-left">
 				<ResponsiveDialog.Title>
 					{t("browse.locationChooser.a11y.title")}
 				</ResponsiveDialog.Title>
-				<ResponsiveDialog.Description>
+				<ResponsiveDialog.Description class="sr-only">
 					{t("browse.locationChooser.a11y.description")}
 				</ResponsiveDialog.Description>
 			</ResponsiveDialog.Header>
 			<div
 				class={[
-					"h-full touch-manipulation overflow-clip rounded-lg",
-					{ "flex-1": desktop, "mt-4 mb-2": !desktop },
+					"touch-manipulation overflow-clip rounded-lg",
+					{
+						"min-h-0 flex-1": desktop,
+						"compact-location-map mt-2 mb-1 shrink-0": !desktop,
+					},
 				]}
 				data-vaul-no-drag
 			>
@@ -147,3 +150,9 @@
 		</ResponsiveDialog.Content>
 	{/snippet}
 </ResponsiveDialog.Root>
+
+<style>
+	.compact-location-map {
+		height: clamp(12rem, 47dvh, 28rem);
+	}
+</style>

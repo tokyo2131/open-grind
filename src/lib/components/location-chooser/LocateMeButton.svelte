@@ -39,7 +39,7 @@
 		size="icon-lg"
 		aria-label={t("browse.locationChooser.a11y.locateMe")}
 		variant="default"
-		class="cursor-pointer bg-white text-black shadow-sm hover:bg-neutral-100"
+		class="cursor-pointer bg-popover text-popover-foreground shadow-sm hover:bg-muted"
 		disabled={locating}
 		onclick={locate}
 	>

@@ -97,6 +97,7 @@ API_AVAILABLE(ios(26.0))
     UIGlassEffect *effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
     if ((self = [super initWithEffect:effect])) {
         self.web = web;
+        self.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
         self.userInteractionEnabled = NO;
         self.accessibilityElementsHidden = YES;
         self.isAccessibilityElement = NO;
@@ -198,7 +199,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             for (NSInteger i = 0; i < 5; i++) {
                 UIView *tab = [[UIView alloc] init];
                 UIColor *color = i == active ? accent : foreground;
-                UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightMedium];
+                UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightRegular];
                 UIImage *symbol = [UIImage systemImageNamed:(i == active ? filled[i] : symbols[i]) withConfiguration:configuration];
                 if (!symbol) { [dock hide]; dock.lastStyle = nil; return false; }
                 UIImageView *icon = [[UIImageView alloc] initWithImage:symbol];

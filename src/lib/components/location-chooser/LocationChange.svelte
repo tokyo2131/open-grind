@@ -15,8 +15,13 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { decodeGeohash } from "#lib/model/geohash.ts";
 
-	let { class: className }: { class?: import("svelte/elements").ClassValue } =
-		$props();
+	let {
+		class: className,
+		registerChip = true,
+	}: {
+		class?: import("svelte/elements").ClassValue;
+		registerChip?: boolean;
+	} = $props();
 
 	const chips = insideQuickFilterBar() ? quickFilterChips() : undefined;
 	const autoUpdatingId = $props.id();
@@ -62,7 +67,7 @@
 		aria-expanded={geoMapPickerOpen}
 		aria-describedby={autoUpdateLocation ? autoUpdatingId : undefined}
 		onclick={openPicker}
-		{@attach chips?.chip("location")}
+		{@attach registerChip ? chips?.chip("location") : undefined}
 	>
 		<MapPinIcon weight="fill" />
 	</Button>

@@ -161,7 +161,7 @@
 							forwardToList:
 								props.onkeydown as KeyboardEventHandler<HTMLInputElement>,
 						})}
-					class="bg-popover-foreground text-background shadow-md"
+					class="bg-popover text-popover-foreground shadow-md"
 				/>
 			{/snippet}
 		</Combobox.Input>
@@ -183,7 +183,7 @@
 		{#snippet child({ props })}
 			<div {...props} role={null}>
 				<Combobox.Viewport
-					class="flex flex-col rounded-md bg-popover-foreground px-1 py-3 text-popover shadow-md backdrop-filter-(--bd-panel)"
+					class="flex flex-col rounded-md bg-popover px-1 py-3 text-popover-foreground shadow-md backdrop-filter-(--bd-panel)"
 				>
 					{#await places}
 						<Spinner class="m-auto size-8" />
@@ -220,7 +220,7 @@
 										{place.name}
 									</span>
 									<span
-										class="line-clamp-1 block max-w-full truncate text-sm text-popover/40"
+										class="line-clamp-1 block max-w-full truncate text-sm text-muted-foreground"
 										translate="no"
 									>
 										{place.address}

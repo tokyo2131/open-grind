@@ -17,10 +17,11 @@
 	import { formatNumber } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { decodeGeohash } from "#lib/model/geohash.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import type { Coordinates } from "#lib/location/location-request.svelte.ts";
-	import ComposerCameraAction from "./media/ComposerCameraAction.svelte";
 	import ComposerAlbumsTab from "./albums/ComposerAlbumsTab.svelte";
 	import ComposerLocationTab from "./location/ComposerLocationTab.svelte";
+	import ComposerCameraAction from "./media/ComposerCameraAction.svelte";
 	import ComposerMediaTab from "./media/ComposerMediaTab.svelte";
 	import {
 		selectionActionKeys,
@@ -30,6 +31,7 @@
 		type TabSelection,
 	} from "./tabs";
 
+	const ios = currentPlatform() === "ios";
 	const FULLSIZE_TABS: Tab[] = ["media", "albums"];
 	const EXPIRING_PHOTO_SECONDS = 10;
 
@@ -39,6 +41,7 @@
 	}: { open: boolean; onCloseAutoFocus?: (event: Event) => void } = $props();
 
 	const locationHintId = $props.id();
+	const close = () => (open = false);
 
 	let selectedTab = $state<Tab>("media");
 
@@ -65,22 +68,45 @@
 	});
 </script>
 
+{#snippet quickActions(add: () => void)}
+	<div class="mb-3 grid grid-cols-2 gap-2 px-1">
+		<ComposerCameraAction onClose={close} concise />
+		<button
+			type="button"
+			class="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-secondary px-2 text-sm font-medium focus-visible:ring-2"
+			onclick={add}
+		>
+			<ImageIcon aria-hidden="true" class="size-5 shrink-0" />
+			{t("chat.composer.attachments.media.libraryShort")}
+		</button>
+	</div>
+{/snippet}
+
 <MediaSheet bind:open fullsize={isFullsizeTab} {onCloseAutoFocus}>
-	<Drawer.Title class="sr-only">
-		{t("chat.composer.attachments.a11y.title")}
-	</Drawer.Title>
 	<Tabs.Root
 		bind:value={selectedTab}
 		class={["min-h-0 gap-0", { "h-full": isFullsizeTab }]}
 	>
-		<MediaSheetBody fullsize={isFullsizeTab}>
+		<MediaSheetBody fullsize={isFullsizeTab} compactPeek={ios}>
+			<Drawer.Title
+				class={{
+					"px-1 pt-1 pb-2 text-lg font-semibold": ios,
+					"sr-only": !ios,
+				}}
+			>
+				{t(
+					ios
+						? "chat.composer.attachments.media.addToChat"
+						: "chat.composer.attachments.a11y.title",
+				)}
+			</Drawer.Title>
 			<Tabs.Content
 				value="media"
 				tabindex={-1}
 				class="flex-1 flex-col data-[state=active]:flex"
 			>
-				<ComposerCameraAction onClose={() => (open = false)} />
 				<ComposerMediaTab
+					quickActions={ios ? quickActions : undefined}
 					bind:this={tabs.media}
 					{expiring}
 					onSelectionChange={(mediaSelection) =>

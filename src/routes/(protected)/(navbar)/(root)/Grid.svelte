@@ -197,7 +197,7 @@
 				? undefined
 				: t("shell.navBar.tabs.browse")}
 			aria-rowcount={placeholding ? undefined : rowCount}
-			class="photo-grid"
+			class="photo-grid browse-photo-grid"
 			style:padding-top="{view.paddingTopPx}px"
 			style:padding-bottom="{view.paddingBottomPx}px"
 			data-rows-above={view.hasRowsAbove || undefined}
@@ -285,3 +285,12 @@
 		/>
 	{/if}
 </div>
+
+<style>
+	.browse-photo-grid {
+		gap: 0.25rem;
+	}
+	.browse-photo-grid :global(.cell > a) {
+		border-radius: 0.5rem;
+	}
+</style>

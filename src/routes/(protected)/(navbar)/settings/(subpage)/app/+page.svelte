@@ -132,7 +132,9 @@
 	kind?: string;
 	trailingIcon?: import("svelte").Component<IconComponentProps>;
 })}
-	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"><SettingsGlyph {kind} /></Item.Media>
+	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"
+		><SettingsGlyph {kind} /></Item.Media
+	>
 	<Item.Content class="max-cramped:min-w-0">
 		<Item.Title
 			id={id && `${id}-title`}
@@ -172,12 +174,21 @@
 				aria-describedby={description && `${id}-description`}
 				{@attach links.item(href)}
 			>
-				{@render rowContent({ title, description, id, kind: href.slice(href.lastIndexOf("/") + 1) })}
+				{@render rowContent({
+					title,
+					description,
+					id,
+					kind: href.slice(href.lastIndexOf("/") + 1),
+				})}
 			</a>
 		{/snippet}
 	</Item.Root>
 {/snippet}
-<div class="contents" {@attach links.container}>
+<div
+	class="contents"
+	data-ios-list={currentPlatform() === "ios" || undefined}
+	{@attach links.container}
+>
 	<LanguageSetting {@attach links.item(LANGUAGE)} />
 	<span role="separator"></span>
 	{#each subscreens as subscreen (subscreen.href)}
@@ -203,3 +214,12 @@
 		href: CREDITS,
 	})}
 </div>
+
+<style>
+	[data-ios-list] > :global([data-slot="item"]) {
+		min-height: 48px;
+		border-width: 0 0 1px;
+		border-color: var(--border);
+		border-radius: 0;
+	}
+</style>
