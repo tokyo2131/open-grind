@@ -34,7 +34,6 @@ fn main() {
 			.flag("-fobjc-arc")
 			.compile("og_glass_dock");
 		println!("cargo:rustc-link-lib=framework=CoreGraphics");
-		println!("cargo:rustc-link-lib=framework=QuartzCore");
 		println!("cargo:rustc-link-lib=framework=UIKit");
 		println!("cargo:rustc-link-lib=framework=WebKit");
 	}

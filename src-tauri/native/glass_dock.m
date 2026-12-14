@@ -78,17 +78,14 @@ void og_set_privacy_shield(void *pointer, bool enabled) {
     }
 }
 
-// Visual-only native chrome. The existing HTML links remain the sole input
-// and accessibility targets, including the existing route and history logic.
+// UIKit handles touch on the glass bar. The HTML links still own routing and
+// are used directly for keyboard, accessibility, and non-native fallback.
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
 API_AVAILABLE(ios(26.0))
-@interface OGGlassDock : UIVisualEffectView
+@interface OGGlassDock : UITabBar <UITabBarDelegate>
 @property(nonatomic, weak) WKWebView *web;
 @property(nonatomic, strong) NSTimer *lease;
-@property(nonatomic, strong) UITabBar *tabBar;
-@property(nonatomic, strong) UIView *selection;
 @property(nonatomic, copy) NSArray<NSString *> *labels;
-@property(nonatomic, copy) NSString *glassColor;
 @property(nonatomic) BOOL keyboardVisible;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)hide;
@@ -96,37 +93,35 @@ API_AVAILABLE(ios(26.0))
 
 @implementation OGGlassDock
 - (instancetype)initWithWeb:(WKWebView *)web {
-    UIGlassEffect *effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-    if ((self = [super initWithEffect:effect])) {
+    if ((self = [super initWithFrame:CGRectZero])) {
         self.web = web;
-        self.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
-        self.userInteractionEnabled = NO;
+        self.itemPositioning = UITabBarItemPositioningFill;
+        self.delegate = self;
         self.accessibilityElementsHidden = YES;
         self.isAccessibilityElement = NO;
-        self.selection = [[UIView alloc] init];
-        self.selection.layer.cornerCurve = kCACornerCurveContinuous;
-        [self.contentView addSubview:self.selection];
-        self.tabBar = [[UITabBar alloc] init];
-        self.tabBar.itemPositioning = UITabBarItemPositioningFill;
-        self.tabBar.translatesAutoresizingMaskIntoConstraints = NO;
-        UITabBarAppearance *appearance = [[UITabBarAppearance alloc] init];
-        [appearance configureWithTransparentBackground];
-        appearance.selectionIndicatorImage = [[UIImage alloc] init];
-        self.tabBar.standardAppearance = appearance;
-        self.tabBar.scrollEdgeAppearance = appearance;
-        [self.contentView addSubview:self.tabBar];
-        [NSLayoutConstraint activateConstraints:@[
-            [self.tabBar.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:3],
-            [self.tabBar.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-3],
-            [self.tabBar.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:2],
-            [self.tabBar.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-2]
-        ]];
         for (NSString *name in @[UIApplicationWillResignActiveNotification, UIKeyboardWillShowNotification, UIKeyboardWillHideNotification,
                                  UIAccessibilityVoiceOverStatusDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification]) {
             [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(interrupted:) name:name object:nil];
         }
     }
     return self;
+}
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    for (UIView *hit = [super hitTest:point withEvent:event]; hit && hit != self; hit = hit.superview) {
+        if ([hit isKindOfClass:UIControl.class]) return hit;
+    }
+    return nil;
+}
+- (void)tabBar:(UITabBar *)bar didSelectItem:(UITabBarItem *)item {
+    NSUInteger index = [bar.items indexOfObjectIdenticalTo:item];
+    if (index >= 4 || self.hidden) return;
+    NSString *script = [NSString stringWithFormat:
+        @"(()=>{if(document.querySelector('[aria-modal=true],dialog[open],.pswp,[data-slot=app-lock]'))return;"
+         "const tab=document.querySelector('[data-native-painted]')?.querySelectorAll('a[data-dock-tab]')[%lu];"
+         "const r=tab?.getBoundingClientRect();"
+         "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))tab.click();})()",
+        (unsigned long)index];
+    [self.web evaluateJavaScript:script completionHandler:nil];
 }
 - (void)interrupted:(NSNotification *)notice {
     if ([notice.name isEqualToString:UIKeyboardWillShowNotification]) self.keyboardVisible = YES;
@@ -181,8 +176,8 @@ bool og_set_glass_dock(void *pointer, const char *json) {
                                   [rect[2] doubleValue]*scale, [rect[3] doubleValue]*scale);
         if (scale < 0.8 || scale > 1.2 || frame.size.height < 44 || frame.size.height > 90 ||
             frame.size.width < 245 || !CGRectContainsRect(web.bounds, frame)) { [dock hide]; return false; }
-        UIColor *tint = OGColor(p[@"glass"]), *accent = OGColor(p[@"accent"]), *foreground = OGColor(p[@"foreground"]);
-        if (!tint || !accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
+        UIColor *accent = OGColor(p[@"accent"]), *foreground = OGColor(p[@"foreground"]);
+        if (!accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
         NSInteger active = [p[@"active"] integerValue];
         if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
         NSArray *symbols = @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"];
@@ -193,49 +188,31 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             objc_setAssociatedObject(web, &dockKey, dock, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             [web addSubview:dock];
         }
+        // The system bar includes the home-indicator inset in its frame.
+        // Sizing it to the floating pill alone crowds its stacked item layout.
+        frame.size.height = CGRectGetMaxY(web.bounds) - CGRectGetMinY(frame);
         dock.frame = frame;
-        BOOL rtl = [p[@"rtl"] boolValue];
-        dock.tabBar.semanticContentAttribute = rtl ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
+        dock.semanticContentAttribute = [p[@"rtl"] boolValue] ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
         dock.overrideUserInterfaceStyle = [p[@"light"] boolValue] ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
-        if (![dock.glassColor isEqualToString:p[@"glass"]]) {
-            UIGlassEffect *glass = [UIGlassEffect effectWithStyle:UIGlassEffectStyleRegular];
-            glass.tintColor = [tint colorWithAlphaComponent:0.08];
-            dock.effect = glass;
-            dock.glassColor = p[@"glass"];
-        }
-        dock.tabBar.tintColor = accent;
-        dock.tabBar.unselectedItemTintColor = foreground;
+        dock.tintColor = accent;
+        dock.unselectedItemTintColor = foreground;
         if (![dock.labels isEqualToArray:labels]) {
             NSMutableArray<UITabBarItem *> *items = [NSMutableArray arrayWithCapacity:labels.count];
-            UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightRegular];
             for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
-                UIImage *symbol = [UIImage systemImageNamed:symbols[i] withConfiguration:configuration];
+                UIImage *symbol = [UIImage systemImageNamed:symbols[i]];
                 if (!symbol) { [dock hide]; return false; }
                 [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:symbol]];
             }
-            [dock.tabBar setItems:items animated:NO];
+            [dock setItems:items animated:NO];
             dock.labels = labels;
         }
         for (NSUInteger i = 0; i < labels.count; i++) {
-            UITabBarItem *item = dock.tabBar.items[i];
-            item.badgeColor = accent;
+            UITabBarItem *item = dock.items[i];
             item.badgeValue = [dots[i] boolValue] ? @"" : nil;
         }
-        dock.tabBar.selectedItem = dock.tabBar.items[active];
-        CGFloat tabWidth = (frame.size.width - 6) / labels.count;
-        NSUInteger visualIndex = rtl ? labels.count - 1 - active : active;
-        CGRect selection = CGRectMake(6 + tabWidth * visualIndex, 4, tabWidth - 6, frame.size.height - 8);
-        dock.selection.backgroundColor = [foreground colorWithAlphaComponent:0.12];
-        dock.selection.layer.cornerRadius = selection.size.height / 2;
-        if (!CGRectEqualToRect(dock.selection.frame, selection)) {
-            if (CGRectIsEmpty(dock.selection.frame) || UIAccessibilityIsReduceMotionEnabled()) {
-                dock.selection.frame = selection;
-            } else {
-                [UIView animateWithDuration:0.28 delay:0
-                                    options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseInOut
-                                 animations:^{ dock.selection.frame = selection; }
-                                 completion:nil];
-            }
+        UITabBarItem *selected = dock.items[active];
+        if (dock.selectedItem != selected) {
+            dock.selectedItem = selected;
         }
         [web bringSubviewToFront:dock]; dock.hidden = NO;
         [dock.lease invalidate];

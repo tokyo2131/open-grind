@@ -14,7 +14,6 @@ type DockPayload = {
 	dots: boolean[];
 	active: number;
 	accent: string;
-	glass: string;
 	foreground: string;
 	light: boolean;
 	rtl: boolean;
@@ -85,14 +84,13 @@ export function nativeDockPayload(
 		dots: links.map((link) => link.dataset.unread === "true"),
 		active,
 		accent: readableAccent(colors.accent, colors.background),
-		glass: colors.glass,
 		foreground: foregroundFor(colors.background),
 		light: isLight(colors.background),
 		rtl,
 	};
 }
 
-/** The native view is never an input target. Stop painting on every failure or cleanup. */
+/** Paint and forward native tab taps only while the underlying links are usable. */
 export function startNativeGlassDock(
 	dock: HTMLElement,
 	appearance: () => Appearance,
