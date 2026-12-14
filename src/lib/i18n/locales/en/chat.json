@@ -152,6 +152,8 @@
 		}
 	},
 	"conversations": {
+		"searchLoaded": "Search loaded chats",
+		"noSearchResults": "No matching chats loaded.",
 		"a11y": {
 			"loadingMore": "Loading more conversations"
 		},

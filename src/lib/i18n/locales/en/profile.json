@@ -197,7 +197,17 @@
 			"navigation": "Back"
 		}
 	},
+	"sharedAlbums": {
+		"label": "Private albums",
+		"loading": "Looking for albums in recent chat…",
+		"unavailable": "Recent chat couldn’t be loaded.",
+		"empty": "No available private albums in recent chat.",
+		"open": "Open shared album {{number}}",
+		"openChat": "Open chat for older or temporary shares"
+	},
 	"bottomNav": {
+		"messageAction": "Message",
+		"tapAction": "Tap",
 		"a11y": {
 			"navigation": "Chat and Tap"
 		}

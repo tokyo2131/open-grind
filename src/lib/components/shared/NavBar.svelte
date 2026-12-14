@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { page } from "$app/state";
+	import ChatCircleIcon from "phosphor-svelte/lib/ChatCircleIcon";
+	import LightningIcon from "phosphor-svelte/lib/LightningIcon";
+	import SquaresFourIcon from "phosphor-svelte/lib/SquaresFourIcon";
+	import UserIcon from "phosphor-svelte/lib/UserIcon";
 	import { untrack } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 
@@ -96,6 +100,44 @@
 			: currentTab,
 	);
 
+	const referenceTabs = [
+		{
+			key: "browse",
+			href: "/",
+			icon: SquaresFourIcon,
+			label: "shell.navBar.tabs.browse",
+		},
+		{
+			key: "activity",
+			href: "/right-now",
+			icon: LightningIcon,
+			label: "shell.navBar.tabs.activity",
+		},
+		{
+			key: "inbox",
+			href: "/chat",
+			icon: ChatCircleIcon,
+			label: "shell.navBar.tabs.inbox",
+		},
+		{
+			key: "me",
+			href: "/settings",
+			icon: UserIcon,
+			label: "shell.navBar.tabs.you",
+		},
+	] as const;
+	const referenceSection = $derived(
+		currentSection === "rightNow" || currentSection === "interest"
+			? "activity"
+			: currentSection,
+	);
+	const referenceFocus = new RovingFocusState({
+		keys: () => referenceTabs.map(({ key }) => key),
+		orientation: "horizontal",
+		wrap: "loop",
+		restingKey: () => referenceSection ?? "browse",
+	});
+
 	const tabs = new RovingFocusState({
 		keys: () => TABS,
 		orientation: "horizontal",
@@ -134,195 +176,312 @@
 	</span>
 {/snippet}
 
-<ProgressiveBlur
-	{...attachments}
-	data-slot="navbar"
-	direction="bottomToTop"
-	tag="nav"
-	aria-label={t("shell.navBar.a11y.navigation")}
-	class={[
-		"fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav",
-		{ "floating-ios-nav": ios },
-	]}
-	bgClass={ios ? undefined : "bg-linear-to-t from-background to-transparent"}
-	hidden={softKeyboardShrinksPage()}
-	{@attach bottomChrome}
->
-	<div
-		role="toolbar"
-		aria-label={t("shell.navBar.a11y.sections")}
-		class={["dock flex items-center justify-center", { "ios-dock": ios }]}
-		bind:this={dock}
-		{@attach tabs.container}
+{#if ios}
+	{#if currentSection !== null}
+		<nav
+			{...attachments}
+			data-slot="navbar"
+			aria-label={t("shell.navBar.a11y.navigation")}
+			class="reference-rail fixed inset-x-0 bottom-0 z-50 px-safe pb-fixed-nav"
+			hidden={softKeyboardShrinksPage()}
+			{@attach bottomChrome}
+		>
+			<div
+				class="reference-tabs mx-auto grid max-w-120 grid-cols-4"
+				bind:this={dock}
+				{@attach referenceFocus.container}
+			>
+				{#each referenceTabs as { key, href, icon: Icon, label: tabLabel } (key)}
+					<a
+						{href}
+						data-dock-tab={key}
+						aria-current={referenceSection === key
+							? "page"
+							: undefined}
+						data-active={referenceSection === key}
+						data-unread={(key === "activity" && hasUnseenTaps) ||
+							(key === "inbox" && hasUnread)}
+						aria-label={t(tabLabel)}
+						onclick={tabNavigation({ href })}
+						{@attach referenceFocus.item(key)}
+					>
+						<span class="relative">
+							<Icon
+								aria-hidden="true"
+								weight={referenceSection === key
+									? "fill"
+									: "regular"}
+								class="size-5"
+							/>
+							{#if (key === "activity" && hasUnseenTaps) || (key === "inbox" && hasUnread)}
+								<Badge
+									class="absolute -end-1.5 -top-0.5 size-1.5 rounded-full p-0"
+								/>
+							{/if}
+						</span>
+						{@render label(t(tabLabel))}
+					</a>
+				{/each}
+			</div>
+		</nav>
+	{/if}
+{:else}
+	<ProgressiveBlur
+		{...attachments}
+		data-slot="navbar"
+		direction="bottomToTop"
+		tag="nav"
+		aria-label={t("shell.navBar.a11y.navigation")}
+		class={[
+			"fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav",
+			{ "floating-ios-nav": ios },
+		]}
+		bgClass={ios
+			? undefined
+			: "bg-linear-to-t from-background to-transparent"}
+		hidden={softKeyboardShrinksPage()}
+		{@attach bottomChrome}
 	>
-		<div class="links contents">
-			<a
-				href="/"
-				data-dock-tab="browse"
-				aria-label={t("shell.navBar.tabs.browse")}
-				data-active={currentTab === "browse"}
-				aria-current={currentSection === "browse" ? "page" : undefined}
-				onclick={tabNavigation({ href: "/" })}
-				{@attach tabs.item("browse")}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					fill={currentTab === "browse" ? "currentColor" : "none"}
-					stroke="currentColor"
-					stroke-width="1.8"
+		<div
+			role="toolbar"
+			aria-label={t("shell.navBar.a11y.sections")}
+			class={[
+				"dock flex items-center justify-center",
+				{ "ios-dock": ios },
+			]}
+			bind:this={dock}
+			{@attach tabs.container}
+		>
+			<div class="links contents">
+				<a
+					href="/"
+					data-dock-tab="browse"
+					aria-label={t("shell.navBar.tabs.browse")}
+					data-active={currentTab === "browse"}
+					aria-current={currentSection === "browse"
+						? "page"
+						: undefined}
+					onclick={tabNavigation({ href: "/" })}
+					{@attach tabs.item("browse")}
 				>
-					<rect x="2.8" y="2.8" width="7.5" height="7.5" rx="2" />
-					<rect x="13.7" y="2.8" width="7.5" height="7.5" rx="2" />
-					<rect x="2.8" y="13.7" width="7.5" height="7.5" rx="2" />
-					<rect x="13.7" y="13.7" width="7.5" height="7.5" rx="2" />
-				</svg>
-				{@render label(t("shell.navBar.tabs.browse"))}
-			</a>
-			<a
-				href="/right-now"
-				data-dock-tab="rightNow"
-				aria-label={t("shell.navBar.tabs.rightNow")}
-				data-active={currentTab === "rightNow"}
-				aria-current={currentSection === "rightNow"
-					? "page"
-					: undefined}
-				onclick={tabNavigation({ href: "/right-now" })}
-				{@attach tabs.item("rightNow")}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					><circle cx="12" cy="12" r="9.3" /><path
-						d="m16.9 7.1-3 6.8-6.8 3 3-6.8 6.8-3Z"
-						fill={currentTab === "rightNow"
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						fill={currentTab === "browse" ? "currentColor" : "none"}
+						stroke="currentColor"
+						stroke-width="1.8"
+					>
+						<rect x="2.8" y="2.8" width="7.5" height="7.5" rx="2" />
+						<rect
+							x="13.7"
+							y="2.8"
+							width="7.5"
+							height="7.5"
+							rx="2"
+						/>
+						<rect
+							x="2.8"
+							y="13.7"
+							width="7.5"
+							height="7.5"
+							rx="2"
+						/>
+						<rect
+							x="13.7"
+							y="13.7"
+							width="7.5"
+							height="7.5"
+							rx="2"
+						/>
+					</svg>
+					{@render label(t("shell.navBar.tabs.browse"))}
+				</a>
+				<a
+					href="/right-now"
+					data-dock-tab="rightNow"
+					aria-label={t("shell.navBar.tabs.rightNow")}
+					data-active={currentTab === "rightNow"}
+					aria-current={currentSection === "rightNow"
+						? "page"
+						: undefined}
+					onclick={tabNavigation({ href: "/right-now" })}
+					{@attach tabs.item("rightNow")}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						><circle cx="12" cy="12" r="9.3" /><path
+							d="m16.9 7.1-3 6.8-6.8 3 3-6.8 6.8-3Z"
+							fill={currentTab === "rightNow"
+								? "currentColor"
+								: "none"}
+						/></svg
+					>
+					{@render label(t("shell.navBar.tabs.rightNow"))}
+				</a>
+				<a
+					href="/interest"
+					data-dock-tab="interest"
+					data-unread={hasUnseenTaps}
+					aria-label={t("common.sections.interest")}
+					data-active={currentTab === "interest"}
+					aria-current={currentSection === "interest"
+						? "page"
+						: undefined}
+					onclick={tabNavigation({
+						href: "/interest",
+						landsOn: "/interest/taps",
+					})}
+					{@attach tabs.item("interest")}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+						fill={currentTab === "interest"
 							? "currentColor"
 							: "none"}
-					/></svg
+						><path
+							d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"
+						/></svg
+					>
+					{@render label(t("common.sections.interest"))}
+					{#if hasUnseenTaps}
+						<Badge
+							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+						/>
+					{/if}
+				</a>
+				<a
+					href="/chat"
+					data-dock-tab="inbox"
+					data-unread={hasUnread}
+					aria-label={t("shell.navBar.tabs.inbox")}
+					data-active={currentTab === "inbox"}
+					aria-current={currentSection === "inbox"
+						? "page"
+						: undefined}
+					onclick={tabNavigation({ href: "/chat" })}
+					{@attach tabs.item("inbox")}
 				>
-				{@render label(t("shell.navBar.tabs.rightNow"))}
-			</a>
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						fill="none"
+						><path
+							d="M8 17.5c1.4 2 3.9 3.2 7 3.2 1 0 2-.2 3-.5l3.6 1-.9-3.3a6.2 6.2 0 0 0 1.3-3.7c0-2.4-1.4-4.5-3.5-5.7"
+						/><path
+							d="M10 3C5.6 3 2 5.9 2 9.5c0 1.5.6 2.8 1.6 3.9L2.5 17l4-1.2c1.1.4 2.3.7 3.5.7 4.4 0 8-2.9 8-6.5S14.4 3 10 3Z"
+							fill={currentTab === "inbox"
+								? "currentColor"
+								: "none"}
+						/></svg
+					>
+					{@render label(t("shell.navBar.tabs.inbox"))}
+					{#if hasUnread}
+						<Badge
+							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+						/>
+					{/if}
+				</a>
+			</div>
 			<a
-				href="/interest"
-				data-dock-tab="interest"
-				data-unread={hasUnseenTaps}
-				aria-label={t("common.sections.interest")}
-				data-active={currentTab === "interest"}
-				aria-current={currentSection === "interest"
-					? "page"
-					: undefined}
-				onclick={tabNavigation({
-					href: "/interest",
-					landsOn: "/interest/taps",
-				})}
-				{@attach tabs.item("interest")}
+				href="/settings"
+				data-dock-tab="me"
+				data-active={currentTab === "me"}
+				aria-label={t("shell.navBar.a11y.me")}
+				aria-current={currentSection === "me" ? "page" : undefined}
+				onclick={tabNavigation({ href: "/settings" })}
+				{@attach tabs.item("me")}
 			>
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linejoin="round"
-					fill={currentTab === "interest" ? "currentColor" : "none"}
-					><path
-						d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"
-					/></svg
-				>
-				{@render label(t("common.sections.interest"))}
-				{#if hasUnseenTaps}
-					<Badge
-						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
-					/>
+				{#if ios}
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						><circle cx="12" cy="12" r="9.4" /><circle
+							cx="12"
+							cy="9"
+							r="3.1"
+							fill={currentTab === "me" ? "currentColor" : "none"}
+						/><path
+							d="M5.5 19c.8-3.5 3-5.2 6.5-5.2s5.7 1.7 6.5 5.2"
+						/></svg
+					>
+				{:else}
+					<span class="size-6 overflow-hidden rounded-full">
+						{#await myProfilePhotos then photos}
+							{@const mainPhoto = photos[0] as
+								| { mediaHash: string }
+								| undefined}
+							<UserAvatar
+								mediaHash={mainPhoto?.mediaHash ?? null}
+								own
+								class="size-full *:rounded-full"
+								size="lg"
+							/>
+						{:catch}
+							<BrokenUserAvatar />
+						{/await}
+					</span>
 				{/if}
-			</a>
-			<a
-				href="/chat"
-				data-dock-tab="inbox"
-				data-unread={hasUnread}
-				aria-label={t("shell.navBar.tabs.inbox")}
-				data-active={currentTab === "inbox"}
-				aria-current={currentSection === "inbox" ? "page" : undefined}
-				onclick={tabNavigation({ href: "/chat" })}
-				{@attach tabs.item("inbox")}
-			>
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					fill="none"
-					><path
-						d="M8 17.5c1.4 2 3.9 3.2 7 3.2 1 0 2-.2 3-.5l3.6 1-.9-3.3a6.2 6.2 0 0 0 1.3-3.7c0-2.4-1.4-4.5-3.5-5.7"
-					/><path
-						d="M10 3C5.6 3 2 5.9 2 9.5c0 1.5.6 2.8 1.6 3.9L2.5 17l4-1.2c1.1.4 2.3.7 3.5.7 4.4 0 8-2.9 8-6.5S14.4 3 10 3Z"
-						fill={currentTab === "inbox" ? "currentColor" : "none"}
-					/></svg
-				>
-				{@render label(t("shell.navBar.tabs.inbox"))}
-				{#if hasUnread}
-					<Badge
-						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
-					/>
-				{/if}
+				{@render label(t("shell.navBar.a11y.me"))}
 			</a>
 		</div>
-		<a
-			href="/settings"
-			data-dock-tab="me"
-			data-active={currentTab === "me"}
-			aria-label={t("shell.navBar.a11y.me")}
-			aria-current={currentSection === "me" ? "page" : undefined}
-			onclick={tabNavigation({ href: "/settings" })}
-			{@attach tabs.item("me")}
-		>
-			{#if ios}
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><circle cx="12" cy="12" r="9.4" /><circle
-						cx="12"
-						cy="9"
-						r="3.1"
-						fill={currentTab === "me" ? "currentColor" : "none"}
-					/><path
-						d="M5.5 19c.8-3.5 3-5.2 6.5-5.2s5.7 1.7 6.5 5.2"
-					/></svg
-				>
-			{:else}
-				<span class="size-6 overflow-hidden rounded-full">
-					{#await myProfilePhotos then photos}
-						{@const mainPhoto = photos[0] as
-							| { mediaHash: string }
-							| undefined}
-						<UserAvatar
-							mediaHash={mainPhoto?.mediaHash ?? null}
-							own
-							class="size-full *:rounded-full"
-							size="lg"
-						/>
-					{:catch}
-						<BrokenUserAvatar />
-					{/await}
-				</span>
-			{/if}
-			{@render label(t("shell.navBar.a11y.me"))}
-		</a>
-	</div>
-</ProgressiveBlur>
+	</ProgressiveBlur>
+{/if}
 
 <style lang="postcss">
 	@reference "$layout";
 
+	.reference-rail {
+		border-top: 1px solid var(--border);
+		background-color: var(--background);
+	}
+	.reference-rail a {
+		display: flex;
+		min-height: 3.35rem;
+		min-width: 0;
+		position: relative;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+	}
+	.reference-rail a[aria-current="page"] {
+		color: var(--accent-text, var(--primary));
+		font-weight: 700;
+	}
+	.reference-rail a[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		inset-inline: 20%;
+		bottom: 0;
+		height: 3px;
+		border-radius: 99px;
+		background: var(--accent-text, var(--primary));
+	}
+	.reference-tabs:global([data-native-painted]) a {
+		opacity: 0;
+	}
+	.reference-rail a:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
 	.dock {
 		max-width: 30rem;
 		margin-inline: auto;

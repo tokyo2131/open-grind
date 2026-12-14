@@ -67,7 +67,11 @@ function processingVideo(contentId: number) {
 }
 
 function serveAlbum(content: unknown[]) {
-	api.getAlbumContent.mockResolvedValue({ albumId: ALBUM_ID, content });
+	api.getAlbumContent.mockResolvedValue({
+		albumId: ALBUM_ID,
+		albumViewable: true,
+		content,
+	});
 }
 
 beforeEach(() => {
@@ -79,6 +83,28 @@ beforeEach(() => {
 });
 
 describe("loadAlbumSlides", () => {
+	it("rechecks a profile share instead of using a cached copy after revocation", async () => {
+		serveAlbum([readyItem({ contentId: 1, contentType: "image/jpeg" })]);
+		await expect(loadAlbumSlides(ALBUM_ID)).resolves.toHaveLength(1);
+		api.getAlbumContent.mockRejectedValueOnce(new Error("403"));
+		await expect(
+			loadAlbumSlides(ALBUM_ID, { fresh: true }),
+		).rejects.toThrow("403");
+		expect(api.getAlbumContent).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not reveal media when the fresh response says the album is locked", async () => {
+		api.getAlbumContent.mockResolvedValue({
+			albumId: ALBUM_ID,
+			albumViewable: false,
+			content: [readyItem({ contentId: 1, contentType: "image/jpeg" })],
+		});
+		await expect(
+			loadAlbumSlides(ALBUM_ID, { fresh: true }),
+		).rejects.toThrow("no longer shared");
+		expect(dimensions.measureImage).not.toHaveBeenCalled();
+	});
+
 	it("opens an album of photos and playable videos without downloading any of them", async () => {
 		serveAlbum([
 			readyItem({ contentId: 1, contentType: "image/jpeg" }),

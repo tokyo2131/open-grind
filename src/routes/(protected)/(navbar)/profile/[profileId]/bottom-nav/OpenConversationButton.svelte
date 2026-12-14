@@ -6,7 +6,8 @@
 	let {
 		profileId,
 		ourProfileId,
-	}: { profileId: number; ourProfileId: number } = $props();
+		inline = false,
+	}: { profileId: number; ourProfileId: number; inline?: boolean } = $props();
 
 	const conversationId = $derived(
 		conversationIdFor({ profileId, ourProfileId }),
@@ -14,12 +15,14 @@
 </script>
 
 <Button
-	variant="outline"
+	variant={inline ? "default" : "outline"}
 	size="lg"
-	class="min-h-11 flex-1 justify-start bg-input/20!"
+	class={["min-h-11 flex-1", { "justify-start bg-input/20!": !inline }]}
 	href="/chat/{conversationId}"
 >
-	<span class="font-normal text-muted-foreground"
-		>{t("common.chat.writeMessage")}</span
-	>
+	{#if inline}{t("profile.bottomNav.messageAction")}{:else}
+		<span class="font-normal text-muted-foreground"
+			>{t("common.chat.writeMessage")}</span
+		>
+	{/if}
 </Button>

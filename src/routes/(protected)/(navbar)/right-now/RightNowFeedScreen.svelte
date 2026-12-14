@@ -6,6 +6,7 @@
 	import LocationChange from "#lib/components/location-chooser/LocationChange.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { TOP_SLOP_PX } from "#lib/util/scroll.ts";
@@ -67,6 +68,12 @@
 	<QuickFiltersBar contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
+		{#if currentPlatform() === "ios"}
+			<a
+				class="flex min-h-11 items-center rounded-lg bg-secondary px-3 text-sm"
+				href="/interest/taps">{t("common.sections.interest")}</a
+			>
+		{/if}
 	</QuickFiltersBar>
 	{#if !feed.loading && (feed.entries.length > 0 || !feed.error)}
 		<DataRefreshControl

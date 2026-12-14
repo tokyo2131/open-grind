@@ -7,6 +7,7 @@
 	import SyringeIcon from "phosphor-svelte/lib/SyringeIcon";
 	import UsersIcon from "phosphor-svelte/lib/UsersIcon";
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
+	import type { Snippet } from "svelte";
 
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -34,12 +35,16 @@
 	import type { ProfileState } from "./profile-state.svelte";
 	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
+	import ProfileSharedAlbums from "./ProfileSharedAlbums.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
 
-	let { profileState }: { profileState: ProfileState } = $props();
+	let {
+		profileState,
+		actions,
+	}: { profileState: ProfileState; actions?: Snippet } = $props();
 
 	const profile = $derived(profileState.profile);
 	const ourProfile = $derived(profileState.isOurProfile);
@@ -79,10 +84,13 @@
 	<div
 		class={[
 			"flex flex-col p-4",
-			{ "pb-24": ourProfile, "pb-40": !ourProfile },
+			{
+				"pb-24": ourProfile || !!actions,
+				"pb-40": !ourProfile && !actions,
+			},
 		]}
 	>
-		<ProfileHeading {displayName} {age} />
+		<ProfileHeading {displayName} {age} featured={!!actions} />
 		<div
 			data-slot="profile-status-row"
 			class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
@@ -97,6 +105,7 @@
 			<RightNowBadge status={rightNow} />
 			<NewBadge {isNew} />
 		</div>
+		{#if actions}<div class="mt-4">{@render actions()}</div>{/if}
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
 			<div class="mt-2 flex items-center gap-3 text-sm">
 				{#if sexualPosition !== null && sexualPosition !== undefined}
@@ -117,6 +126,14 @@
 		<ProfileTags tags={profileTags} />
 		{#if aboutMe !== null}
 			<AboutMe>{aboutMe}</AboutMe>
+		{/if}
+		{#if actions && !ourProfile}
+			{#key profileState.profileId}
+				<ProfileSharedAlbums
+					profileId={profileState.profileId}
+					ourProfileId={profileState.ourProfileId}
+				/>
+			{/key}
 		{/if}
 		<ProfileSection title={t("common.profileSections.stats")}>
 			<Genders {genders} {pronouns} />

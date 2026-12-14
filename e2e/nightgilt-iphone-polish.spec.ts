@@ -2,19 +2,20 @@ import { expect, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { openComposerSheet } from "./support/drawer";
+import { CHAT_MEDIA_HOST, serveImages } from "./support/media";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("iPhone Browse retains three square columns and a detached five-tab dock", async ({
+test("iPhone Browse retains three square columns and the reference four-tab rail", async ({
 	page,
 }, info) => {
 	await installTauriShim(page, { platform: "ios" });
 	await openGrid(page);
-	const dock = page.locator('[data-slot="navbar"] .ios-dock');
-	await expect(dock.getByRole("link")).toHaveCount(5);
+	const dock = page.locator('[data-slot="navbar"] .reference-tabs');
+	await expect(dock.getByRole("link")).toHaveCount(4);
 	const dockBox = (await dock.boundingBox())!;
-	expect(dockBox.x).toBeGreaterThanOrEqual(12);
-	expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(378);
+	expect(dockBox.x).toBeGreaterThanOrEqual(0);
+	expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(390);
 
 	const grid = page.locator('[data-slot="grid-cells"]');
 	const links = grid.getByRole("link");
@@ -52,7 +53,7 @@ test("iPhone Browse retains three square columns and a detached five-tab dock", 
 	await page.keyboard.press("Escape");
 	await expect(chooser).not.toBeVisible();
 
-	await dock.getByRole("link", { name: "Me" }).click();
+	await dock.getByRole("link", { name: "You" }).click();
 	await expect(
 		page.getByRole("heading", { name: "Me", exact: true }),
 	).toBeVisible();
@@ -87,4 +88,73 @@ test("iPhone attachment sheet puts camera and photo library in the same row", as
 	await expect(page.getByRole("tab", { name: "Albums" })).toBeVisible();
 	await expect(page.getByRole("tab", { name: "Location" })).toBeVisible();
 	await page.screenshot({ path: info.outputPath("attachments.png") });
+});
+
+test("the approved reference keeps existing profile and inbox actions live", async ({
+	page,
+}, info) => {
+	await installTauriShim(page, { platform: "ios" });
+	await openGrid(page);
+	const nav = page.getByRole("navigation", { name: "Main", exact: true });
+	await expect(nav.getByRole("link")).toHaveText([
+		"Browse",
+		"Activity",
+		"Inbox",
+		"You",
+	]);
+
+	await nav.getByRole("link", { name: "Activity", exact: true }).click();
+	await expect(
+		page.getByRole("link", { name: "Interest", exact: true }),
+	).toBeVisible();
+	await page.getByRole("link", { name: "Interest", exact: true }).click();
+	await expect(
+		page.getByRole("link", { name: "Right Now", exact: true }),
+	).toBeVisible();
+
+	await nav.getByRole("link", { name: "Browse", exact: true }).click();
+	const grid = page.locator('[data-slot="grid-cells"]');
+	await grid.locator('a[href^="/profile/"]').first().click();
+	await expect(
+		page.getByRole("link", { name: "Message", exact: true }),
+	).toBeVisible();
+	await page.screenshot({ path: info.outputPath("profile.png") });
+
+	await page.goto("/chat");
+	await expect(
+		page.getByRole("heading", { name: "Inbox", exact: true }),
+	).toBeVisible();
+	const search = page.getByRole("searchbox", { name: "Search loaded chats" });
+	await expect(search).toBeVisible();
+	await search.fill("nothing-matches-this-test");
+	await expect(page.getByText("No matching chats loaded.")).toBeVisible();
+	await search.clear();
+	await page.screenshot({ path: info.outputPath("inbox.png") });
+});
+
+test("iPhone profile opens a shared album from its existing chat", async ({
+	page,
+}, info) => {
+	await installTauriShim(page, { platform: "ios" });
+	await serveImages(page, CHAT_MEDIA_HOST);
+	await page.goto("/profile/100001");
+	const albums = page.getByRole("button", {
+		name: "Private albums",
+		exact: true,
+	});
+	await expect(albums).toHaveAttribute("aria-expanded", "false");
+	await albums.click();
+	const shared = page.getByRole("button", {
+		name: "Open shared album 1",
+		exact: true,
+	});
+	await expect(shared).toBeVisible();
+	await expect(shared.locator("img")).toHaveCount(0);
+	await shared.scrollIntoViewIfNeeded();
+	await page.screenshot({
+		path: info.outputPath("profile-shared-albums.png"),
+	});
+	await shared.click();
+	await expect(page.getByRole("dialog")).toBeVisible();
+	await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
 });

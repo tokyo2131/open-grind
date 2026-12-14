@@ -307,12 +307,14 @@ export interface Messages {
 	"chat.conversations.errors.syncFailed": undefined;
 	"chat.conversations.errors.unmuteFailed": { count: number };
 	"chat.conversations.errors.unpinFailed": { count: number };
+	"chat.conversations.noSearchResults": undefined;
 	"chat.conversations.row.a11y.actions": undefined;
 	"chat.conversations.row.actions.mute": undefined;
 	"chat.conversations.row.actions.pin": undefined;
 	"chat.conversations.row.actions.unmute": undefined;
 	"chat.conversations.row.actions.unpin": undefined;
 	"chat.conversations.row.previewUnavailable": undefined;
+	"chat.conversations.searchLoaded": undefined;
 	"chat.conversations.selectionBar.a11y.actions": undefined;
 	"chat.conversations.selectionBar.a11y.exit": undefined;
 	"chat.conversations.selectionBar.a11y.navigation": undefined;
@@ -778,6 +780,8 @@ export interface Messages {
 	"profile.bodyType.stocky": undefined;
 	"profile.bodyType.toned": undefined;
 	"profile.bottomNav.a11y.navigation": undefined;
+	"profile.bottomNav.messageAction": undefined;
+	"profile.bottomNav.tapAction": undefined;
 	"profile.ethnicity.asian": undefined;
 	"profile.ethnicity.black": undefined;
 	"profile.ethnicity.latino": undefined;
@@ -908,6 +912,12 @@ export interface Messages {
 	"profile.sexualPosition.versBottom": undefined;
 	"profile.sexualPosition.versTop": undefined;
 	"profile.sexualPosition.versatile": undefined;
+	"profile.sharedAlbums.empty": undefined;
+	"profile.sharedAlbums.label": undefined;
+	"profile.sharedAlbums.loading": undefined;
+	"profile.sharedAlbums.open": { number: string };
+	"profile.sharedAlbums.openChat": undefined;
+	"profile.sharedAlbums.unavailable": undefined;
 	"profile.tap.a11y.chooseTap": undefined;
 	"profile.tap.a11y.icon.friendly": undefined;
 	"profile.tap.a11y.icon.hot": undefined;
@@ -1288,9 +1298,11 @@ export interface Messages {
 	"shell.navBar.a11y.me": undefined;
 	"shell.navBar.a11y.navigation": undefined;
 	"shell.navBar.a11y.sections": undefined;
+	"shell.navBar.tabs.activity": undefined;
 	"shell.navBar.tabs.browse": undefined;
 	"shell.navBar.tabs.inbox": undefined;
 	"shell.navBar.tabs.rightNow": undefined;
+	"shell.navBar.tabs.you": undefined;
 	"shell.notFound.clippy.a11y.image": undefined;
 	"shell.notFound.clippy.lost": undefined;
 	"shell.notFound.clippy.never.ageVerification": undefined;
@@ -1602,6 +1614,7 @@ export interface RichMessages {
 	"profile.miniCard.unreadCount": { count: "count"; srOnly: "tag" };
 	"profile.onlineStatus.lastOnline": { ago: "placeholder" };
 	"profile.report.rightNowPost.awaitingModerationSince": { time: "placeholder" };
+	"profile.sharedAlbums.open": { number: "placeholder" };
 	"profile.topNav.actionsMenu.idCopied": { id: "placeholder" };
 	"settings.app.discreetAppIcon.errors.nameTaken": { appName: "placeholder" };
 	"settings.app.discreetAppIcon.restart.android": { appName: "placeholder" };

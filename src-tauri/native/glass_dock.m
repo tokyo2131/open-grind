@@ -162,7 +162,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         NSDictionary *p = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
         if (![p isKindOfClass:NSDictionary.class]) { [dock hide]; return false; }
         NSArray *rect = p[@"rect"], *labels = p[@"labels"], *dots = p[@"dots"];
-        if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || labels.count != 5 || ![dots isKindOfClass:NSArray.class] || dots.count != 5) { [dock hide]; return false; }
+        if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || (labels.count != 4 && labels.count != 5) || ![dots isKindOfClass:NSArray.class] || dots.count != labels.count) { [dock hide]; return false; }
         for (id n in rect) if (![n isKindOfClass:NSNumber.class] || !isfinite([n doubleValue])) { [dock hide]; return false; }
         for (id n in labels) if (![n isKindOfClass:NSString.class] || [n length] > 80) { [dock hide]; return false; }
         for (id n in dots) if (![n isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
@@ -176,11 +176,11 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         UIColor *tint = OGColor(p[@"glass"]), *accent = OGColor(p[@"accent"]), *foreground = OGColor(p[@"foreground"]);
         if (!tint || !accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
         NSInteger active = [p[@"active"] integerValue];
-        if (active < 0 || active > 4) { [dock hide]; return false; }
-        NSArray *symbols = @[@"square.grid.2x2", @"location.circle", @"heart", @"bubble.left.and.bubble.right", @"person.crop.circle"];
-        NSArray *filled = @[@"square.grid.2x2.fill", @"location.circle.fill", @"heart.fill", @"bubble.left.and.bubble.right.fill", @"person.crop.circle.fill"];
+        if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
+        NSArray *symbols = labels.count == 4 ? @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"] : @[@"square.grid.2x2", @"location.circle", @"heart", @"bubble.left.and.bubble.right", @"person.crop.circle"];
+        NSArray *filled = labels.count == 4 ? @[@"square.grid.2x2.fill", @"bolt.fill", @"bubble.left.fill", @"person.fill"] : @[@"square.grid.2x2.fill", @"location.circle.fill", @"heart.fill", @"bubble.left.and.bubble.right.fill", @"person.crop.circle.fill"];
         UIFont *font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
-        for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/5 - 8) { [dock hide]; return false; }
+        for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/labels.count - 8) { [dock hide]; return false; }
         if (!dock) {
             dock = [[OGGlassDock alloc] initWithWeb:web];
             objc_setAssociatedObject(web, &dockKey, dock, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -196,7 +196,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             dock.effect = glass;
             dock.lastStyle = style;
             for (UIView *child in [dock.row.arrangedSubviews copy]) { [dock.row removeArrangedSubview:child]; [child removeFromSuperview]; }
-            for (NSInteger i = 0; i < 5; i++) {
+            for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
                 UIView *tab = [[UIView alloc] init];
                 UIColor *color = i == active ? accent : foreground;
                 UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:21 weight:UIImageSymbolWeightRegular];

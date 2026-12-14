@@ -72,7 +72,7 @@
 				class={[
 					"pull-scroller scroll-pb-nav-clear",
 					{
-						"scroll-pt-header-clear-29": ios,
+						"scroll-pt-header-clear-26": ios,
 						"scroll-pt-header-clear-17": !ios,
 					},
 				]}
@@ -86,7 +86,7 @@
 					class={[
 						"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3 pb-nav-clear",
 						{
-							"pt-header-clear-29": ios,
+							"pt-header-clear-26": ios,
 							"pt-header-clear-17": !ios,
 						},
 					]}

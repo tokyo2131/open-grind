@@ -64,7 +64,11 @@ export function forgetAlbumSlides(albumId: number): void {
 	forgetCountByAlbum.set(albumId, forgetCountOf(albumId) + 1);
 }
 
-export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
+export async function loadAlbumSlides(
+	albumId: number,
+	{ fresh = false }: { fresh?: boolean } = {},
+): Promise<AlbumSlide[]> {
+	if (fresh) forgetAlbumSlides(albumId);
 	const cached = slidesByAlbum.get(albumId);
 	if (cached !== undefined && now() - cached.at < SLIDES_TTL_MS) {
 		return cached.slides;
@@ -73,6 +77,8 @@ export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
 	const forgetCount = forgetCountOf(albumId);
 	const requestedAt = now();
 	const album = await getAlbumContent(albumId);
+	if (fresh && (album.albumId !== albumId || album.albumViewable !== true))
+		throw new Error("Album is no longer shared.");
 	const ready = album.content.filter((item) => !item.processing);
 	const slides = await Promise.all(
 		ready.map(async (slide) => {
@@ -88,7 +94,11 @@ export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
 	);
 	const forgottenMeanwhile =
 		!isAccountEpochCurrent(epoch) || forgetCountOf(albumId) !== forgetCount;
-	if (!forgottenMeanwhile && ready.length === album.content.length) {
+	if (
+		!fresh &&
+		!forgottenMeanwhile &&
+		ready.length === album.content.length
+	) {
 		slidesByAlbum.set(albumId, { slides, at: requestedAt });
 	}
 	return slides;
@@ -96,10 +106,12 @@ export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
 
 export function albumPhotoRenewal({
 	albumId,
+	freshAccess = false,
 	slides,
 	items,
 }: {
 	albumId: number;
+	freshAccess?: boolean;
 	slides: AlbumSlide[];
 	items: LightboxItem[];
 }) {
@@ -122,7 +134,7 @@ export function albumPhotoRenewal({
 		renewed.add(slide.contentId);
 		fresh ??= (async () => {
 			forgetAlbumSlides(albumId);
-			return await loadAlbumSlides(albumId);
+			return await loadAlbumSlides(albumId, { fresh: freshAccess });
 		})().finally(() => (fresh = null));
 		for (const renewedSlide of await fresh) {
 			slides.forEach((old, position) => {
@@ -138,6 +150,7 @@ export function albumPhotoRenewal({
 
 export function openAlbumLightbox({
 	albumId,
+	freshAccess = false,
 	albumContentId,
 	slides,
 	onreply,
@@ -146,6 +159,7 @@ export function openAlbumLightbox({
 	onClosed,
 }: {
 	albumId: number;
+	freshAccess?: boolean;
 	albumContentId?: number;
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
@@ -166,7 +180,7 @@ export function openAlbumLightbox({
 		width: slide.width,
 		height: slide.height,
 	}));
-	const renew = albumPhotoRenewal({ albumId, slides, items });
+	const renew = albumPhotoRenewal({ albumId, slides, items, freshAccess });
 	const reacted = new Set<number>();
 	return openLightbox({
 		items,

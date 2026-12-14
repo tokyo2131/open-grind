@@ -17,9 +17,11 @@
 		profileId,
 		tapType,
 		onTap,
+		inline = false,
 	}: {
 		profileId: number;
 		tapType: TapType | null;
+		inline?: boolean;
 		onTap: (tapType: TapType | null) => void;
 	} = $props();
 
@@ -106,9 +108,9 @@
 	};
 </script>
 
-<div class="relative flex shrink-0">
+<div class={["relative flex shrink-0", { "min-w-24": inline }]}>
 	<Button
-		size="icon-lg"
+		size={inline ? "lg" : "icon-lg"}
 		variant={sent ? "default" : "outline"}
 		aria-label={tapType === null
 			? t(sendKeys[defaultTapType])
@@ -125,7 +127,8 @@
 			void send(defaultTapType);
 		}}
 		class={[
-			"size-11 aria-disabled:pointer-events-none",
+			"aria-disabled:pointer-events-none",
+			{ "size-11": !inline, "min-h-11 w-full border-primary": inline },
 			{
 				"aria-disabled:opacity-100": sent,
 				"aria-disabled:opacity-50": !sent,
@@ -137,6 +140,7 @@
 		{:else}
 			<TapIcon {tapType} />
 		{/if}
+		{#if inline}{t("profile.bottomNav.tapAction")}{/if}
 	</Button>
 	{#if !sent}
 		<span id={hintId} hidden>{t("profile.tap.a11y.otherTapsHint")}</span>

@@ -9,6 +9,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { toggleVariants } from "#lib/components/ui/toggle/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { cn } from "#lib/util/utils.ts";
@@ -112,6 +113,12 @@
 						</Tabs.Trigger>
 					{/each}
 				</Tabs.List>
+				{#if currentPlatform() === "ios"}
+					<a
+						class="flex min-h-11 items-center justify-center rounded-lg text-sm"
+						href="/right-now">{t("shell.navBar.tabs.rightNow")}</a
+					>
+				{/if}
 			</ProgressiveBlur>
 			<InterestPager
 				ourProfileId={data.ourProfileId}

@@ -7,10 +7,12 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import ReferenceHeading from "#lib/components/shared/ReferenceHeading.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
 	import { leaveDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -46,6 +48,21 @@
 
 	const conversations: ConversationsState = getConversations();
 	const mobile = below("split");
+	const ios = currentPlatform() === "ios";
+	let search = $state("");
+	const searchText = $derived(search.trim().toLocaleLowerCase());
+	const visibleEntries = $derived(
+		!searchText
+			? conversations.entries
+			: conversations.entries.filter(
+					({ data }) =>
+						data.name.toLocaleLowerCase().includes(searchText) ||
+						data.preview?.text
+							?.toLocaleLowerCase()
+							.includes(searchText),
+				),
+	);
+
 	const mountQueue = new MountQueue();
 
 	onDestroy(() => mountQueue.destroy());
@@ -67,8 +84,7 @@
 	}
 
 	const roving = new RovingFocusState({
-		keys: () =>
-			conversations.entries.map((entry) => entry.data.conversationId),
+		keys: () => visibleEntries.map((entry) => entry.data.conversationId),
 		orientation: "vertical",
 		cells: rowCells,
 		primaryCell: (cells) =>
@@ -288,6 +304,18 @@
 />
 
 <div class="flex h-full w-full min-w-list-rail flex-col">
+	{#if ios && !selecting}
+		<header class="px-4 pt-[calc(var(--safe-area-top)+0.75rem)] pb-2">
+			<ReferenceHeading title={t("shell.navBar.tabs.inbox")} />
+			<input
+				type="search"
+				bind:value={search}
+				aria-label={t("chat.conversations.searchLoaded")}
+				placeholder={t("chat.conversations.searchLoaded")}
+				class="mt-3 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-sm outline-none focus-visible:ring-2"
+			/>
+		</header>
+	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		<ConversationsFilters
 			filters={conversations.filters}
@@ -342,10 +370,13 @@
 						aria-rowcount={conversations.nextPage === null
 							? undefined
 							: -1}
-						class="flex flex-col gap-1 empty:hidden"
+						class={[
+							"flex flex-col empty:hidden",
+							{ "reference-rows": ios, "gap-1": !ios },
+						]}
 						{@attach roving.container}
 					>
-						{#each conversations.entries as conversation, i (conversation.data.conversationId)}
+						{#each visibleEntries as conversation, i (conversation.data.conversationId)}
 							{@const conversationId =
 								conversation.data.conversationId}
 							<div
@@ -370,6 +401,11 @@
 							</div>
 						{/each}
 					</div>
+					{#if searchText && visibleEntries.length === 0}
+						<p class="p-4 text-sm text-muted-foreground">
+							{t("chat.conversations.noSearchResults")}
+						</p>
+					{/if}
 					<ConversationsPagingTail
 						paging={conversations.paging}
 						hasMore={conversations.nextPage !== null}
@@ -388,3 +424,16 @@
 		/>
 	</div>
 </div>
+
+<style>
+	.reference-rows
+		:global([data-slot="conversation-row"] > [data-slot="item"]) {
+		border-radius: 0;
+		border-width: 0 0 1px;
+	}
+	.reference-rows
+		:global([data-slot="conversation-row"] [data-slot="item-title"]) {
+		font-size: 1rem;
+		font-weight: 650;
+	}
+</style>

@@ -54,6 +54,8 @@
 			"sections": "Sections"
 		},
 		"tabs": {
+			"activity": "Activity",
+			"you": "You",
 			"browse": "Browse",
 			"rightNow": "Right Now",
 			"inbox": "Inbox"

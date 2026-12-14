@@ -18,7 +18,7 @@ import {
 describe("appearance themes", () => {
 	it("starts on Nightgilt when nothing is stored", () => {
 		expect(appearanceSchema.parse(undefined)).toEqual(DEFAULT_APPEARANCE);
-		expect(colorsOf(DEFAULT_APPEARANCE).accent).toBe("#f5c451");
+		expect(colorsOf(DEFAULT_APPEARANCE).accent).toBe("#ffda32");
 	});
 
 	it("uses a preset's colours and a custom set when that is chosen", () => {
@@ -64,16 +64,35 @@ describe("appearance themes", () => {
 	});
 
 	it("migrates an old custom theme without enabling unverified native chrome", () => {
-		const old = appearanceSchema.parse({ preset: "custom", accent: "#fe12ab", background: "#111111", glass: "#bbbbbb" });
+		const old = appearanceSchema.parse({
+			preset: "custom",
+			accent: "#fe12ab",
+			background: "#111111",
+			glass: "#bbbbbb",
+		});
 		expect(old.savedThemes).toEqual([]);
 		expect(old.nativeGlass).toBe(false);
 		expect(colorsOf(old).accent).toBe("#fe12ab");
 	});
 
 	it("saves, edits and restores named themes without losing the library or native preference", () => {
-		const first = { id: "first", name: "First", accent: "#fa9876", background: "#eeeeee", glass: "#ffddcc" };
-		const second = { ...first, id: "second", name: "Second", accent: "#787878" };
-		let state = storeTheme({ ...DEFAULT_APPEARANCE, nativeGlass: true }, first);
+		const first = {
+			id: "first",
+			name: "First",
+			accent: "#fa9876",
+			background: "#eeeeee",
+			glass: "#ffddcc",
+		};
+		const second = {
+			...first,
+			id: "second",
+			name: "Second",
+			accent: "#787878",
+		};
+		let state = storeTheme(
+			{ ...DEFAULT_APPEARANCE, nativeGlass: true },
+			first,
+		);
 		state = storeTheme(state, second);
 		state = appearanceForPreset("tide", state);
 		expect(state.savedThemes).toEqual([first, second]);
@@ -89,8 +108,16 @@ describe("appearance themes", () => {
 	});
 
 	it("discards invalid or duplicate saved entries independently", () => {
-		const valid = { id: "one", name: "One", accent: "#ffffff", background: "#000000", glass: "#aaaaaa" };
-		const state = appearanceSchema.parse({ savedThemes: [valid, valid, { ...valid, id: "two", glass: "bad" }] });
+		const valid = {
+			id: "one",
+			name: "One",
+			accent: "#ffffff",
+			background: "#000000",
+			glass: "#aaaaaa",
+		};
+		const state = appearanceSchema.parse({
+			savedThemes: [valid, valid, { ...valid, id: "two", glass: "bad" }],
+		});
 		expect(state.savedThemes).toEqual([valid]);
 	});
 });

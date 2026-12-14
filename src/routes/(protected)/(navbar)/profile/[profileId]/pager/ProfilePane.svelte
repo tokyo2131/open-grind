@@ -14,10 +14,13 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import BlockedProfile from "../BlockedProfile.svelte";
+	import OpenConversationButton from "../bottom-nav/OpenConversationButton.svelte";
 	import ProfileBottomNavBar from "../bottom-nav/ProfileBottomNavBar.svelte";
+	import TapProfileButton from "../bottom-nav/TapProfileButton.svelte";
 	import FavoriteNoteButton from "../favorite-note/FavoriteNoteButton.svelte";
 	import HiddenProfile from "../HiddenProfile.svelte";
 	import { holdsStillHere, holdsStillOnPull } from "../hold-still-on-pull";
@@ -43,6 +46,7 @@
 		heroHash: string | null;
 	} = $props();
 
+	const ios = currentPlatform() === "ios";
 	const holdsStill = holdsStillHere();
 
 	let scroller = $state<HTMLElement | null>(null);
@@ -53,7 +57,7 @@
 	const scrollerHooks = $derived(
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
-	const showsBottomBar = $derived(profile !== null && !ourProfile);
+	const showsBottomBar = $derived(profile !== null && !ourProfile && !ios);
 	const showsErrorScreen = $derived(
 		error !== null && (row === null || isUnviewableProfileError(error)),
 	);
@@ -148,6 +152,7 @@
 					data-slot="profile-photo-row"
 					class={[
 						"relative",
+						{ "border-b-2 border-primary": ios },
 						{
 							"before:absolute before:inset-x-[calc(50%-50cqw)] before:inset-y-0":
 								holdsStill,
@@ -192,7 +197,26 @@
 						profileState.setFavorite(isFavorite)}
 				/>
 				{#if profile}
-					<ProfileBody {profileState} />
+					{#snippet actions()}
+						<div class="flex items-center gap-3">
+							<OpenConversationButton
+								inline
+								profileId={profile.profileId}
+								ourProfileId={profileState.ourProfileId}
+							/>
+							<TapProfileButton
+								inline
+								profileId={profile.profileId}
+								tapType={profile.tapType}
+								onTap={(tapType) =>
+									profileState.setTap(tapType)}
+							/>
+						</div>
+					{/snippet}
+					<ProfileBody
+						{profileState}
+						actions={ios && !ourProfile ? actions : undefined}
+					/>
 				{:else if row}
 					<ProfilePreview {row} {ourProfile} />
 					{#if error}
@@ -230,7 +254,7 @@
 				{/if}
 			</main>
 		</div>
-		{#if profile}
+		{#if profile && !ios}
 			<ProfileBottomNavBar
 				ourProfileId={profileState.ourProfileId}
 				profileId={profile.profileId}

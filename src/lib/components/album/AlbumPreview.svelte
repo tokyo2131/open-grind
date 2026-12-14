@@ -5,6 +5,10 @@
 	import type { Attachment } from "svelte/attachments";
 	import type { ClassValue } from "svelte/elements";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+	} from "#lib/api/account-caches.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
 	import MatureContentCover from "#lib/components/mature-content/MatureContentCover.svelte";
@@ -25,6 +29,7 @@
 		hasPhoto,
 		hasVideo,
 		ourAlbum = false,
+		freshAccess = false,
 		label,
 		class: className,
 		contentClass,
@@ -40,6 +45,7 @@
 		hasPhoto: boolean;
 		hasVideo: boolean;
 		ourAlbum?: boolean;
+		freshAccess?: boolean;
 		label?: string;
 		class?: ClassValue;
 		contentClass?: ClassValue;
@@ -76,9 +82,11 @@
 	$effect(() => {
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
-		loadAlbumSlides(albumId)
+		const epoch = accountEpoch();
+		loadAlbumSlides(albumId, freshAccess ? { fresh: true } : undefined)
 			.then((slides) => {
-				if (controller.signal.aborted) return;
+				if (controller.signal.aborted || !isAccountEpochCurrent(epoch))
+					return;
 				preview =
 					slides.length === 0
 						? { status: "idle" }
@@ -102,6 +110,7 @@
 		const controller = new AbortController();
 		openAlbumLightbox({
 			albumId,
+			freshAccess,
 			albumContentId,
 			slides,
 			onreply,

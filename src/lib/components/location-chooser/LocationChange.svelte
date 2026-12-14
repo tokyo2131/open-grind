@@ -18,9 +18,11 @@
 	let {
 		class: className,
 		registerChip = true,
+		showLabel = false,
 	}: {
 		class?: import("svelte/elements").ClassValue;
 		registerChip?: boolean;
+		showLabel?: boolean;
 	} = $props();
 
 	const chips = insideQuickFilterBar() ? quickFilterChips() : undefined;
@@ -55,11 +57,22 @@
 	);
 </script>
 
-<div class="relative flex shrink-0">
+<div
+	class={[
+		"relative flex",
+		{ "min-w-0 flex-1": showLabel, "shrink-0": !showLabel },
+	]}
+>
 	<Button
 		variant="secondary"
 		class={[
-			"relative h-11 w-11 overflow-clip p-0 transition-none *:absolute *:top-1/2 *:left-1/2 *:flex *:-translate-1/2 *:items-center *:justify-center *:gap-1.5 active:translate-y-px",
+			"relative h-11 overflow-clip transition-none active:translate-y-px",
+			{
+				"w-11 p-0 *:absolute *:top-1/2 *:left-1/2 *:flex *:-translate-1/2 *:items-center *:justify-center *:gap-1.5":
+					!showLabel,
+				"min-w-0 flex-1 justify-start rounded-lg border border-border bg-card px-3":
+					showLabel,
+			},
 			className,
 		]}
 		aria-label={t("browse.locationChange.a11y.change")}
@@ -69,7 +82,10 @@
 		onclick={openPicker}
 		{@attach registerChip ? chips?.chip("location") : undefined}
 	>
-		<MapPinIcon weight="fill" />
+		<MapPinIcon aria-hidden="true" weight="fill" />
+		{#if showLabel}<span class="truncate"
+				>{t("browse.locationChange.a11y.change")}</span
+			>{/if}
 	</Button>
 	{#if autoUpdateLocation}
 		<span

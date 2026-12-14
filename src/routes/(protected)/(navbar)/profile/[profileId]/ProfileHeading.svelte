@@ -4,11 +4,23 @@
 	let {
 		displayName,
 		age,
-	}: { displayName: string | null; age: number | null | undefined } =
-		$props();
+		featured = false,
+	}: {
+		displayName: string | null;
+		age: number | null | undefined;
+		featured?: boolean;
+	} = $props();
 </script>
 
-<h1 class="text-2xl wrap-break-word">
+<h1
+	class={[
+		"wrap-break-word",
+		{
+			"text-3xl font-bold tracking-tight": featured,
+			"text-2xl": !featured,
+		},
+	]}
+>
 	{#if displayName !== null}
 		<span class="font-semibold" translate="no">
 			{displayName}
