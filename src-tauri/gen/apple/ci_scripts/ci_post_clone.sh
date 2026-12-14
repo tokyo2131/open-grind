@@ -1,5 +1,6 @@
 #!/bin/bash
 # Xcode Cloud bootstraps the native archive, not Tauri's interactive build command.
+# Distribution remains disabled while validating the native archive.
 set -euo pipefail
 apple="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$apple/../../.." && pwd)"
