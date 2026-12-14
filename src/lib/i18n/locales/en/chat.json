@@ -262,6 +262,8 @@
 				"sendLocation": "Send location"
 			},
 			"media": {
+				"takePhoto": "Take a photo",
+				"photoLibrary": "Choose from Photo Library",
 				"empty": {
 					"title": "No Media Sent Yet"
 				},

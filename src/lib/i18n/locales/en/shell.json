@@ -55,8 +55,10 @@
 		},
 		"tabs": {
 			"browse": "Browse",
+			"activity": "Activity",
 			"rightNow": "Right Now",
-			"inbox": "Inbox"
+			"inbox": "Inbox",
+			"me": "You"
 		}
 	},
 	"notFound": {

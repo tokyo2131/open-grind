@@ -273,7 +273,7 @@ textarea,
 	   Only cells may be direct children because corner rules apply based on position, except for
 	   display:contents .row wrappers (holding cells or display:contents .cell wrappers) that carry an ARIA grid. */
 	.photo-grid {
-		@apply mx-auto grid w-full max-w-400 flex-1 grid-cols-2 content-start gap-0.5 overflow-clip rounded-grid;
+		@apply mx-auto grid w-full max-w-400 flex-1 grid-cols-3 content-start gap-0.5 overflow-clip rounded-grid;
 
 		--grid-radius-top: var(--radius-grid);
 		--grid-radius-bottom: var(--radius-grid);
@@ -324,13 +324,13 @@ textarea,
 	   e2e/photo-grid-corners.spec.ts asserts the resolved count and all four corners in every band */
 	@container photo-grid (width < theme(--container-grid3)) {
 		.photo-grid {
-			@apply grid-cols-2;
+			@apply grid-cols-3;
 
-			> :nth-child(2),
-			> :last-child:nth-child(-n + 2) {
+			> :nth-child(3),
+			> :last-child:nth-child(-n + 3) {
 				border-top-right-radius: var(--grid-radius-top);
 			}
-			> :nth-child(2n + 1):nth-last-child(-n + 2) {
+			> :nth-child(3n + 1):nth-last-child(-n + 3) {
 				border-bottom-left-radius: var(--grid-radius-bottom);
 			}
 		}

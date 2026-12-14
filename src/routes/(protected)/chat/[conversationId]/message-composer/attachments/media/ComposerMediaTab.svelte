@@ -16,6 +16,7 @@
 		discardStagedMedia,
 		mediaFileKindOf,
 	} from "#lib/platform/media-file.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { pickMultipleMedia } from "#lib/platform/media-picker.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
@@ -129,7 +130,11 @@
 	{selected}
 	onToggle={toggleSelected}
 	emptyTitle={t("chat.composer.attachments.media.empty.title")}
-	addLabel={t("common.media.uploadPhotosOrVideos")}
+	addLabel={t(
+		currentPlatform() === "ios"
+			? "chat.composer.attachments.media.photoLibrary"
+			: "common.media.uploadPhotosOrVideos",
+	)}
 	onAdd={addMedia}
 	pending={uploadingCount}
 	remove={(item) => deleteDrawerMedia(item.id)}
