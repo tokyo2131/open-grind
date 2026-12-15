@@ -1,0 +1,148 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+
+import { DEFAULT_APPEARANCE } from "#lib/theme/appearance.ts";
+import { startNativeGlassDock } from "./native-glass-dock.ts";
+
+const marker = "data-native-painted";
+let dock: HTMLDivElement;
+let enabled: boolean;
+let stop: (() => void) | undefined;
+let confirmShow: (visible: boolean) => void;
+let confirmHide: (visible: boolean) => void;
+let showStarted: boolean;
+let hideStarted: boolean;
+let fallbackAtShow: boolean;
+
+beforeEach(() => {
+	enabled = true;
+	showStarted = false;
+	hideStarted = false;
+	fallbackAtShow = false;
+	vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	dock = document.createElement("div");
+	const bounds = (x: number, width: number) =>
+		({
+			x,
+			width,
+			y: 600,
+			height: 56,
+			left: x,
+			right: x + width,
+			top: 600,
+			bottom: 656,
+		}) as DOMRect;
+	dock.getBoundingClientRect = () => bounds(30, 360);
+	const tabs = Array.from({ length: 4 }, (_, index) => {
+		const a = document.createElement("a");
+		a.dataset.dockTab = String(index);
+		a.dataset.active = String(index === 0);
+		a.textContent = ["Browse", "Activity", "Inbox", "You"][index]!;
+		a.getBoundingClientRect = () => bounds(30 + index * 90, 90);
+		dock.append(a);
+		return a;
+	});
+	document.body.append(dock);
+	const originalHit = Object.getOwnPropertyDescriptor(
+		document,
+		"elementFromPoint",
+	);
+	Object.defineProperty(document, "elementFromPoint", {
+		configurable: true,
+		value: (x: number) => tabs[Math.floor((x - 30) / 90)] ?? null,
+	});
+	restoreHit = () => {
+		if (originalHit)
+			Object.defineProperty(document, "elementFromPoint", originalHit);
+		else Reflect.deleteProperty(document, "elementFromPoint");
+	};
+	const showing = new Promise<boolean>((resolve) => {
+		confirmShow = resolve;
+	});
+	const hiding = new Promise<boolean>((resolve) => {
+		confirmHide = resolve;
+	});
+	invoke.mockImplementation((command, args) => {
+		if (command === "app_lock_status")
+			return Promise.resolve({ enabled: false });
+		if (
+			typeof args.payload?.hideToken === "string" ||
+			args.payload === null
+		) {
+			hideStarted = true;
+			return hiding;
+		}
+		showStarted = true;
+		fallbackAtShow = !dock.hasAttribute(marker);
+		return showing;
+	});
+	stop = startNativeGlassDock(
+		dock,
+		() => DEFAULT_APPEARANCE,
+		() => enabled,
+	);
+});
+
+let restoreHit: () => void;
+afterEach(async () => {
+	stop?.();
+	confirmShow(false);
+	confirmHide(false);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	dock.remove();
+	restoreHit();
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+	invoke.mockReset();
+});
+
+describe("native dock paint handoff", () => {
+	it("suppresses the web dock before UIKit can draw but before its reply arrives", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		expect(fallbackAtShow).toBe(false);
+		expect(dock.hasAttribute(marker)).toBe(true);
+	});
+
+	it("does not restore the web dock until the asynchronous native hide completes", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(true));
+		await Promise.resolve();
+		enabled = false;
+		window.dispatchEvent(new Event("resize"));
+		await vi.waitFor(() => expect(hideStarted).toBe(true));
+		expect(dock.hasAttribute(marker)).toBe(true);
+		confirmHide(false);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
+	});
+
+	it("finishes a pending show before hiding that lease after an interruption", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		const owner = dock.getAttribute(marker);
+		expect(owner).toBeTruthy();
+		enabled = false;
+		window.dispatchEvent(new Event("resize"));
+		expect(hideStarted).toBe(false);
+		expect(dock.getAttribute(marker)).toBe(owner);
+		confirmShow(true);
+		await vi.waitFor(() => expect(hideStarted).toBe(true));
+		expect(dock.getAttribute(marker)).toBe(owner);
+		confirmHide(false);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
+	});
+
+	it("restores the web dock if UIKit declines to paint", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(false);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
+	});
+});

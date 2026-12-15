@@ -441,16 +441,20 @@
 		.reference-tabs {
 			background: color-mix(
 				in srgb,
-				color-mix(in srgb, var(--background) 70%, var(--glass-surface, var(--card))) 74%,
+				color-mix(
+						in srgb,
+						var(--background) 70%,
+						var(--glass-surface, var(--card))
+					)
+					74%,
 				transparent
 			);
 			--nightgilt-dock-backdrop: var(--bd-rail);
 		}
 	}
 	.reference-tabs:global([data-native-painted]) {
-		background: transparent;
-		border-color: transparent;
-		box-shadow: none;
+		/* Leave the routing links and hit targets in place, but paint no fallback. */
+		opacity: 0;
 		--nightgilt-dock-backdrop: none;
 	}
 	.reference-rail a {
@@ -474,9 +478,6 @@
 		color: var(--accent-text, var(--primary));
 		font-weight: 600;
 		background: color-mix(in srgb, var(--foreground) 9%, transparent);
-	}
-	.reference-tabs:global([data-native-painted]) a {
-		opacity: 0;
 	}
 	.reference-rail a:focus-visible {
 		outline: 2px solid var(--focus-ring);

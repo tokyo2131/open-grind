@@ -11,14 +11,21 @@ extern "C" {
 pub async fn set_native_glass_dock(
 	window: WebviewWindow,
 	payload: Option<serde_json::Value>,
-) -> bool {
+) -> Result<bool, String> {
 	if window.label() != crate::MAIN_WINDOW_LABEL {
-		return false;
+		return Ok(false);
 	}
+	let is_hide = payload
+		.as_ref()
+		.is_none_or(|value| value.get("hideToken").is_some());
 	let json = payload.and_then(|value| CString::new(value.to_string()).ok());
 	let (sender, receiver) = tokio::sync::oneshot::channel();
-	if window
+	window
 		.with_webview(move |webview| {
+			// Don't paint a queued show after the caller has timed out.
+			if !is_hide && sender.is_closed() {
+				return;
+			}
 			let ptr = json
 				.as_ref()
 				.map_or(std::ptr::null(), |value| value.as_ptr());
@@ -27,15 +34,11 @@ pub async fn set_native_glass_dock(
 			};
 			let _ = sender.send(visible);
 		})
-		.is_err()
-	{
-		return false;
-	}
+		.map_err(|err| err.to_string())?;
 	tokio::time::timeout(Duration::from_millis(800), receiver)
 		.await
-		.ok()
-		.and_then(Result::ok)
-		.unwrap_or(false)
+		.map_err(|err| err.to_string())?
+		.map_err(|err| err.to_string())
 }
 
 pub(crate) fn set_privacy_shield(

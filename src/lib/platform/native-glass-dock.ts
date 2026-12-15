@@ -90,6 +90,10 @@ export function nativeDockPayload(
 	};
 }
 
+const dockSession = Math.random().toString(36).slice(2);
+let nextPaintToken = 0;
+const paintAttribute = "data-native-painted";
+
 /** Paint and forward native tab taps only while the underlying links are usable. */
 export function startNativeGlassDock(
 	dock: HTMLElement,
@@ -98,22 +102,48 @@ export function startNativeGlassDock(
 ): () => void {
 	let stopped = false;
 	let running = false;
+	let hiding = false;
 	let pending = false;
 	let epoch = 0;
-	let visible = false;
+	let token: string | undefined;
 	let privacyVerified = false;
+
+	function releasePaint(owner: string): void {
+		if (dock.getAttribute(paintAttribute) === owner)
+			dock.removeAttribute(paintAttribute);
+	}
+	function drain(): void {
+		if (pending && !stopped) {
+			pending = false;
+			void sync();
+		}
+	}
+	async function hideClaim(): Promise<void> {
+		if (running || hiding || !token) return;
+		const owner = token;
+		token = undefined;
+		hiding = true;
+		try {
+			await invoke("set_native_glass_dock", {
+				payload: { hideToken: owner },
+			});
+		} catch {
+			// If IPC stalls, allow the native lease to expire before repainting HTML.
+			await new Promise((resolve) => window.setTimeout(resolve, 1550));
+		} finally {
+			releasePaint(owner);
+			hiding = false;
+			drain();
+		}
+	}
 	function hide(): void {
 		epoch++;
-		dock.removeAttribute("data-native-painted");
-		if (visible || running)
-			void invoke("set_native_glass_dock", { payload: null }).catch(
-				() => {},
-			);
-		visible = false;
+		pending = false;
+		void hideClaim();
 	}
 	async function sync(): Promise<void> {
 		if (stopped) return;
-		if (running) {
+		if (running || hiding) {
 			pending = true;
 			return;
 		}
@@ -126,33 +156,32 @@ export function startNativeGlassDock(
 			return;
 		}
 		const stamp = epoch;
+		const owner = dockSession + (++nextPaintToken).toString(36);
+		token = owner;
+		// UIKit can paint before the bridge reply reaches the webview.
+		dock.setAttribute(paintAttribute, owner);
 		running = true;
+		let mustHide = false;
 		try {
 			const painted = await invoke<boolean>("set_native_glass_dock", {
-				payload,
+				payload: { ...payload, paintToken: owner },
 			});
-			if (
-				stopped ||
-				stamp !== epoch ||
-				!enabled() ||
-				!nativeDockPayload(dock, appearance())
-			) {
-				void invoke("set_native_glass_dock", { payload: null }).catch(
-					() => {},
-				);
-				return;
+			if (!painted) {
+				releasePaint(owner);
+				token = undefined;
+			} else {
+				mustHide =
+					stopped ||
+					stamp !== epoch ||
+					!enabled() ||
+					!nativeDockPayload(dock, appearance());
 			}
-			visible = painted === true;
-			if (visible) dock.setAttribute("data-native-painted", "");
-			else dock.removeAttribute("data-native-painted");
 		} catch {
-			hide();
+			mustHide = true;
 		} finally {
 			running = false;
-			if (pending) {
-				pending = false;
-				void sync();
-			}
+			if (mustHide) void hideClaim();
+			else drain();
 		}
 	}
 	const check = () => {

@@ -86,6 +86,7 @@ API_AVAILABLE(ios(26.0))
 @property(nonatomic, weak) WKWebView *web;
 @property(nonatomic, strong) NSTimer *lease;
 @property(nonatomic, copy) NSArray<NSString *> *labels;
+@property(nonatomic, copy) NSString *paintToken;
 @property(nonatomic) BOOL keyboardVisible;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)hide;
@@ -95,6 +96,7 @@ API_AVAILABLE(ios(26.0))
 - (instancetype)initWithWeb:(WKWebView *)web {
     if ((self = [super initWithFrame:CGRectZero])) {
         self.web = web;
+        self.hidden = YES;
         self.itemPositioning = UITabBarItemPositioningFill;
         self.delegate = self;
         self.accessibilityElementsHidden = YES;
@@ -132,11 +134,23 @@ API_AVAILABLE(ios(26.0))
     [self.lease invalidate]; self.lease = nil;
     if (self.hidden) return;
     self.hidden = YES;
-    // Native interruption must restore the HTML paint even if the JS heartbeat stalls.
-    [self.web evaluateJavaScript:@"document.querySelectorAll('[data-native-painted]').forEach(e=>e.removeAttribute('data-native-painted'))" completionHandler:nil];
+    NSString *token = self.paintToken;
+    self.paintToken = nil;
+    // Restore only the fallback for this lease, never a newer handoff.
+    if (token) {
+        NSString *script = [NSString stringWithFormat:
+            @"document.querySelectorAll('[data-native-painted=\"%@\"]').forEach(e=>e.removeAttribute('data-native-painted'))", token];
+        [self.web evaluateJavaScript:script completionHandler:nil];
+    }
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_lease invalidate]; }
 @end
+
+static BOOL OGValidPaintToken(id token) {
+    if (![token isKindOfClass:NSString.class] || [token length] == 0 || [token length] > 48) return NO;
+    NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefghijklmnopqrstuvwxyz"];
+    return [token rangeOfCharacterFromSet:allowed.invertedSet].location == NSNotFound;
+}
 
 static UIColor *OGColor(NSString *hex) {
     if (![hex isKindOfClass:NSString.class] || hex.length != 7 || ![hex hasPrefix:@"#"]) return nil;
@@ -164,6 +178,13 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         NSData *data = [[NSString stringWithUTF8String:json] dataUsingEncoding:NSUTF8StringEncoding];
         NSDictionary *p = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
         if (![p isKindOfClass:NSDictionary.class]) { [dock hide]; return false; }
+        id hideToken = p[@"hideToken"];
+        if (hideToken) {
+            if (OGValidPaintToken(hideToken) && [dock.paintToken isEqualToString:hideToken]) [dock hide];
+            return false;
+        }
+        id paintToken = p[@"paintToken"];
+        if (!OGValidPaintToken(paintToken)) { [dock hide]; return false; }
         NSArray *rect = p[@"rect"], *labels = p[@"labels"], *dots = p[@"dots"];
         if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || labels.count != 4 || ![dots isKindOfClass:NSArray.class] || dots.count != labels.count) { [dock hide]; return false; }
         for (id n in rect) if (![n isKindOfClass:NSNumber.class] || !isfinite([n doubleValue])) { [dock hide]; return false; }
@@ -215,6 +236,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         if (dock.selectedItem != selected) {
             dock.selectedItem = selected;
         }
+        dock.paintToken = paintToken;
         [web bringSubviewToFront:dock]; dock.hidden = NO;
         [dock.lease invalidate];
         __weak OGGlassDock *weakDock = dock;
