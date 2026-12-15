@@ -154,6 +154,24 @@ describe("the Right Now feed screen", () => {
 		});
 	});
 
+	it("collapses the header on scroll down and restores it on scroll up", () => {
+		const scroller = mountedScroller();
+		Object.defineProperty(scroller, "scrollHeight", { value: 1600 });
+		Object.defineProperty(scroller, "clientHeight", { value: 600 });
+		const header = scroller
+			.closest("main")
+			?.querySelector('[data-slot="collapsing-feed-header"]');
+		expect(header).not.toBeNull();
+		scroller.scrollTop = 240;
+		scroller.dispatchEvent(new Event("scroll"));
+		flushSync();
+		expect(header?.classList.contains("collapsed")).toBe(true);
+		scroller.scrollTop = 200;
+		scroller.dispatchEvent(new Event("scroll"));
+		flushSync();
+		expect(header?.classList.contains("collapsed")).toBe(false);
+	});
+
 	it("tells the feed how far the list is scrolled", () => {
 		const scroller = mountedScroller();
 

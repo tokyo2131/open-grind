@@ -81,6 +81,15 @@ afterEach(() => {
 });
 
 describe("signing out", () => {
+	it("does not navigate or clear frontend state when native sign-out fails", async () => {
+		const module = await freshModule();
+		callMethod.mockRejectedValueOnce(new Error("native sign-out failed"));
+		await expect(module.signOut()).resolves.toBe(false);
+		expect(goto).not.toHaveBeenCalled();
+		expect(caches.clearAccountCaches).not.toHaveBeenCalled();
+		expect(preferences.clearAccountPreferences).not.toHaveBeenCalled();
+	});
+
 	it("lets registered releases run while the session is still usable", async () => {
 		const module = await freshModule();
 		module.onSignOut(() => {
@@ -212,11 +221,7 @@ describe("signing out", () => {
 	});
 
 	it("keeps the leftover tokens for the cleanup job while a session remains", async () => {
-		callMethod.mockImplementation((method) =>
-			method === "current_session"
-				? Promise.resolve({ profileId: 101 })
-				: Promise.reject(new Error("no client")),
-		);
+		sessionAfterSignOut = () => Promise.resolve({ profileId: 101 });
 		const module = await freshModule();
 
 		await module.signOut();

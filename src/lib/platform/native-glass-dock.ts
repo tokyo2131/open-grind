@@ -164,10 +164,11 @@ export function startNativeGlassDock(
 			return;
 		}
 		const stamp = epoch;
-		const owner = dockSession + (++nextPaintToken).toString(36);
+		const owner = token ?? dockSession + (++nextPaintToken).toString(36);
 		token = owner;
 		// UIKit can paint before the bridge reply reaches the webview.
-		dock.setAttribute(paintAttribute, owner);
+		if (dock.getAttribute(paintAttribute) !== owner)
+			dock.setAttribute(paintAttribute, owner);
 		running = true;
 		let mustHide = false;
 		try {

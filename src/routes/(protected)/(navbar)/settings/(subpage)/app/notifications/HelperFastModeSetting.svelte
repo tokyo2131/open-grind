@@ -86,14 +86,36 @@
 	const description = $derived(descriptionKeys[shown]);
 	const action = $derived(running ?? actions[shown]);
 
-	onMount(() =>
-		followHelperState((next) => {
+	let stateRevision = 0;
+	onMount(() => {
+		const unfollow = followHelperState((next) => {
+			stateRevision++;
 			shown = next;
-		}),
-	);
+		});
+		function refreshOnReturn(): void {
+			if (document.visibilityState !== "visible" || running !== null)
+				return;
+			const revision = ++stateRevision;
+			void helperState()
+				.then((next) => {
+					if (stateRevision === revision && running === null)
+						shown = next;
+				})
+				.catch(() => {});
+		}
+		document.addEventListener("visibilitychange", refreshOnReturn);
+		window.addEventListener("focus", refreshOnReturn);
+		return () => {
+			stateRevision++;
+			document.removeEventListener("visibilitychange", refreshOnReturn);
+			window.removeEventListener("focus", refreshOnReturn);
+			unfollow();
+		};
+	});
 
 	async function perform(chosen: HelperAction): Promise<void> {
 		if (running !== null) return;
+		stateRevision++;
 		running = chosen;
 		try {
 			shown = await chosen.run();

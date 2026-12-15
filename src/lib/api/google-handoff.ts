@@ -78,7 +78,10 @@ async function consume(): Promise<void> {
 			reportExpired();
 			return;
 		}
-		await signOut({ destination: GOOGLE_SIGN_IN });
+		if (!(await signOut({ destination: GOOGLE_SIGN_IN }))) {
+			googleHandoffState.phase = "idle";
+			return;
+		}
 	} else {
 		await goto(GOOGLE_SIGN_IN);
 	}

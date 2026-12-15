@@ -140,6 +140,25 @@ describe("native dock paint handoff", () => {
 		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
 	});
 
+	it("renews the same native paint claim instead of churning the web handoff", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		const initial = dock.getAttribute(marker);
+		confirmShow(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		window.dispatchEvent(new Event("resize"));
+		await vi.waitFor(() => {
+			const shows = invoke.mock.calls.filter(
+				([command, args]) =>
+					command === "set_native_glass_dock" &&
+					args?.payload?.paintToken,
+			);
+			expect(shows.length).toBeGreaterThanOrEqual(2);
+			for (const [, args] of shows)
+				expect(args?.payload?.paintToken).toBe(initial);
+		});
+		expect(dock.getAttribute(marker)).toBe(initial);
+	});
+
 	it("keeps the web dock available when Browse collapses its header", async () => {
 		const header = document.createElement("header");
 		header.dataset.slot = "browse-header";

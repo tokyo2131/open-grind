@@ -110,7 +110,7 @@ beforeEach(() => {
 	mocks.signedInProfileId.mockResolvedValue(SIGNED_IN_AS);
 	mocks.signOut.mockImplementation((options: unknown) => {
 		mocks.events.push(`signOut ${JSON.stringify(options)}`);
-		return Promise.resolve();
+		return Promise.resolve(true);
 	});
 	mocks.finishSignIn.mockImplementation(() => {
 		mocks.events.push("finishSignIn");
@@ -136,6 +136,18 @@ describe("switching accounts through a Google handoff", () => {
 			"finishSignIn",
 		]);
 		expect(mocks.finishSignIn).toHaveBeenCalledWith(NEW_ACCOUNT);
+	});
+
+	it("does not exchange the handoff if signing out the current account fails", async () => {
+		answerSwitch(true);
+		backend({ exchange: () => NEW_ACCOUNT });
+		mocks.signOut.mockResolvedValueOnce(false);
+
+		await consumeGoogleHandoff();
+
+		expect(mocks.events).not.toContain("sign_in_with_google_handoff");
+		expect(mocks.finishSignIn).not.toHaveBeenCalled();
+		expect(mocks.handoff.phase).toBe("idle");
 	});
 
 	it("keeps the current account and discards the handoff when the switch is declined", async () => {

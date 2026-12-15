@@ -63,6 +63,7 @@
 
 	let preview = $state<PreviewState>({ status: "idle" });
 	const covered = $derived(!ourAlbum && matureContentCovered());
+	const revalidateAccess = $derived(freshAccess || !ourAlbum);
 	const accessibleLabel = $derived(
 		label ?? t("media.album.preview.a11y.open"),
 	);
@@ -83,7 +84,7 @@
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
 		const epoch = accountEpoch();
-		const slidesRequest = freshAccess
+		const slidesRequest = revalidateAccess
 			? loadAlbumSlides(albumId, { fresh: true })
 			: loadAlbumSlides(albumId);
 		slidesRequest
@@ -113,7 +114,7 @@
 		const controller = new AbortController();
 		openAlbumLightbox({
 			albumId,
-			freshAccess,
+			freshAccess: revalidateAccess,
 			albumContentId,
 			slides,
 			onreply,

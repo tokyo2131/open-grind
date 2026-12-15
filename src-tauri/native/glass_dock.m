@@ -212,11 +212,13 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         // The system bar includes the home-indicator inset in its frame.
         // Sizing it to the floating pill alone crowds its stacked item layout.
         frame.size.height = CGRectGetMaxY(web.bounds) - CGRectGetMinY(frame);
-        dock.frame = frame;
-        dock.semanticContentAttribute = [p[@"rtl"] boolValue] ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
-        dock.overrideUserInterfaceStyle = [p[@"light"] boolValue] ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
-        dock.tintColor = accent;
-        dock.unselectedItemTintColor = foreground;
+        if (!CGRectEqualToRect(dock.frame, frame)) dock.frame = frame;
+        UISemanticContentAttribute direction = [p[@"rtl"] boolValue] ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
+        if (dock.semanticContentAttribute != direction) dock.semanticContentAttribute = direction;
+        UIUserInterfaceStyle style = [p[@"light"] boolValue] ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+        if (dock.overrideUserInterfaceStyle != style) dock.overrideUserInterfaceStyle = style;
+        if (![dock.tintColor isEqual:accent]) dock.tintColor = accent;
+        if (![dock.unselectedItemTintColor isEqual:foreground]) dock.unselectedItemTintColor = foreground;
         if (![dock.labels isEqualToArray:labels]) {
             NSMutableArray<UITabBarItem *> *items = [NSMutableArray arrayWithCapacity:labels.count];
             for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
@@ -229,15 +231,17 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         }
         for (NSUInteger i = 0; i < labels.count; i++) {
             UITabBarItem *item = dock.items[i];
-            item.badgeColor = accent;
-            item.badgeValue = [dots[i] boolValue] ? @"" : nil;
+            if (![item.badgeColor isEqual:accent]) item.badgeColor = accent;
+            NSString *badge = [dots[i] boolValue] ? @"" : nil;
+            if (item.badgeValue != badge && ![item.badgeValue isEqualToString:badge]) item.badgeValue = badge;
         }
         UITabBarItem *selected = dock.items[active];
         if (dock.selectedItem != selected) {
             dock.selectedItem = selected;
         }
         dock.paintToken = paintToken;
-        [web bringSubviewToFront:dock]; dock.hidden = NO;
+        if (web.subviews.lastObject != dock) [web bringSubviewToFront:dock];
+        if (dock.hidden) dock.hidden = NO;
         [dock.lease invalidate];
         __weak OGGlassDock *weakDock = dock;
         dock.lease = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:NO block:^(__unused NSTimer *timer) { [weakDock hide]; }];

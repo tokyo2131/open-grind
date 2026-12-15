@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { goto } from "$app/navigation";
+import { toast } from "svelte-sonner";
 import z from "zod";
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
@@ -10,6 +11,7 @@ import {
 import { callMethod } from "#lib/api/methods.ts";
 import { clearAccountPreferences } from "#lib/app-data/preferences.svelte.ts";
 import { inboxLastViewed } from "#lib/chat/inbox-last-viewed.svelte.ts";
+import { t } from "#lib/i18n/index.ts";
 import { tapsLastViewed } from "#lib/interest/taps-last-viewed.ts";
 import {
 	deletePushToken,
@@ -46,9 +48,9 @@ export async function signOut({
 }: {
 	destination?: string;
 	endedSessionOf?: SignedInAccount;
-} = {}): Promise<void> {
+} = {}): Promise<boolean> {
 	if (endedSessionOf && (await anotherAccountSignedIn(endedSessionOf)))
-		return;
+		return false;
 	// A targeted sign-out names the account whose session died. Native
 	// confirms that account under its lock and returns false when another
 	// one is current. Releases (push, location, voice) must wait for that
@@ -56,15 +58,19 @@ export async function signOut({
 	// A sign-out the user asked for still releases first, while its session
 	// can move location and unregister push.
 	if (endedSessionOf) {
-		if (!(await endSession(endedSessionOf))) return;
+		if (!(await endSession(endedSessionOf))) return false;
 		await releaseAccount();
 	} else {
 		await releaseAccount();
-		if (!(await endSession(undefined))) return;
+		if (!(await endSession(undefined))) {
+			toast.error(t("settings.me.signOut.failed"));
+			return false;
+		}
 	}
 	forgetSignedInProfileId();
 	await goto(destination);
 	await clearAccountState();
+	return true;
 }
 
 async function anotherAccountSignedIn({
@@ -128,8 +134,8 @@ async function endSession(
 			? callMethod("sign_out", { ifSignedInAs: account })
 			: callMethod("sign_out"));
 	} catch (error) {
-		console.error(error);
-		return true;
+		console.error("Native sign-out failed", error);
+		return false;
 	}
 }
 

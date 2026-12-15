@@ -4,6 +4,7 @@
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
 	import LocationChange from "#lib/components/location-chooser/LocationChange.svelte";
+	import CollapsingFeedHeader from "#lib/components/shared/CollapsingFeedHeader.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -65,12 +66,7 @@
 	}
 </script>
 
-<main
-	class={[
-		"screen-nav-host",
-		{ "flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]": ios },
-	]}
->
+{#snippet feedFilters()}
 	<QuickFiltersBar inline={ios} contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
@@ -81,6 +77,21 @@
 			>
 		{/if}
 	</QuickFiltersBar>
+{/snippet}
+
+<main
+	class={[
+		"screen-nav-host",
+		{ "flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]": ios },
+	]}
+>
+	{#if ios}
+		<CollapsingFeedHeader scroller={container} pinned={sheetOpen}
+			>{@render feedFilters()}</CollapsingFeedHeader
+		>
+	{:else}
+		{@render feedFilters()}
+	{/if}
 	<div class={{ "relative min-h-0 flex-1": ios, contents: !ios }}>
 		{#if !feed.loading && (feed.entries.length > 0 || !feed.error)}
 			<DataRefreshControl
@@ -96,8 +107,10 @@
 			data-slot="right-now-scroller"
 			class={[
 				"relative pull-scroller [scrollbar-gutter:stable_both-edges]",
-				{ "h-full min-h-0": ios,
-					"scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios },
+				{
+					"h-full min-h-0": ios,
+					"scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios,
+				},
 			]}
 			onscroll={() => feed.followScroll(container?.scrollTop ?? 0)}
 		>

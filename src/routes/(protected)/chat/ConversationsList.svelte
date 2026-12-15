@@ -8,6 +8,7 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import CollapsingFeedHeader from "#lib/components/shared/CollapsingFeedHeader.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -324,37 +325,39 @@
 			searchText &&
 			!conversations.loading &&
 			(!conversations.error || conversations.entries.length > 0)}
-		<header class="px-4 pt-2 pb-2">
-			<h1
-				class="text-ios-large-title leading-tight font-bold tracking-tight"
-			>
-				{t("shell.navBar.tabs.inbox")}
-			</h1>
-			<input
-				type="search"
-				bind:value={search}
-				aria-label={t("chat.conversations.searchLoaded")}
-				aria-describedby={showScope ? "inbox-search-scope" : undefined}
-				placeholder={t("chat.conversations.searchLoaded")}
-				class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
-			/>
-			{#if showScope}
-				<p
-					id="inbox-search-scope"
-					class="mt-1 text-xs text-muted-foreground"
+		<CollapsingFeedHeader scroller={container} pinned={covered}>
+			<header class="px-4 pt-2 pb-2">
+				<h1
+					class="text-ios-large-title leading-tight font-bold tracking-tight"
 				>
-					{t(
-						conversations.nextPage !== null
-							? "chat.conversations.searchPartial"
-							: "chat.conversations.searchComplete",
-						{ count: conversations.entries.length },
-					)}
-				</p>
-			{/if}
-		</header>
-	{/if}
-	{#if ios && !selecting}
-		{@render filters(true)}
+					{t("shell.navBar.tabs.inbox")}
+				</h1>
+				<input
+					type="search"
+					bind:value={search}
+					aria-label={t("chat.conversations.searchLoaded")}
+					aria-describedby={showScope
+						? "inbox-search-scope"
+						: undefined}
+					placeholder={t("chat.conversations.searchLoaded")}
+					class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
+				/>
+				{#if showScope}
+					<p
+						id="inbox-search-scope"
+						class="mt-1 text-xs text-muted-foreground"
+					>
+						{t(
+							conversations.nextPage !== null
+								? "chat.conversations.searchPartial"
+								: "chat.conversations.searchComplete",
+							{ count: conversations.entries.length },
+						)}
+					</p>
+				{/if}
+			</header>
+			{@render filters(true)}
+		</CollapsingFeedHeader>
 	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		{#if !ios}

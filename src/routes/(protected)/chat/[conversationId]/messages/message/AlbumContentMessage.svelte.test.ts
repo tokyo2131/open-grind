@@ -160,7 +160,39 @@ describe("AlbumContentReply", () => {
 			screen.getByRole("button", { name: "Open replied album content" }),
 		);
 
-		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(7);
+		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(7, {
+			fresh: true,
+		});
+	});
+
+	it("does not open a replied album when fresh access has been revoked", async () => {
+		const cachedSlide: AlbumSlide = {
+			contentId: 71,
+			contentType: "image/jpeg",
+			coverUrl: "https://example.invalid/cover.jpg",
+			thumbUrl: "https://example.invalid/thumb.jpg",
+			url: "https://example.invalid/photo.jpg",
+			statusId: 0,
+			processing: false,
+			rejectionId: null,
+		};
+		lightbox.loadAlbumSlides.mockImplementationOnce(
+			(_albumId: number, options?: { fresh: boolean }) =>
+				Promise.resolve(options?.fresh ? [] : [cachedSlide]),
+		);
+		renderContent();
+		const button = screen.getByRole("button", {
+			name: "Open replied album content",
+		});
+
+		await fireEvent.click(button);
+		await vi.waitFor(() => {
+			expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(7, {
+				fresh: true,
+			});
+			expect(button.hasAttribute("disabled")).toBe(false);
+		});
+		expect(lightbox.openAlbumLightbox).not.toHaveBeenCalled();
 	});
 
 	it("opens the replied item and can reply to the selected album slide", async () => {

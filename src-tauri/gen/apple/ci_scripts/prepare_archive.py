@@ -1,5 +1,6 @@
 """Prepare only the ephemeral Xcode Cloud checkout for a native iOS archive."""
 import json
+import os
 import plistlib
 import re
 import sys
@@ -37,8 +38,15 @@ project = project.replace(
     f'{env}; OPEN_GRIND_XCODE_CLOUD_ARCHIVE=1 {cmd}',
 ).replace('shellScript = "bun \\"', f'shellScript = "{env}; bun \\"')
 
-build = json.loads((apple.parent.parent / "tauri.ios.conf.json").read_text())["bundle"]["iOS"]["bundleVersion"]
-assert re.fullmatch(r"\d+", build)
+if os.environ.get("CI_XCODE_CLOUD", "").upper() == "TRUE":
+    build = os.environ.get("CI_BUILD_NUMBER", "")
+    if not re.fullmatch(r"[1-9][0-9]*", build):
+        raise SystemExit("Xcode Cloud did not provide a valid CI_BUILD_NUMBER")
+else:
+    config = json.loads((apple.parent.parent / "tauri.ios.conf.json").read_text())
+    build = config["bundle"]["iOS"]["bundleVersion"]
+    if not re.fullmatch(r"[1-9][0-9]*", build):
+        raise SystemExit("The source iOS build number is invalid")
 plists = []
 for rel in ("open-grind_iOS/Info.plist", "NotificationService/Info.plist"):
     path = apple / rel
@@ -50,4 +58,4 @@ script.write_text(source.replace(anchor, replacement))
 pbx.write_text(project)
 for path, raw in plists:
     path.write_bytes(raw)
-print(f"Prepared app and extension metadata for source build {build}")
+print(f"Prepared app and extension metadata for build {build}")

@@ -121,6 +121,47 @@ describe("the helper Fast Mode row", () => {
 		);
 	});
 
+	it("offers Turn on after returning from an installation of the helper", async () => {
+		shown("notInstalled");
+		const visibility = vi
+			.spyOn(document, "visibilityState", "get")
+			.mockReturnValue("visible");
+		try {
+			document.dispatchEvent(new Event("visibilitychange"));
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: "Turn on" }),
+				).toBeTruthy(),
+			);
+			expect(mocks.turnOnHelper).not.toHaveBeenCalled();
+		} finally {
+			visibility.mockRestore();
+		}
+	});
+
+	it("keeps a newer pairing event over an older foreground read", async () => {
+		shown("off");
+		let complete!: (state: HelperState) => void;
+		mocks.helperState.mockImplementationOnce(
+			() => new Promise((resolve) => (complete = resolve)),
+		);
+		const visibility = vi
+			.spyOn(document, "visibilityState", "get")
+			.mockReturnValue("visible");
+		try {
+			window.dispatchEvent(new Event("focus"));
+			publishState("paired");
+			complete("off");
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: "Turn off" }),
+				).toBeTruthy(),
+			);
+		} finally {
+			visibility.mockRestore();
+		}
+	});
+
 	it("says nothing more than its name and action when pairing must start again", () => {
 		shown("pairAgain");
 

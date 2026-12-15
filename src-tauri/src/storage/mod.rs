@@ -31,6 +31,11 @@ mod private_file;
 mod sealed;
 
 pub use entries::{AuthStorage, DeviceStorage, SigningKeyStorage};
+
+// Serialize the session watcher with explicit credential erasure. The watcher
+// must acquire this before reading its snapshot, not just before writing it.
+pub(crate) static SESSION_PERSISTENCE: tokio::sync::Mutex<()> =
+	tokio::sync::Mutex::const_new(());
 pub use fallback::remember_sign_out;
 #[cfg(target_os = "ios")]
 pub use install_key::init_install_key;

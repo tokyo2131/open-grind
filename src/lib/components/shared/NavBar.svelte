@@ -470,8 +470,12 @@
 		font-size: 0.6875rem;
 		border-radius: 9999px;
 	}
-	.reference-rail a:hover,
-	.reference-rail a:active {
+	@media (hover: hover) and (pointer: fine) {
+		.reference-rail a:not([aria-current="page"]):hover {
+			background: var(--secondary);
+		}
+	}
+	.reference-rail a:not([aria-current="page"]):active {
 		background: var(--secondary);
 	}
 	.reference-rail a[aria-current="page"] {

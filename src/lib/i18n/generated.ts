@@ -1156,6 +1156,7 @@ export interface Messages {
 	"settings.me.profile.viewProfile": undefined;
 	"settings.me.projectCredits": undefined;
 	"settings.me.signOut.description": undefined;
+	"settings.me.signOut.failed": undefined;
 	"settings.me.signOut.title": undefined;
 	"settings.me.socials.announcements": undefined;
 	"settings.me.socials.discussion": undefined;

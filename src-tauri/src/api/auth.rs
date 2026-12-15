@@ -294,10 +294,13 @@ async fn forget_session<R: tauri::Runtime>(
 	client: &grindr::GrindrClient,
 	media: &MediaProxy,
 ) -> Result<(), AppError> {
-	forget_account(client, media, &app.state::<VoiceRecorder>()).await?;
-	super::facebook_oauth::forget_sign_in_profile(app).await;
-	crate::upload::staged::discard_all(app);
-	Ok(())
+	let result =
+		forget_account(client, media, &app.state::<VoiceRecorder>()).await;
+	if result.is_ok() || client.session_receiver().borrow().is_none() {
+		super::facebook_oauth::forget_sign_in_profile(app).await;
+		crate::upload::staged::discard_all(app);
+	}
+	result
 }
 
 pub(crate) async fn forget_account(
@@ -305,10 +308,19 @@ pub(crate) async fn forget_account(
 	media: &MediaProxy,
 	voice: &VoiceRecorder,
 ) -> Result<(), AppError> {
-	voice.end_all(EndReason::SignedOut);
-	remember_sign_out();
-	client.sign_out().await;
-	AuthStorage::delete_credentials();
+	let deletion = {
+		let _persistence = crate::storage::SESSION_PERSISTENCE.lock().await;
+		erase_and_end_session(
+			AuthStorage::delete_credentials_checked,
+			|| async {
+				voice.end_all(EndReason::SignedOut);
+				remember_sign_out();
+				client.sign_out().await;
+			},
+			AuthStorage::verify_credentials_erased,
+		)
+		.await?
+	};
 	SigningKeyStorage::delete();
 	media.forget_everything().await;
 
@@ -319,9 +331,28 @@ pub(crate) async fn forget_account(
 		);
 		DeviceStorage::delete();
 	}
-	client.rotate_device(new_device).await?;
-
+	let rotation = client.rotate_device(new_device).await;
+	deletion?;
+	rotation?;
 	Ok(())
+}
+
+// The outer result distinguishes a failed preflight (still signed in) from a
+// failed read-back verification (signed out in memory; other cleanup must still run).
+async fn erase_and_end_session<Erase, End, Ended, Verify>(
+	erase: Erase,
+	end: End,
+	verify: Verify,
+) -> Result<Result<(), AppError>, AppError>
+where
+	Erase: FnOnce() -> Result<(), AppError>,
+	End: FnOnce() -> Ended,
+	Ended: Future<Output = ()>,
+	Verify: FnOnce() -> Result<(), AppError>,
+{
+	erase()?;
+	end().await;
+	Ok(verify())
 }
 
 #[tauri::command]
@@ -390,6 +421,30 @@ mod tests {
 	use std::sync::atomic::{AtomicBool, Ordering};
 
 	use super::*;
+	#[tokio::test]
+	async fn deletion_error_preserves_the_session() {
+		let result = erase_and_end_session(
+			|| Err(AppError::Auth("mock storage failure".into())),
+			|| async { panic!("must not sign out") },
+			|| panic!("must not verify"),
+		)
+		.await;
+		assert!(result.is_err());
+	}
+
+	#[tokio::test]
+	async fn post_sign_out_verification_error_does_not_skip_cleanup_path() {
+		let ended = AtomicBool::new(false);
+		let result = erase_and_end_session(
+			|| Ok(()),
+			|| async { ended.store(true, Ordering::Relaxed) },
+			|| Err(AppError::Auth("mock verify failure".into())),
+		)
+		.await;
+		assert!(ended.load(Ordering::Relaxed));
+		assert!(matches!(result, Ok(Err(_))));
+	}
+
 	#[cfg(any(
 		target_os = "linux",
 		all(target_os = "macos", not(feature = "keychain"))

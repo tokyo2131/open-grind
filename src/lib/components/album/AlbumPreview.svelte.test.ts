@@ -30,7 +30,7 @@ const PREVIEW = '[data-slot="album-preview"]';
 
 function previewWithCover(
 	coverUrl: string | null,
-	{ chat = false } = {},
+	{ chat = false, ourAlbum = false } = {},
 ): Element {
 	const { container } = render(AlbumPreview, {
 		props: {
@@ -38,6 +38,7 @@ function previewWithCover(
 			coverUrl,
 			hasPhoto: true,
 			hasVideo: false,
+			ourAlbum,
 			attach: chat ? singleClick : undefined,
 		},
 	});
@@ -146,11 +147,55 @@ describe("album preview", () => {
 			expect(button.getAttribute("aria-disabled")).toBe("false"),
 		);
 
-		expect(lightbox.loadAlbumSlides).toHaveBeenCalledWith(900);
+		expect(lightbox.loadAlbumSlides).toHaveBeenCalledWith(900, {
+			fresh: true,
+		});
 		expect(lightbox.openAlbumLightbox).not.toHaveBeenCalled();
 		expect(sonner.toast.info).not.toHaveBeenCalled();
 		expect(sonner.toast.error).not.toHaveBeenCalled();
 		expect(sonner.toast.message).not.toHaveBeenCalled();
+	});
+
+	it("rechecks a received chat album on every open instead of reusing slides after revocation", async () => {
+		let revoked = false;
+		lightbox.loadAlbumSlides.mockImplementation(
+			(_id: number, access?: { fresh: boolean }) => {
+				if (revoked && access?.fresh)
+					return Promise.reject(
+						new Error("Album is no longer shared."),
+					);
+				return Promise.resolve([{ contentId: 1 }]);
+			},
+		);
+		let closeAlbum = () => {};
+		lightbox.openAlbumLightbox.mockImplementation(
+			({ onClosed }: { onClosed: () => void }) => {
+				closeAlbum = onClosed;
+				return Promise.resolve();
+			},
+		);
+
+		const preview = previewWithCover(null, { chat: true });
+		await fireEvent.click(preview, { detail: 0 });
+		await vi.waitFor(() =>
+			expect(lightbox.openAlbumLightbox).toHaveBeenCalledOnce(),
+		);
+		closeAlbum();
+		await vi.waitFor(() =>
+			expect(preview.getAttribute("aria-disabled")).toBe("false"),
+		);
+		revoked = true;
+
+		expect(await failedToastLabel(preview as HTMLButtonElement)).toBe(
+			"Couldn’t load album",
+		);
+		expect(lightbox.openAlbumLightbox).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ freshAccess: true }),
+		);
+		expect(lightbox.loadAlbumSlides.mock.calls).toEqual([
+			[900, { fresh: true }],
+			[900, { fresh: true }],
+		]);
 	});
 
 	it("says when the album fails to load", async () => {
@@ -252,6 +297,7 @@ describe("album preview", () => {
 
 			expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(
 				900,
+				{ fresh: true },
 			);
 			expect(document.activeElement).not.toBe(preview);
 		} finally {
@@ -268,7 +314,9 @@ describe("album preview", () => {
 
 		await fireEvent.click(preview, { detail: 0 });
 
-		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900);
+		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900, {
+			fresh: true,
+		});
 		expect(document.activeElement).toBe(preview);
 	});
 });
@@ -387,7 +435,7 @@ it("cancels a pending album open when removed", async () => {
 
 it("opens the album editor preview immediately on a pointer click", async () => {
 	lightbox.loadAlbumSlides.mockResolvedValue([]);
-	const button = previewWithCover(null);
+	const button = previewWithCover(null, { ourAlbum: true });
 	await fireEvent.click(button, { detail: 1 });
 	expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900);
 });

@@ -98,16 +98,24 @@ impl AuthStorage {
 	}
 
 	pub fn delete_credentials() {
-		match Self::entry() {
-			Ok(entry) => match entry.delete_credential() {
-				Ok(()) | Err(keyring_core::Error::NoEntry) => {}
-				Err(e) => tracing::warn!(
-					"[auth] failed to delete keyring session: {e}"
-				),
-			},
-			Err(e) => tracing::warn!(
-				"[auth] failed to open keyring entry for deletion: {e}"
-			),
+		if let Err(e) = Self::delete_credentials_checked() {
+			tracing::warn!("[auth] failed to delete keyring session: {e}");
+		}
+	}
+
+	pub fn delete_credentials_checked() -> Result<(), AppError> {
+		match Self::entry()?.delete_credential() {
+			Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+			Err(e) => Err(AppError::Auth(e.to_string())),
+		}
+	}
+	pub fn verify_credentials_erased() -> Result<(), AppError> {
+		match Self::entry()?.get_secret() {
+			Err(keyring_core::Error::NoEntry) => Ok(()),
+			Ok(_) => {
+				Err(AppError::Auth("stored session was not erased".into()))
+			}
+			Err(e) => Err(AppError::Auth(e.to_string())),
 		}
 	}
 }
