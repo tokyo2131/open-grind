@@ -8,7 +8,7 @@ import {
 } from "./support/app";
 
 const TAB_LABEL = '[data-slot="navbar-tab-label"]';
-const NAVBAR_ITEMS = 5;
+const NAVBAR_ITEMS = 4;
 
 test.use({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 3 });
 
@@ -26,6 +26,7 @@ async function openNavbar({
 	await expect(items).toHaveCount(NAVBAR_ITEMS, {
 		timeout: FIRST_ROUTE_COMPILE_MS,
 	});
+	expect(await items.evaluateAll((links) => links.map((link) => link.getAttribute("data-dock-tab")))).toEqual(["browse", "activity", "inbox", "you"]);
 	for (const item of await items.all()) await fontLoaded(item);
 	return navbar;
 }
@@ -72,7 +73,7 @@ function cutLabels(layout: Layout): Layout["labels"] {
 
 function expectCutLabelsToEndInEllipsis(layout: Layout): void {
 	const cut = cutLabels(layout);
-	expect(cut.length).toBeGreaterThan(0);
+	// Four shorter labels may fit even in the pseudo-locale.
 	expect(cut).not.toContainEqual({ cut: true, ellipsis: false });
 }
 
@@ -103,10 +104,10 @@ for (const width of [412, 1280]) {
 
 test("tab widths don't change when selecting a tab", async ({ page }) => {
 	await installTauriShim(page, { platform: "macos" });
-	await page.goto("/right-now");
+	await page.goto("/interest/taps");
 
 	const navbar = page.getByRole("navigation", { name: "Main" });
-	const tabs = ["Browse", "Right Now", "Interest", "Inbox"].map((name) =>
+	const tabs = ["Browse", "Activity", "Inbox", "You"].map((name) =>
 		navbar.getByRole("link", { name }),
 	);
 	for (const tab of tabs) await fontLoaded(tab);
@@ -131,7 +132,7 @@ test("tab widths don't change when selecting a tab", async ({ page }) => {
 test.describe("in a 308 × 404 pop-up window", () => {
 	test.use({ viewport: { width: 308, height: 404 } });
 
-	test("the bottom navbar keeps every tab and Me on screen and cuts labels with an ellipsis", async ({
+	test("the bottom navbar keeps all four tabs on screen and ellipsises any cut labels", async ({
 		page,
 	}) => {
 		const navbar = await openNavbar({ page });
@@ -204,7 +205,7 @@ test.describe("on a 360 × 640 phone with 64 px system bars", () => {
 			);
 			const linkAbove = version?.previousElementSibling;
 			const meTab = document.querySelector(
-				'nav[aria-label="Main"] a[aria-label="Me"]',
+				'nav[aria-label="Main"] a[data-dock-tab="you"]',
 			);
 			if (!version || !linkAbove || !meTab)
 				throw new Error("Me screen structure not found");

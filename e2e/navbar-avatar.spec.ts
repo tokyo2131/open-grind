@@ -9,7 +9,7 @@ import {
 	stackSettled,
 } from "./support/page-stack";
 
-const NAVBAR_AVATAR = 'nav[aria-label="Main"] a[aria-label="Me"] img';
+const NAVBAR_AVATAR = 'nav[aria-label="Main"] a[data-dock-tab="you"] img';
 const LOADED_SRC = /^https:\/\/api\.dicebear\.com\//;
 
 declare global {
