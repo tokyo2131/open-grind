@@ -28,6 +28,8 @@ export function themeTokens({ background, accent, glass }: ThemeColors): Record<
 		"--background": background, "--foreground": foreground,
 		"--card": surface, "--card-foreground": foreground,
 		"--popover": surface, "--popover-foreground": foreground,
+		// Selected Inbox controls use neutral inverse surfaces, not the warm text tint.
+		"--inbox-selected-fill": luminance(foreground) > 0.5 ? "#ffffff" : "#000000",
 		"--primary": accent, "--primary-foreground": readableForeground(accent),
 		"--accent": accent, "--accent-foreground": readableForeground(accent),
 		"--accent-text": accentText, "--ring": accentText, "--focus-ring": accentText,

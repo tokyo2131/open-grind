@@ -52,7 +52,7 @@
 		aria-label={t("chat.filters.a11y.toolbar")}
 		data-scroll-intent="x"
 		class={[
-			"flex pb-2",
+			"conversation-filter-toolbar flex pb-2",
 			{
 				"inbox-filters min-w-0 flex-nowrap gap-1 overflow-x-auto overscroll-x-contain px-4":
 					inline,
@@ -150,6 +150,21 @@
 />
 
 <style>
+	/* Avoid interpolating stale fill colours when appearance loads or a drawer applies. */
+	.conversation-filter-toolbar :global(button[data-slot="button"]) {
+		transition-property:
+			color, border-color, box-shadow, opacity, transform, translate;
+	}
+	/* Keep the idle fill stable when the pointer moves to the drawer. */
+	.conversation-filter-toolbar
+		:global(button[data-slot="button"]:not([data-active])) {
+		background-color: var(--secondary);
+	}
+	.conversation-filter-toolbar :global(button[data-active="true"]),
+	.conversation-filter-toolbar :global(button[data-state="on"]) {
+		background-color: var(--inbox-selected-fill, #fff);
+		color: var(--popover);
+	}
 	.inbox-filters {
 		scrollbar-width: none;
 	}
