@@ -18,6 +18,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {sign} from 'node:crypto';
+          import {spawnSync} from 'node:child_process';
           const{KEY_ID,ISSUER,PRIVATE_KEY}=process.env;
           if(!KEY_ID||!ISSUER||!PRIVATE_KEY)throw new Error('Missing Apple credentials');
           const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
@@ -45,6 +46,38 @@ jobs:
                   console.log('Apple issue:',JSON.stringify({type:v.issueType,message:scrub(v.message),file:scrub(v.fileSource?.path),line:v.fileSource?.lineNumber,category:scrub(v.category)}));
                 const artifacts=await get('ciBuildActions/'+a.id+'/artifacts?limit=100');
                 for(const v of artifacts??[]) console.log('Apple artifact:',JSON.stringify({type:v.attributes?.artifactType,name:scrub(v.attributes?.fileName??v.attributes?.name)}));
+                const log=(artifacts??[]).find(v=>/Logs for .*archive[.]zip$/i.test(v.attributes?.fileName??''));
+                if(log?.attributes?.downloadUrl){
+                  const url=new URL(log.attributes.downloadUrl);
+                  if(url.protocol!=='https:')throw new Error('Non-HTTPS Apple artifact URL');
+                  const response = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
+                  if(!response.ok)throw new Error('Apple artifact HTTP '+response.status);
+                  const buf=Buffer.from(await response.arrayBuffer());
+                  if(buf.length>50000000)throw new Error('Apple logs exceed size budget');
+                  const scanner=String.raw`import io, re, sys, zipfile
+          patterns=[
+              ('missing executable: bun',r'(?i)(?:bun: command not found|env: bun: No such file|unable to find.*bun)'),
+              ('missing executable: cargo',r'(?i)(?:cargo: command not found|env: cargo: No such file|unable to find.*cargo)'),
+              ('missing executable: node',r'(?i)(?:node: command not found|env: node: No such file)'),
+              ('missing Rust toolchain',r'(?i)(?:rustup: command not found|no default toolchain|toolchain[^\n]{0,90}not installed)'),
+              ('Swift compiler failure',r'(?i)(?:no such module|SwiftCompile.*failed)'),
+              ('code signing or profile failure',r'(?i)(?:no profiles for|signing certificate[^\n]{0,100}not found|provisioning profile[^\n]{0,100}(?:not found|doesn.t include))')]
+          with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
+              for f in z.infolist():
+                  if f.file_size > 25000000 or f.is_dir(): continue
+                  raw=z.read(f)
+                  if b'\x00' in raw[:4096]: continue
+                  for i,line in enumerate(raw.decode('utf-8',errors='replace').splitlines(),1):
+                      for label,pattern in patterns:
+                          if re.search(pattern,line):
+                              print('Apple first concrete error: '+label+' (log line '+str(i)+')')
+                              raise SystemExit(0)
+          print('Apple archive log did not match the recognised non-sensitive error patterns')
+          `;
+                  const result=spawnSync('python3',['-c',scanner],{input:buf,maxBuffer:16384,timeout:20000});
+                  if(result.status!==0) throw new Error('Failed to parse Apple archive logs');
+                  process.stdout.write(result.stdout);
+                }
               }
             }
           }
