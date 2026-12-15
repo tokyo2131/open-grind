@@ -49,7 +49,8 @@ jobs:
               const members=internalGroup ? await get('betaGroups/'+internalGroup.id+'/builds?limit=100') : null;
               const direct=members===null ? await get('builds/'+b.id+'/betaGroups') : null;
               const assigned=Array.isArray(members) ? members.some(x=>x.id===b.id)||internalGroup.attributes?.hasAccessToAllBuilds===true : Array.isArray(direct) ? direct.some(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup===true) : null;
-              console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,id:b.id,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,freeGrind:assigned,internalGroupId:internalGroup?.id}));
+              const testers=internalGroup ? await get('betaGroups/'+internalGroup.id+'/betaTesters?limit=100') : null;
+              console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,id:b.id,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,autoNotify:detail?.attributes?.autoNotifyEnabled,freeGrind:assigned,buildExplicitlyListed:Array.isArray(members)?members.some(x=>x.id===b.id):null,groupAllBuilds:internalGroup?.attributes?.hasAccessToAllBuilds,groupTesterCount:testers?.length??null,internalGroupId:internalGroup?.id}));
             }
           }
           if(!runs?.length)console.log('No internal runs returned yet');
