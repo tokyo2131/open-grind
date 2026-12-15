@@ -50,8 +50,16 @@ jobs:
           if (attrs.isEnabled!==true || !attrs.lastModifiedDate || !prior.attributes?.createdDate || Date.parse(attrs.lastModifiedDate)>Date.parse(prior.attributes.createdDate) || !actions.some(a=>a.actionType==='ARCHIVE' && a.platform==='IOS')) throw new Error('Archive-only workflow is disabled, changed, or could not be verified');
           const repo = (await apple('ciWorkflows/'+wf+'/repository')).data;
           if (repo.attributes?.ownerName!=='tokyo2131' || repo.attributes?.repositoryName!=='open-grind') throw new Error('Wrong Apple source repository');
-          const refs = await apple('scmRepositories/'+repo.id+'/gitReferences',{'filter[kind]':'BRANCH',limit:'200'});
-          const ref = refs.data.find(x=>x.attributes?.canonicalName==='refs/heads/'+branch && !x.attributes?.isDeleted);
+          const path = 'scmRepositories/'+repo.id+'/gitReferences';
+          let params = {limit:'100'}, ref;
+          for (let page=0; page<10 && !ref; page++) {
+            const refs = await apple(path,params);
+            ref = refs.data.find(x=>x.attributes?.canonicalName==='refs/heads/'+branch && !x.attributes?.isDeleted);
+            if (!refs.links?.next) break;
+            const next = new URL(refs.links.next);
+            if (next.origin !== 'https://api.appstoreconnect.apple.com' || next.pathname !== '/v1/'+path) throw new Error('Unexpected Apple pagination URL');
+            params = Object.fromEntries(next.searchParams);
+          }
           if (!ref) throw new Error('Fix branch unavailable in Apple');
           const runs = await apple('ciWorkflows/'+wf+'/buildRuns',{limit:'20'});
           const existing = runs.data.find(x=>x.attributes?.sourceCommit?.commitSha===sha && x.attributes?.completionStatus!=='FAILED' && x.attributes?.completionStatus!=='CANCELED');
