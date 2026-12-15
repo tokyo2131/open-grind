@@ -44,8 +44,12 @@ jobs:
             const builds=await get('ciBuildRuns/'+row.id+'/builds');
             for(const b of builds??[]){
               const detail=await get('builds/'+b.id+'/buildBetaDetail');
-              const groups=await get('builds/'+b.id+'/betaGroups');
-              console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,freeGrind:(groups??[]).some(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup)}));
+              const appGroups=await get('apps/6841644564/betaGroups?limit=100') ?? await get('betaGroups?filter%5Bapp%5D=6841644564&filter%5BisInternalGroup%5D=true&limit=100');
+              const internalGroup=appGroups?.find(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup===true);
+              const members=internalGroup ? await get('betaGroups/'+internalGroup.id+'/builds?limit=100') : null;
+              const direct=members===null ? await get('builds/'+b.id+'/betaGroups') : null;
+              const assigned=Array.isArray(members) ? members.some(x=>x.id===b.id)||internalGroup.attributes?.hasAccessToAllBuilds===true : Array.isArray(direct) ? direct.some(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup===true) : null;
+              console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,id:b.id,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,freeGrind:assigned,internalGroupId:internalGroup?.id}));
             }
           }
           if(!runs?.length)console.log('No internal runs returned yet');
