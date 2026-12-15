@@ -2,7 +2,7 @@ name: Nightgilt UI validation
 
 on:
   push:
-    branches: [design/nightgilt-native-glass, fix/nightgilt-iphone-layout-20261215]
+    branches: [design/nightgilt-native-glass]
   workflow_dispatch:
 
 permissions:
