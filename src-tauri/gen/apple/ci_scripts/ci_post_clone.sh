@@ -9,6 +9,7 @@ test -n "$toolchain"
 [[ "$(uname -m)" == arm64 ]]
 xcodebuild -version | grep -Fi 'Build version 27A266a'
 [[ "$(xcrun --sdk iphoneos --show-sdk-build-version)" == 24A430 ]]
+bash "$root/scripts/ios/verify-notification-service-expiry.sh"
 
 # Establish the tools before entering the checkout so rustup does not install
 # the unrelated desktop/Android targets specified in rust-toolchain.toml.
