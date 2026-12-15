@@ -23,7 +23,7 @@ jobs:
           import { sign } from 'node:crypto';
           const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
           if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
-          const sha = 'e014608f57066a870f3e16cff72bdd7857b2abd2';
+          const sha = '40e49fbba6af01746d18029415a2f413fa5d0c87';
           const branch = 'fix/nightgilt-iphone-layout-20261215';
           const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
           const priorId = '9c494b9f-9d47-49ce-bd4c-6f2e81946733';
