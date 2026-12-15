@@ -1,0 +1,74 @@
+name: Nightgilt Browse dock Apple status snapshot
+on:
+  push:
+    branches: [ci/nightgilt-regression-archive-20261215]
+    paths: [.github/workflows/nightgilt-browse-dock-status.yml]
+permissions: {}
+concurrency:
+  group: nightgilt-browse-dock-status
+  cancel-in-progress: false
+jobs:
+  queue-archive:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/nightgilt-regression-archive-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Read the existing Apple build without changing anything
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
+          const sha = '2659ffe1cc229c46c52f4d85fac1572a5cb68278';
+          const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
+          const branch = 'fix/nightgilt-regression-20261215';
+          const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const priorId = '1e541ea5-27bc-433e-87bd-568806e5df2b';
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          function signNow(){
+          const now = Math.floor(Date.now()/1000);
+          const jwt = [enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+180,aud:'appstoreconnect-v1'})].join('.');
+          const sig = sign('sha256',Buffer.from(jwt),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          return jwt+'.'+sig; }
+          async function apple(path, query={}, data) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/'+path);
+            url.search = new URLSearchParams(query);
+            let response;
+            for(let attempt=0;attempt<(data?1:3);attempt++){
+              try {
+                response=await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+signNow(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
+                if(data || ![429,500,502,503,504].includes(response.status) || attempt===2) break;
+              } catch(error) {
+                if(data || attempt===2) throw new Error(path+' request interrupted: '+error.name);
+              }
+              await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+            }
+            if(response.status===404 && /^builds\/[0-9a-f-]+\/buildBetaDetail$/i.test(path)) return {data:null};
+            if (!response.ok) {
+              const info = await response.json().catch(()=>({}));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
+            }
+            return response.status===204 ? {data:null} : response.json();
+          }
+          const {data:workflows}=await apple('ciProducts/'+product+'/workflows',{limit:'100'});
+          const candidate=workflows.find(w=>w.attributes?.name==='Nightgilt Browse dock 2026-12-15 | internal TestFlight only');
+          if(!candidate){console.log('Apple has not created the internal workflow');process.exit(0);}
+          const runs=(await apple('ciWorkflows/'+candidate.id+'/buildRuns',{limit:'10'})).data;
+          if(!runs.length){console.log('Apple has not queued the build');process.exit(0);}
+          if(runs.length!==1)throw new Error('Expected one isolated build');
+          const r=runs[0], a=r.attributes;
+          if(a.sourceCommit?.commitSha && a.sourceCommit.commitSha!==sha) throw new Error('Apple source does not match the validated candidate');
+          console.log('Dock Xcode Cloud status:',JSON.stringify({number:a.number,status:a.executionProgress,result:a.completionStatus??null,commit:a.sourceCommit?.commitSha??null,runId:r.id}));
+          const rows=(await apple('ciBuildRuns/'+r.id+'/builds')).data;
+          const group=(await apple('betaGroups/'+groupId,{include:'app'})).data;
+          if(group.attributes?.isInternalGroup!==true || group.attributes?.name!=='Free-Grind' || group.relationships?.app?.data?.id!=='6841644564')throw new Error('Unverified destination');
+          const members=(await apple('betaGroups/'+groupId+'/builds',{limit:'100'})).data;
+          for(const b of rows){
+            const detail=(await apple('builds/'+b.id+'/buildBetaDetail')).data;
+            console.log('Dock TestFlight status:',JSON.stringify({id:b.id,number:b.attributes?.version,processing:b.attributes?.processingState,audience:b.attributes?.buildAudienceType,internal:detail?.attributes?.internalBuildState??null,listed:members.some(x=>x.id===b.id)}));
+          }
+          JS
