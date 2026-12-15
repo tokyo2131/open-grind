@@ -136,10 +136,12 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 	const toolbarBox = (await toolbar.boundingBox())!;
 	const feedBox = (await feed.boundingBox())!;
 	expect(feedBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height);
+	await expect(toolbar).toHaveCSS("flex-wrap", "nowrap");
 	await page.screenshot({ path: info.outputPath("activity.png") });
 	await expect(
 		page.getByRole("link", { name: "Interest", exact: true }),
 	).toBeVisible();
+	await page.getByRole("link", { name: "Interest", exact: true }).scrollIntoViewIfNeeded();
 	await page.getByRole("link", { name: "Interest", exact: true }).click();
 	await expect(
 		page.getByRole("link", { name: "Right Now", exact: true }),
@@ -161,9 +163,11 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 		name: "Search conversations",
 	});
 	await expect(search).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Position", exact: true }),
-	).toBeInViewport({ ratio: 1 });
+	const inboxFilters = page.locator(".inbox-filters");
+	await expect(inboxFilters).toHaveCSS("flex-wrap", "nowrap");
+	const position = page.getByRole("button", { name: "Position", exact: true });
+	await position.scrollIntoViewIfNeeded();
+	await expect(position).toBeInViewport({ ratio: 1 });
 	const inboxScroller = (await page
 		.locator('[data-slot="conversations-scroller"]')
 		.boundingBox())!;
@@ -176,6 +180,16 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 			.locator('[data-slot="conversation-row"] [data-slot="item"]')
 			.first(),
 	).toHaveCSS("border-top-width", "0px");
+	const row = page.locator('[data-slot="conversation-row"]').filter({
+		has: page.locator('[data-slot="item-description"]'),
+	}).first();
+	const preview = row.locator('[data-slot="item-description"]');
+	const actions = row.locator('[data-slot="item-actions"]');
+	await expect(preview).toBeVisible();
+	await expect(actions).toBeVisible();
+	const previewBox = (await preview.boundingBox())!;
+	const actionsBox = (await actions.boundingBox())!;
+	expect(previewBox.x + previewBox.width).toBeLessThanOrEqual(actionsBox.x + 1);
 	await search.fill("nothing-matches-this-test");
 	await expect(
 		page.getByText("No matching conversations in this inbox view."),

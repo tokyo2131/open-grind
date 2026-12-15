@@ -208,6 +208,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         }
         for (NSUInteger i = 0; i < labels.count; i++) {
             UITabBarItem *item = dock.items[i];
+            item.badgeColor = accent;
             item.badgeValue = [dots[i] boolValue] ? @"" : nil;
         }
         UITabBarItem *selected = dock.items[active];

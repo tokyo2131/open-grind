@@ -431,16 +431,20 @@
 		border-radius: 9999px;
 		background: color-mix(
 			in srgb,
-			var(--background) 76%,
-			var(--glass-surface)
+			var(--background) 70%,
+			var(--glass-surface, var(--card))
 		);
 		box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
 		pointer-events: auto;
 	}
 	@media (prefers-reduced-transparency: no-preference) {
 		.reference-tabs {
-			background: color-mix(in srgb, var(--background) 84%, transparent);
-			backdrop-filter: blur(18px) saturate(120%);
+			background: color-mix(
+				in srgb,
+				color-mix(in srgb, var(--background) 70%, var(--glass-surface, var(--card))) 74%,
+				transparent
+			);
+			backdrop-filter: blur(16px) saturate(115%);
 		}
 	}
 	.reference-tabs:global([data-native-painted]) {
@@ -451,14 +455,15 @@
 	}
 	.reference-rail a {
 		display: flex;
-		min-height: 3.35rem;
+		min-height: 3rem;
 		min-width: 0;
 		position: relative;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: 0.125rem;
-		font-size: 0.75rem;
+		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+		font-size: 0.6875rem;
 		border-radius: 9999px;
 	}
 	.reference-rail a:hover,
@@ -467,8 +472,8 @@
 	}
 	.reference-rail a[aria-current="page"] {
 		color: var(--accent-text, var(--primary));
-		font-weight: 700;
-		background: var(--secondary);
+		font-weight: 600;
+		background: color-mix(in srgb, var(--foreground) 9%, transparent);
 	}
 	.reference-tabs:global([data-native-painted]) a {
 		opacity: 0;

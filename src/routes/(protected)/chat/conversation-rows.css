@@ -1,5 +1,5 @@
 .ios-conversation-rows [data-slot="conversation-row"] [data-slot="item"] {
-	min-height: 5.25rem;
+	min-height: 4.75rem;
 	border-radius: 0;
 	border: 0;
 }
@@ -36,6 +36,14 @@
 .ios-conversation-rows [data-slot="profile-item-link"] {
 	padding-block: 0.5rem;
 	padding-inline-end: 0.5rem;
+	min-width: 0;
+	gap: 0.5rem;
+}
+
+.ios-conversation-rows [data-slot="item-content"] {
+	flex: 1 1 0%;
+	min-width: 0;
+	overflow: hidden;
 }
 
 .ios-conversation-rows [data-slot="item-title"] {
@@ -46,16 +54,26 @@
 .ios-conversation-rows [data-slot="item-description"] {
 	font-size: 1rem;
 	line-height: 1.25;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	overflow-wrap: anywhere;
 }
 
 .ios-conversation-rows [data-slot="item-actions"] {
 	font-size: 0.8125rem;
+	flex: 0 0 auto;
+	max-width: 40%;
+	align-items: flex-end;
+	justify-content: flex-start;
+	align-self: center;
+	white-space: nowrap;
 }
 
 .ios-conversation-rows [data-conversation-unread] {
 	background: none;
 	border: 0;
-	color: var(--accent-text);
+	color: var(--accent-text, var(--primary));
 }
 
 .ios-conversation-rows [data-conversation-unread][data-muted] {

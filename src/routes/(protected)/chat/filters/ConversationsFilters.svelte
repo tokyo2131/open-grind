@@ -54,7 +54,7 @@
 		class={[
 			"flex pb-2",
 			{
-				"inbox-filters scrollbar-thin gap-0.5 overflow-x-auto px-2":
+				"inbox-filters min-w-0 flex-nowrap gap-1 overflow-x-auto overscroll-x-contain px-4":
 					inline,
 				"scrollbar-thin gap-0.5 overflow-x-auto px-4 pt-4": !inline,
 			},
@@ -124,7 +124,7 @@
 {/snippet}
 
 {#if inline}
-	<div {inert}>{@render toolbar()}</div>
+	<div class="min-w-0 shrink-0" {inert}>{@render toolbar()}</div>
 {:else}
 	<ProgressiveBlur
 		direction="topToBottom"
@@ -150,11 +150,18 @@
 />
 
 <style>
+	.inbox-filters {
+		scrollbar-width: none;
+	}
+	.inbox-filters::-webkit-scrollbar {
+		display: none;
+	}
 	.inbox-filters :global(button) {
 		flex-shrink: 0;
 		min-width: 2.75rem;
 		border-radius: 0.625rem;
-		padding-inline: 0.25rem;
+		padding-inline: 0.625rem;
+		white-space: nowrap;
 		font-size: 0.875rem;
 	}
 </style>

@@ -76,7 +76,7 @@
 		<QuickFilters filters={feed.filters} />
 		{#if ios}
 			<a
-				class="flex min-h-11 items-center rounded-lg bg-secondary px-3 text-sm"
+				class="flex min-h-11 shrink-0 items-center rounded-lg bg-secondary px-3 text-sm whitespace-nowrap"
 				href="/interest/taps">{t("common.sections.interest")}</a
 			>
 		{/if}
@@ -96,7 +96,8 @@
 			data-slot="right-now-scroller"
 			class={[
 				"relative pull-scroller [scrollbar-gutter:stable_both-edges]",
-				{ "scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios },
+				{ "h-full min-h-0": ios,
+					"scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios },
 			]}
 			onscroll={() => feed.followScroll(container?.scrollTop ?? 0)}
 		>

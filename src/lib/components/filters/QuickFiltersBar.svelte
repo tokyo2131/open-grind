@@ -31,7 +31,7 @@
 		class={[
 			"flex gap-1.5",
 			{
-				"flex-wrap items-center px-4 py-2": inline,
+				"inline-filter-strip min-w-0 flex-nowrap items-center overflow-x-auto overscroll-x-contain px-4 py-2": inline,
 				"scrollbar-thin -mt-1 overflow-x-auto p-4 pt-1": !inline,
 			},
 			contentClass,
@@ -43,7 +43,7 @@
 {/snippet}
 
 {#if inline}
-	<div class="shrink-0 border-b border-border bg-background">
+	<div class="min-w-0 shrink-0 border-b border-border bg-background">
 		{@render toolbar()}
 	</div>
 {:else}
@@ -58,3 +58,17 @@
 		{@render toolbar()}
 	</ProgressiveBlur>
 {/if}
+
+<style>
+	.inline-filter-strip {
+		scrollbar-width: none;
+	}
+	.inline-filter-strip::-webkit-scrollbar {
+		display: none;
+	}
+	.inline-filter-strip > :global(button),
+	.inline-filter-strip > :global(a) {
+		flex: 0 0 auto;
+		white-space: nowrap;
+	}
+</style>

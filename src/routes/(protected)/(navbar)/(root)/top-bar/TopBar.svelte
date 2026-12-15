@@ -17,13 +17,13 @@
 </script>
 
 {#if ios}
-	<div class="bg-background px-4 pt-2 pb-3">
-		<div class="mb-1 flex min-h-11 items-center gap-2">
+	<div class="min-w-0 bg-background px-3 pt-2 pb-3">
+		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
 			<LocationChange registerChip={false} showLabel />
 			<Button
 				variant="outline"
 				size="icon-lg"
-				class="size-11 rounded-lg bg-card"
+				class="size-11 shrink-0 rounded-lg bg-card"
 				aria-label={t("browse.quickFilters.a11y.allFilters")}
 				aria-haspopup="dialog"
 				aria-expanded={openFilters.all}
@@ -34,7 +34,7 @@
 			<Button
 				variant="outline"
 				size="icon-lg"
-				class="size-11 rounded-lg bg-card"
+				class="size-11 shrink-0 rounded-lg bg-card"
 				aria-label={t("common.commandDialog.a11y.title")}
 				onclick={() => (commandCenterState.open = true)}
 			>
