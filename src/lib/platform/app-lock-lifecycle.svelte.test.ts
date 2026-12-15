@@ -21,14 +21,50 @@ describe("protected app content during lifecycle transitions", () => {
 		expect(state.appLockCanShowContent()).toBe(false);
 	});
 
+	it("does not reveal content after storage recovers until the PIN is verified", async () => {
+		const state = await import("./app-lock.svelte");
+		ipc.invoke.mockRejectedValueOnce({ reason: "store" });
+		await expect(
+			state.refreshAppLock({ lock: true }),
+		).rejects.toMatchObject({ reason: "store" });
+		expect(state.appLockCanShowContent()).toBe(false);
+
+		ipc.invoke.mockResolvedValueOnce({
+			enabled: true,
+			biometrics: false,
+			biometricsAvailable: false,
+		});
+		await state.refreshAppLock({ lock: true });
+		expect(state.appLockStatusFailed()).toBe(false);
+		expect(state.appLockLocked()).toBe(true);
+
+		ipc.invoke.mockRejectedValueOnce({ reason: "wrongPin" });
+		await expect(state.unlockWithPin("0000")).resolves.toBe("wrong");
+		expect(state.appLockCanShowContent()).toBe(false);
+
+		vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+		ipc.invoke.mockResolvedValueOnce(undefined);
+		await expect(state.unlockWithPin("1234")).resolves.toBe("ok");
+		expect(state.appLockCanShowContent()).toBe(true);
+	});
+
 	it("requires another PIN after a successful PIN check crosses a background transition", async () => {
 		const state = await import("./app-lock.svelte");
-		ipc.invoke.mockResolvedValueOnce({ enabled: true, biometrics: false, biometricsAvailable: false });
+		ipc.invoke.mockResolvedValueOnce({
+			enabled: true,
+			biometrics: false,
+			biometricsAvailable: false,
+		});
 		const stop = state.startAppLock();
 		try {
 			await vi.waitFor(() => expect(state.appLockLocked()).toBe(true));
 			let finish!: () => void;
-			ipc.invoke.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+			ipc.invoke.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						finish = resolve;
+					}),
+			);
 			const unlock = state.unlockWithPin("1234");
 			const visible = vi.spyOn(document, "visibilityState", "get");
 			visible.mockReturnValue("hidden");

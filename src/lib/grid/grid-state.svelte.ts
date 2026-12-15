@@ -1,4 +1,5 @@
 import { untrack } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 import type z from "zod";
 
 import { registerAccountCache } from "#lib/api/account-caches.ts";
@@ -39,6 +40,29 @@ import { buildCascadeQuery } from "./grid-query";
 import { GridSearchFiltersState } from "./grid-search-filters-state.svelte";
 
 const PUSH_DEEPLINK_WAIT_MS = 5000;
+const GRID_REPLAY_BUDGET_MS = 1500;
+const GRID_REPLAY_MAX_PAGES = 4;
+
+async function replayPage(
+	query: Parameters<typeof getGrid>[0],
+	deadline: number,
+): Promise<Awaited<ReturnType<typeof getGrid>> | null> {
+	const remaining = deadline - performance.now();
+	if (remaining <= 0) return null;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			// The first page has already registered this location; a timed-out
+			// page must not overwrite the location cache after a later move.
+			getGrid(query, { recordLocation: false }).catch(() => null),
+			new Promise<null>((resolve) => {
+				timer = setTimeout(() => resolve(null), remaining);
+			}),
+		]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 class GridState {
 	filters = new GridSearchFiltersState({ onQueryChange: () => this.retry() });
@@ -68,6 +92,7 @@ class GridState {
 	#stale = false;
 	#resolvingIds = new Set<number>();
 	#firstPageIds = new Set<number>();
+	#loadedPages = 0;
 	#generation = new Generation();
 	#startOverListeners = new Set<() => void>();
 	#indexById = $derived(indexProfilesById(this.profiles));
@@ -214,6 +239,7 @@ class GridState {
 		this.keyboardStop = null;
 		this.#resolvingIds.clear();
 		this.#firstPageIds.clear();
+		this.#loadedPages = 0;
 	}
 
 	reset(): void {
@@ -249,6 +275,7 @@ class GridState {
 			...result.items.filter((item) => !loadedIds.has(item.id)),
 		];
 		this.nextPage = result.nextPage;
+		this.#loadedPages++;
 	}
 
 	async resolveProfile(id: number): Promise<void> {
@@ -344,20 +371,69 @@ class GridState {
 			});
 			const result = await getGrid(query);
 			if (this.#generation.isStale(generation)) return;
+			const sameLocation = this.currentQuery?.nearbyGeoHash === geohash;
+			const keepPages = opts?.keepLoadedPages && sameLocation;
+			const firstPageIds = new Set(result.items.map((item) => item.id));
+			let items = result.items;
+			let nextPage = result.nextPage;
+			let loadedPages = 1;
+			if (keepPages) {
+				const laterPages = this.items.filter(
+					(item) =>
+						!this.#firstPageIds.has(item.id) &&
+						!firstPageIds.has(item.id),
+				);
+				if (laterPages.length > 0) {
+					items = [...items, ...laterPages];
+					nextPage = this.nextPage;
+					loadedPages = this.#loadedPages;
+				}
+			} else if (opts?.keepLoadedPages && this.scrollY > 0) {
+				// Refill the depth already browsed before swapping to the moved
+				// grid. A one-page commit would shrink the scroller and clamp it
+				// to the top part of the grid. Never mix pages from two locations.
+				const targetDepth = Math.min(
+					this.#loadedPages,
+					GRID_REPLAY_MAX_PAGES,
+				);
+				const deadline = performance.now() + GRID_REPLAY_BUDGET_MS;
+				const seenIds = new SvelteSet(firstPageIds);
+				const seenCursors = new SvelteSet<number>();
+				items = [...items];
+				while (
+					loadedPages < targetDepth &&
+					nextPage &&
+					!seenCursors.has(nextPage)
+				) {
+					seenCursors.add(nextPage);
+					const next = await replayPage(
+						{ ...query, pageNumber: nextPage },
+						deadline,
+					);
+					// Publish the fresh pages already returned if replay fails;
+					// leave the cursor available for the normal paging retry.
+					if (next === null) {
+						seenCursors.delete(nextPage);
+						break;
+					}
+					if (this.#generation.isStale(generation)) return;
+					for (const item of next.items) {
+						if (seenIds.has(item.id)) continue;
+						items.push(item);
+						seenIds.add(item.id);
+					}
+					nextPage = next.nextPage;
+					loadedPages++;
+				}
+				if (nextPage && seenCursors.has(nextPage)) nextPage = null;
+			}
+			if (this.#generation.isStale(generation)) return;
 			this.currentQuery = query;
 			this.#resolvingIds.clear();
-			const firstPageIds = new Set(result.items.map((item) => item.id));
-			const laterPages =
-				opts?.keepLoadedPages && geohash === requestedGeohash
-					? this.items.filter(
-							(item) =>
-								!this.#firstPageIds.has(item.id) &&
-								!firstPageIds.has(item.id),
-						)
-					: [];
 			this.#firstPageIds = firstPageIds;
-			this.items = [...result.items, ...laterPages];
-			if (laterPages.length === 0) this.nextPage = result.nextPage;
+			this.#loadedPages = loadedPages;
+			this.items = items;
+			this.nextPage = nextPage;
 			this.paging.rearm();
 			this.error = null;
 			this.loading = false;

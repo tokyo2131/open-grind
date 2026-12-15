@@ -57,6 +57,7 @@ pub enum StorageBackend {
 	Unavailable,
 }
 
+pub(crate) const APP_LOCK_ACCOUNT: &str = "app-lock";
 const STARTUP_PROBE: &str = "startup-probe";
 
 #[cfg(any(

@@ -113,10 +113,10 @@
 		<ResponsiveDialog.Content
 			class="flex flex-col"
 			dialogClass="h-[calc(var(--screen-safe)-4rem)] sm:max-w-200"
-			drawerClass="mt-auto! mb-(--safe-area-bottom) h-auto! max-h-[min(76dvh,calc(var(--screen-safe)-1rem))] overflow-y-auto"
+			drawerClass="location-drawer mt-auto! h-auto! overflow-y-auto"
 			data-autofocus
 		>
-			<ResponsiveDialog.Header class="px-1 pt-3 text-left">
+			<ResponsiveDialog.Header class="shrink-0 px-1 pt-3 text-left">
 				<ResponsiveDialog.Title>
 					{t("browse.locationChooser.a11y.title")}
 				</ResponsiveDialog.Title>
@@ -129,7 +129,7 @@
 					"touch-manipulation overflow-clip rounded-lg",
 					{
 						"min-h-0 flex-1": desktop,
-						"compact-location-map mt-2 mb-1 shrink-0": !desktop,
+						"compact-location-map mt-2 mb-1": !desktop,
 					},
 				]}
 				data-vaul-no-drag
@@ -152,7 +152,20 @@
 </ResponsiveDialog.Root>
 
 <style>
+	:global(.location-drawer[data-vaul-drawer-direction="bottom"]) {
+		--location-bottom-clearance: max(2rem, var(--safe-area-bottom));
+		margin-bottom: var(--location-bottom-clearance);
+		max-height: min(
+			76dvh,
+			calc(
+				100dvh - var(--safe-area-top) -
+					var(--location-bottom-clearance) - 1rem
+			)
+		);
+	}
+
 	.compact-location-map {
+		min-height: 10.5rem;
 		height: clamp(12rem, 47dvh, 28rem);
 	}
 </style>

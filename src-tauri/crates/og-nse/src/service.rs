@@ -61,9 +61,6 @@ pub extern "C" fn og_nse_did_receive(
 	}
 }
 
-#[no_mangle]
-pub extern "C" fn og_nse_time_will_expire() {}
-
 fn now_seconds() -> i64 {
 	SystemTime::now()
 		.duration_since(UNIX_EPOCH)

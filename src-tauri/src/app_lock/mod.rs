@@ -3,12 +3,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
 
-use crate::storage::entry;
+use crate::storage::{entry, APP_LOCK_ACCOUNT as ENTRY};
 
 #[cfg(target_os = "ios")]
 mod ios;
 
-const ENTRY: &str = "app-lock";
 pub(crate) const PIN_LENGTH: usize = 4;
 const ITERATIONS: u32 = 10_000;
 const VERSION: u8 = 1;
@@ -244,9 +243,12 @@ pub async fn app_lock_status(
 	app: tauri::AppHandle,
 	window: tauri::WebviewWindow,
 ) -> Result<AppLockStatus, AppLockError> {
-	let status = stored_status(device_biometrics(&app).await)?;
-	privacy_shield(&window, status.enabled)?;
-	Ok(status)
+	let status = stored_status(device_biometrics(&app).await);
+	privacy_shield(
+		&window,
+		status.as_ref().map_or(true, |status| status.enabled),
+	)?;
+	status
 }
 
 #[tauri::command]

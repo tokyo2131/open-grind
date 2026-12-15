@@ -88,14 +88,18 @@ function gridProfile({
 	};
 }
 
-export async function getGrid(query: Parameters<typeof getCascadeV4>[0]) {
+export async function getGrid(
+	query: Parameters<typeof getCascadeV4>[0],
+	{ recordLocation = true }: { recordLocation?: boolean } = {},
+) {
 	const response = await atHomeLocation(async () => {
 		if (query.favorites && !query.pageNumber) {
 			await storeLocation({ geohash: query.nearbyGeoHash });
 		}
 		return getCascadeV4(query);
 	});
-	if (!query.favorites) recordStoredLocation(query.nearbyGeoHash);
+	if (recordLocation && !query.favorites)
+		recordStoredLocation(query.nearbyGeoHash);
 	const items: GridProfile[] = [];
 
 	for (const item of response.items) {

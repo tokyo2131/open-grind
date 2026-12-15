@@ -66,6 +66,34 @@ test("iPhone Browse retains three square columns and the reference four-tab rail
 	await page.screenshot({ path: info.outputPath("settings.png") });
 });
 
+test("the location picker keeps Save above the home area on a short iPhone viewport", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await installTauriShim(page, { platform: "ios" });
+	await openGrid(page);
+	await page.evaluate(() => {
+		document.documentElement.style.setProperty("--safe-area-top", "47px");
+		document.documentElement.style.setProperty(
+			"--safe-area-bottom",
+			"34px",
+		);
+	});
+	await page.getByRole("button", { name: "Change location" }).click();
+	const chooser = page.getByRole("dialog", { name: "Choose Location" });
+	const save = chooser.getByRole("button", { name: "Save", exact: true });
+	await expect(save).toBeInViewport({ ratio: 1 });
+	await expect
+		.poll(async () => {
+			const bounds = await save.boundingBox();
+			return bounds ? bounds.y + bounds.height : 640;
+		})
+		.toBeLessThanOrEqual(640 - 64);
+	const bounds = (await chooser.boundingBox())!;
+	expect(bounds.y).toBeGreaterThanOrEqual(47);
+	expect(bounds.y + bounds.height).toBeLessThanOrEqual(640 - 34);
+});
+
 test("iPhone attachment sheet puts camera and photo library in the same row", async ({
 	page,
 }, info) => {
@@ -104,7 +132,9 @@ test("Browse collapses on downward scroll, restores across tabs, and returns to 
 	await expect.poll(async () => (await header.boundingBox())?.height).toBe(0);
 	await dock.getByRole("link", { name: "Activity" }).click();
 	await expect(page).toHaveURL(/\/right-now$/);
-	await expect(page.locator('[data-slot="right-now-scroller"]')).toBeVisible();
+	await expect(
+		page.locator('[data-slot="right-now-scroller"]'),
+	).toBeVisible();
 	await dock.getByRole("link", { name: "Browse" }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(scroller).toBeVisible();
@@ -145,7 +175,9 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 	await expect(
 		page.getByRole("link", { name: "Interest", exact: true }),
 	).toBeVisible();
-	await page.getByRole("link", { name: "Interest", exact: true }).scrollIntoViewIfNeeded();
+	await page
+		.getByRole("link", { name: "Interest", exact: true })
+		.scrollIntoViewIfNeeded();
 	await page.getByRole("link", { name: "Interest", exact: true }).click();
 	await expect(
 		page.getByRole("link", { name: "Right Now", exact: true }),
@@ -169,7 +201,10 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 	await expect(search).toBeVisible();
 	const inboxFilters = page.locator(".inbox-filters");
 	await expect(inboxFilters).toHaveCSS("flex-wrap", "nowrap");
-	const position = page.getByRole("button", { name: "Position", exact: true });
+	const position = page.getByRole("button", {
+		name: "Position",
+		exact: true,
+	});
 	await position.scrollIntoViewIfNeeded();
 	await expect(position).toBeInViewport({ ratio: 1 });
 	const inboxScroller = (await page
@@ -184,16 +219,19 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 			.locator('[data-slot="conversation-row"] [data-slot="item"]')
 			.first(),
 	).toHaveCSS("border-top-width", "0px");
-	const row = page.locator('[data-slot="conversation-row"]').filter({
-		has: page.locator('[data-slot="item-description"]'),
-	}).first();
+	const row = page
+		.locator('[data-slot="conversation-row"]')
+		.filter({ has: page.locator('[data-slot="item-description"]') })
+		.first();
 	const preview = row.locator('[data-slot="item-description"]');
 	const actions = row.locator('[data-slot="item-actions"]');
 	await expect(preview).toBeVisible();
 	await expect(actions).toBeVisible();
 	const previewBox = (await preview.boundingBox())!;
 	const actionsBox = (await actions.boundingBox())!;
-	expect(previewBox.x + previewBox.width).toBeLessThanOrEqual(actionsBox.x + 1);
+	expect(previewBox.x + previewBox.width).toBeLessThanOrEqual(
+		actionsBox.x + 1,
+	);
 	await search.fill("nothing-matches-this-test");
 	await expect(
 		page.getByText("No matching conversations in this inbox view."),

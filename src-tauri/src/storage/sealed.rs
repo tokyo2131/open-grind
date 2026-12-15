@@ -1,5 +1,6 @@
 use std::any::Any;
 use std::collections::HashMap;
+use std::io;
 use std::sync::Arc;
 
 use boring2::error::ErrorStack;
@@ -8,6 +9,8 @@ use keyring_core::api::{
 	CredentialApi, CredentialPersistence, CredentialStoreApi,
 };
 use keyring_core::{Credential, CredentialStore, Entry, Error, Result};
+
+use super::APP_LOCK_ACCOUNT;
 
 const FORMAT: u8 = 1;
 const KEY_LEN: usize = 32;
@@ -136,7 +139,15 @@ impl CredentialApi for SealedCredential {
 
 	fn get_secret(&self) -> Result<Vec<u8>> {
 		let sealed = self.inner.get_secret()?;
-		self.key.open(&self.account, &sealed).ok_or(Error::NoEntry)
+		self.key.open(&self.account, &sealed).ok_or_else(|| {
+			if self.account == APP_LOCK_ACCOUNT {
+				return Error::PlatformFailure(Box::new(io::Error::new(
+					io::ErrorKind::InvalidData,
+					"the stored app lock could not be read",
+				)));
+			}
+			Error::NoEntry
+		})
 	}
 
 	fn delete_credential(&self) -> Result<()> {
@@ -328,6 +339,26 @@ mod tests {
 				.get_secret(),
 			Err(Error::NoEntry)
 		));
+	}
+
+	#[test]
+	fn unreadable_app_lock_is_not_the_same_as_no_pin() {
+		let keychain = keyring_core::mock::Store::new().unwrap();
+		let store = SealedStore::new(keychain.clone(), SealingKey::generate());
+		let pin = store.build("svc", APP_LOCK_ACCOUNT, None).unwrap();
+		assert!(matches!(pin.get_secret(), Err(Error::NoEntry)));
+		pin.set_secret(b"mock-lock-record").unwrap();
+		assert_eq!(pin.get_secret().unwrap(), b"mock-lock-record");
+
+		let unavailable = SealedStore::new(keychain, SealingKey::generate());
+		assert!(matches!(
+			unavailable
+				.build("svc", APP_LOCK_ACCOUNT, None)
+				.unwrap()
+				.get_secret(),
+			Err(Error::PlatformFailure(_))
+		));
+		assert_eq!(pin.get_secret().unwrap(), b"mock-lock-record");
 	}
 
 	#[test]

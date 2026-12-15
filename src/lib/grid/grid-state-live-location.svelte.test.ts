@@ -39,7 +39,11 @@ vi.mock("#lib/location/auto-location.ts", () => ({
 	BACKGROUND_FIX_MAX_AGE_MS: 6 * 60 * 1000,
 }));
 
-import { coarsenGeohash, encodeGeohash } from "#lib/model/geohash.ts";
+import {
+	coarsenGeohash,
+	decodeGeohash,
+	encodeGeohash,
+} from "#lib/model/geohash.ts";
 import { gridState } from "./grid-state.svelte";
 
 const HOME = "9q8yyk8ytpxr";
@@ -90,6 +94,130 @@ describe("live location", () => {
 		expect(gridState.items.map((item) => item.id)).toEqual([2]);
 		expect(gridState.loading).toBe(false);
 		expect(gridState.scrollY).toBe(4000);
+	});
+
+	it("keeps the paged scroll depth during an automatic move across cells", async () => {
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([3, 4], { nextPage: 2 }));
+		await gridState.paging.run();
+		gridState.scrollY = 300;
+		const home = decodeGeohash(HOME);
+		const moved = encodeGeohash({ lat: home.lat + 0.002, lon: home.lon });
+		const coarse = coarsenGeohash(moved);
+		resolveGeohashMock.mockResolvedValue(moved);
+		getGridMock.mockClear();
+		const pending = Promise.withResolvers<ReturnType<typeof page>>();
+		getGridMock
+			.mockResolvedValueOnce(page([10, 11], { nextPage: 1 }))
+			.mockReturnValueOnce(pending.promise);
+
+		const refresh = gridState.refresh({ automatic: true });
+		try {
+			await vi.waitFor(() =>
+				expect(getGridMock).toHaveBeenCalledTimes(2),
+			);
+			expect(getGridMock).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					nearbyGeoHash: coarse,
+					pageNumber: 1,
+				}),
+				{ recordLocation: false },
+			);
+			expect(gridState.items.map((item) => item.id)).toEqual([
+				1, 2, 3, 4,
+			]);
+			expect(gridState.scrollY).toBe(300);
+		} finally {
+			pending.resolve(page([12, 13], { nextPage: 2 }));
+			await refresh;
+		}
+		expect(gridState.items.map((item) => item.id)).toEqual([
+			10, 11, 12, 13,
+		]);
+		expect(gridState.nextPage).toBe(2);
+		expect(gridState.scrollY).toBe(300);
+	});
+
+	it("never keeps old-location profiles when refilling the depth fails", async () => {
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([3, 4], { nextPage: 2 }));
+		await gridState.paging.run();
+		gridState.scrollY = 300;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		getGridMock
+			.mockResolvedValueOnce(page([10, 11], { nextPage: 1 }))
+			.mockRejectedValueOnce(new Error("temporarily unavailable"));
+
+		await gridState.refresh({ automatic: true });
+
+		expect(gridState.items.map((item) => item.id)).toEqual([10, 11]);
+		expect(gridState.nextPage).toBe(1);
+		getGridMock.mockResolvedValueOnce(page([12, 13]));
+		await gridState.paging.run();
+		expect(gridState.items.map((item) => item.id)).toEqual([
+			10, 11, 12, 13,
+		]);
+	});
+
+	it("bounds a stalled replay and ignores its late response", async () => {
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([3, 4], { nextPage: 2 }));
+		await gridState.paging.run();
+		gridState.scrollY = 300;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		const pending = Promise.withResolvers<ReturnType<typeof page>>();
+		getGridMock
+			.mockResolvedValueOnce(page([10, 11], { nextPage: 1 }))
+			.mockReturnValueOnce(pending.promise);
+
+		vi.useFakeTimers();
+		try {
+			const refresh = gridState.refresh({ automatic: true });
+			await vi.advanceTimersByTimeAsync(1600);
+			await refresh;
+			expect(gridState.items.map((item) => item.id)).toEqual([10, 11]);
+			expect(gridState.nextPage).toBe(1);
+			getGridMock.mockResolvedValueOnce(page([12, 13]));
+			await gridState.paging.run();
+			pending.resolve(page([99]));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(gridState.items.map((item) => item.id)).toEqual([
+				10, 11, 12, 13,
+			]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("caps the refill and leaves the next cursor on a deep grid", async () => {
+		getGridMock.mockResolvedValueOnce(page([1], { nextPage: 1 }));
+		await gridState.refresh();
+		for (let depth = 1; depth <= 6; depth++) {
+			getGridMock.mockResolvedValueOnce(
+				page([depth + 1], { nextPage: depth + 1 }),
+			);
+			await gridState.paging.run();
+		}
+		gridState.scrollY = 300;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		getGridMock.mockClear();
+		getGridMock.mockImplementation(
+			({ pageNumber = 0 }: { pageNumber?: number }) =>
+				Promise.resolve(
+					page([10 + pageNumber], { nextPage: pageNumber + 1 }),
+				),
+		);
+
+		await gridState.refresh({ automatic: true });
+
+		expect(getGridMock).toHaveBeenCalledTimes(4);
+		expect(gridState.items.map((item) => item.id)).toEqual([
+			10, 11, 12, 13,
+		]);
+		expect(gridState.nextPage).toBe(4);
 	});
 
 	it("makes the follow-up geohash effect a no-op instead of a reset", async () => {

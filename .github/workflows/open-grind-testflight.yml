@@ -4,20 +4,20 @@ on:
   push:
     branches: [main, fix/nightgilt-iphone-layout-20261215]
     paths:
-      - 'src/**'
-      - 'src-tauri/**'
-      - 'scripts/**'
-      - 'e2e/**'
-      - 'patches/**'
-      - 'package.json'
-      - 'bun.lock*'
-      - 'flake.*'
-      - 'rust-toolchain*'
-      - 'vite.config.*'
-      - 'vitest.config.*'
-      - 'playwright.config.*'
-      - 'svelte.config.*'
-      - 'tsconfig*.json'
+      - "src/**"
+      - "src-tauri/**"
+      - "scripts/**"
+      - "e2e/**"
+      - "patches/**"
+      - "package.json"
+      - "bun.lock*"
+      - "flake.*"
+      - "rust-toolchain*"
+      - "vite.config.*"
+      - "vitest.config.*"
+      - "playwright.config.*"
+      - "svelte.config.*"
+      - "tsconfig*.json"
       - .github/workflows/open-grind-testflight.yml
   workflow_dispatch:
     inputs:
@@ -187,6 +187,9 @@ jobs:
           key: cargo-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src-tauri/Cargo.lock', 'flake.lock', 'scripts/ios/build-testflight-tauri.sh') }}
           restore-keys: |
             cargo-crates-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Verify notification timeout handoff
+        run: bash scripts/ios/verify-notification-service-expiry.sh
 
       - name: Verify signing toolchain and package tests
         run: |
