@@ -37,7 +37,7 @@ jobs:
             const response = await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+jwt+'.'+sig,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});
             if (!response.ok) {
               const info = await response.json().catch(()=>({}));
-              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>e.code).join(','));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
             }
             return response.json();
           }
@@ -47,6 +47,7 @@ jobs:
           const workflow = (await apple('ciWorkflows/'+wf,{include:'repository'})).data;
           const attrs = workflow.attributes ?? {};
           const actions = attrs.actions ?? [];
+          console.log('Archive workflow:', attrs.name, 'manual branch conditions:', JSON.stringify(attrs.manualBranchStartCondition ?? null));
           if (attrs.isEnabled!==true || !attrs.lastModifiedDate || !prior.attributes?.createdDate || Date.parse(attrs.lastModifiedDate)>Date.parse(prior.attributes.createdDate) || !actions.some(a=>a.actionType==='ARCHIVE' && a.platform==='IOS')) throw new Error('Archive-only workflow is disabled, changed, or could not be verified');
           const repo = (await apple('ciWorkflows/'+wf+'/repository')).data;
           if (repo.attributes?.ownerName!=='tokyo2131' || repo.attributes?.repositoryName!=='open-grind') throw new Error('Wrong Apple source repository');
