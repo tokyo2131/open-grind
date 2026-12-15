@@ -1,4 +1,4 @@
-name: Nightgilt Browse dock internal TestFlight
+name: Nightgilt audit candidate internal TestFlight
 on:
   push:
     branches: [ci/nightgilt-regression-archive-20261215]
@@ -23,7 +23,7 @@ jobs:
           import { sign } from 'node:crypto';
           const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
           if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
-          const sha = '2659ffe1cc229c46c52f4d85fac1572a5cb68278';
+          const sha = 'c558a861a73bbedf31784fc18ea03862750facff';
           const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
           const branch = 'fix/nightgilt-regression-20261215';
           const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
@@ -101,14 +101,14 @@ jobs:
               cw.branchStartCondition || cw.tagStartCondition || cw.pullRequestStartCondition || cw.scheduledStartCondition) throw new Error('Isolated archive workflow cannot be verified');
           console.log('Internal-only workflow ready:',candidate.id);
           const runs = await apple('ciWorkflows/'+candidate.id+'/buildRuns',{limit:'20'});
-          if(runs.data.length>1) throw new Error('Unexpected multiple runs in the isolated workflow');
-          const existing = runs.data[0];
-          if(existing?.attributes?.sourceCommit?.commitSha && existing.attributes.sourceCommit.commitSha!==sha) throw new Error('Existing run source differs from the approved commit');
+          const active = runs.data.filter(x=>x.attributes?.executionProgress!=='COMPLETE');
+          if(active.some(x=>x.attributes?.sourceCommit?.commitSha!==sha)) throw new Error('Another archive is active. No duplicate started.');
+          const existing = runs.data.find(x=>x.attributes?.sourceCommit?.commitSha===sha);
           const gh = await fetch('https://api.github.com/repos/tokyo2131/open-grind/git/ref/heads/'+branch,{redirect:'error',signal:AbortSignal.timeout(10000)});
           if (!gh.ok || (await gh.json()).object?.sha!==sha) throw new Error('Fix branch no longer matches the validated candidate');
           const build = existing ?? (await apple('ciBuildRuns',{}, {data:{type:'ciBuildRuns',relationships:{workflow:{data:{type:'ciWorkflows',id:candidate.id}},sourceBranchOrTag:{data:{type:'scmGitReferences',id:ref.id}}}}})).data;
           const targetNumber = Number(build.attributes?.number);
-          if(!build.id || !Number.isInteger(targetNumber) || targetNumber<=12015) throw new Error('Unexpected Apple build number; do not launch another run until reconciled');
+          if(!build.id || !Number.isInteger(targetNumber) || targetNumber<=12016) throw new Error('Unexpected Apple build number; do not launch another run until reconciled');
           let addedToGroup=false;
           console.log('Xcode Cloud internal TestFlight request accepted:',build.id,build.attributes?.number,build.attributes?.executionProgress);
           for(let i=0;i<55;i++){
