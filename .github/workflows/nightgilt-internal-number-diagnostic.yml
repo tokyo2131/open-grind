@@ -1,0 +1,81 @@
+name: Nightgilt internal build number diagnostic
+on:
+  push:
+    branches: [ci/nightgilt-regression-archive-20261215]
+    paths: [.github/workflows/nightgilt-internal-number-diagnostic.yml]
+permissions: {}
+concurrency:
+  group: nightgilt-internal-number-diagnostic
+  cancel-in-progress: false
+jobs:
+  queue-archive:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/nightgilt-regression-archive-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Read the exact existing Apple build without starting or distributing anything
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
+          const sha = 'c2230c0e45d37dbd09754112ccf18e2337d39388';
+          const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
+          const branch = 'fix/nightgilt-regression-20261215';
+          const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const priorId = '26bf41a9-45cf-47ca-b2a0-060075bac0c2';
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          function signNow(){
+          const now = Math.floor(Date.now()/1000);
+          const jwt = [enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+180,aud:'appstoreconnect-v1'})].join('.');
+          const sig = sign('sha256',Buffer.from(jwt),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          return jwt+'.'+sig; }
+          async function apple(path, query={}, data) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/'+path);
+            url.search = new URLSearchParams(query);
+            let response;
+            for(let attempt=0;attempt<(data?1:3);attempt++){
+              try {
+                response=await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+signNow(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
+                if(data || ![429,500,502,503,504].includes(response.status) || attempt===2) break;
+              } catch(error) {
+                if(data || attempt===2) throw new Error(path+' request interrupted: '+error.name);
+              }
+              await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+            }
+            if(response.status===404 && /^builds\/[0-9a-f-]+\/buildBetaDetail$/i.test(path)) return {data:null};
+            if (!response.ok) {
+              const info = await response.json().catch(()=>({}));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
+            }
+            return response.status===204 ? {data:null} : response.json();
+          }
+          const id='1e541ea5-27bc-433e-87bd-568806e5df2b';
+          const {attributes:a}=(await apple('ciBuildRuns/'+id)).data;
+          if(a.sourceCommit?.commitSha!=='c2230c0e45d37dbd09754112ccf18e2337d39388') throw new Error('Source mismatch');
+          console.log('Exact Cloud result:',JSON.stringify({number:a.number,state:a.executionProgress,conclusion:a.completionStatus}));
+          const rows=(await apple('ciBuildRuns/'+id+'/builds')).data;
+          const group=(await apple('betaGroups/9ea6741d-7411-458c-8d38-235eb579d349',{include:'app'})).data;
+          if(group.attributes?.name!=='Free-Grind'||group.attributes?.isInternalGroup!==true||group.relationships?.app?.data?.id!=='6841644564') throw new Error('Internal group mismatch');
+          const members=(await apple('betaGroups/'+group.id+'/builds',{limit:'100'})).data;
+          for(const b of rows){
+            const d=(await apple('builds/'+b.id+'/buildBetaDetail')).data;
+            console.log('Exact Apple build:',JSON.stringify({id:b.id,version:b.attributes?.version,processing:b.attributes?.processingState,uploaded:b.attributes?.uploadedDate,audience:b.attributes?.buildAudienceType,internal:d?.attributes?.internalBuildState,listed:members.some(x=>x.id===b.id),allBuilds:group.attributes?.hasAccessToAllBuilds}));
+          }
+          for(const version of ['12013','12015']) {
+            const records=(await apple('builds',{'filter[app]':'6841644564','filter[version]':version,'filter[preReleaseVersion.version]':'0.5.4','filter[preReleaseVersion.platform]':'IOS'})).data;
+            console.log('Build number records:',JSON.stringify({version,records:records.map(b=>({id:b.id,processing:b.attributes?.processingState}))}));
+          }
+          const actions=(await apple('ciBuildRuns/'+id+'/actions')).data;
+          for(const action of actions){
+            console.log('Cloud action:',JSON.stringify({type:action.attributes?.actionType,status:action.attributes?.completionStatus}));
+            if(action.attributes?.completionStatus==='FAILED'){
+              const issues=(await apple('ciBuildActions/'+action.id+'/issues',{limit:'20'})).data;
+              for(const i of issues.filter(i=>i.attributes?.issueType==='ERROR')) console.log('Apple error:',String(i.attributes?.message??'').replace(/https?:[^ ]+/g,'[url]').replace(/[A-Za-z0-9_-]{42,}/g,'[opaque]').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,340));
+            }
+          }
+          JS
