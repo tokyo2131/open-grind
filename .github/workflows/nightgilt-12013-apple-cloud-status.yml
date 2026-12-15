@@ -20,8 +20,8 @@ jobs:
           import { sign } from 'node:crypto';
           const {KEY_ID, ISSUER, PRIVATE_KEY}=process.env;
           if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple credentials unavailable');
-          const id='1a400e7b-689a-43bc-8875-a5c8b9f1f029';
-          const sha='e014608f57066a870f3e16cff72bdd7857b2abd2';
+          const id='4a6496e0-bd60-4ca5-aa68-40e930abd06d';
+          const sha='40e49fbba6af01746d18029415a2f413fa5d0c87';
           const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
           async function get(path){
             const now=Math.floor(Date.now()/1000);
@@ -37,7 +37,14 @@ jobs:
             console.log('Apple archive #'+a.number,a.executionProgress,a.completionStatus??'',actual??'source pending');
             if(actual && actual!==sha) throw new Error('Archive source differs from validated candidate');
             if(a.executionProgress==='COMPLETE'){
-              if(a.completionStatus!=='SUCCEEDED' || actual!==sha) throw new Error('Apple archive did not pass on the expected commit');
+              if(a.completionStatus!=='SUCCEEDED' || actual!==sha){
+                const actions=await get('ciBuildRuns/'+id+'/actions');
+                for(const action of actions) for(const issue of (await get('ciBuildActions/'+action.id+'/issues?limit=20')).filter(x=>x.attributes?.issueType==='ERROR')){
+                  const m=String(issue.attributes.message??'').replace(/https?:[^ ]+/g,'[url]').replace(/[A-Za-z0-9_-]{42,}/g,'[opaque]').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,400);
+                  console.log('Apple error summary:',m);
+                }
+                throw new Error('Apple archive did not pass on the expected commit');
+              }
               const actions=await get('ciBuildRuns/'+id+'/actions');
               const states=actions.map(x=>({type:x.attributes?.actionType,status:x.attributes?.completionStatus}));
               console.log('Apple build actions:',JSON.stringify(states));
