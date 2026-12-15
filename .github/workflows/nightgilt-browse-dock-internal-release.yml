@@ -1,4 +1,4 @@
-name: Nightgilt Inbox fix internal TestFlight
+name: Nightgilt private push diagnostic internal TestFlight
 on:
   push:
     branches: [ci/nightgilt-regression-archive-20261215]
@@ -23,7 +23,7 @@ jobs:
           import { sign } from 'node:crypto';
           const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
           if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
-          const sha = '0fbd3d7cdf9a5dd7d4f319b258ccb3f6a840f699';
+          const sha = 'f8055baad4e4b4db70ce9e4b0b2b1610df7a99c1';
           const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
           const branch = 'fix/nightgilt-regression-20261215';
           const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
@@ -108,7 +108,7 @@ jobs:
           if (!gh.ok || (await gh.json()).object?.sha!==sha) throw new Error('Fix branch no longer matches the validated candidate');
           const build = existing ?? (await apple('ciBuildRuns',{}, {data:{type:'ciBuildRuns',relationships:{workflow:{data:{type:'ciWorkflows',id:candidate.id}},sourceBranchOrTag:{data:{type:'scmGitReferences',id:ref.id}}}}})).data;
           const targetNumber = Number(build.attributes?.number);
-          if(!build.id || !Number.isInteger(targetNumber) || targetNumber<=12017) throw new Error('Unexpected Apple build number; do not launch another run until reconciled');
+          if(!build.id || !Number.isInteger(targetNumber) || targetNumber<=12018) throw new Error('Unexpected Apple build number; do not launch another run until reconciled');
           let addedToGroup=false;
           console.log('Xcode Cloud internal TestFlight request accepted:',build.id,build.attributes?.number,build.attributes?.executionProgress);
           for(let i=0;i<55;i++){
