@@ -112,6 +112,15 @@ describe("native dock paint handoff", () => {
 		expect(dock.hasAttribute(marker)).toBe(true);
 	});
 
+	it("restores the usable web dock if a native paint reply stalls", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		expect(dock.hasAttribute(marker)).toBe(true);
+		await vi.waitFor(
+			() => expect(dock.hasAttribute(marker)).toBe(false),
+			{ timeout: 2600 },
+		);
+	});
+
 	it("does not restore the web dock until the asynchronous native hide completes", async () => {
 		await vi.waitFor(() => expect(showStarted).toBe(true));
 		confirmShow(true);
@@ -159,25 +168,37 @@ describe("native dock paint handoff", () => {
 		expect(dock.getAttribute(marker)).toBe(initial);
 	});
 
-	it("keeps the web dock available when Browse collapses its header", async () => {
+	it("keeps the same native dock when only the Browse header collapses", async () => {
 		const header = document.createElement("header");
 		header.dataset.slot = "browse-header";
 		document.body.append(header);
 		try {
 			await vi.waitFor(() => expect(showStarted).toBe(true));
+			const owner = dock.getAttribute(marker);
 			confirmShow(true);
-			await vi.waitFor(() =>
-				expect(dock.hasAttribute(marker)).toBe(true),
-			);
+			await vi.waitFor(() => expect(dock.getAttribute(marker)).toBe(owner));
 			header.setAttribute("inert", "");
-			await vi.waitFor(() => expect(hideStarted).toBe(true));
-			confirmHide(false);
-			await vi.waitFor(() =>
-				expect(dock.hasAttribute(marker)).toBe(false),
-			);
+			window.dispatchEvent(new Event("resize"));
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(hideStarted).toBe(false);
+			expect(dock.getAttribute(marker)).toBe(owner);
 		} finally {
 			header.remove();
 		}
+	});
+
+	it("restores the web dock if another view blocks the native dock hit targets", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(true));
+		Object.defineProperty(document, "elementFromPoint", {
+			configurable: true,
+			value: () => document.body,
+		});
+		window.dispatchEvent(new Event("resize"));
+		await vi.waitFor(() => expect(hideStarted).toBe(true));
+		confirmHide(false);
+		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
 	});
 
 	it("restores the web dock if UIKit declines to paint", async () => {

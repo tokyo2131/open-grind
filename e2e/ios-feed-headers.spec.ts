@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { installTauriShim, openGrid } from "./support/app";
+import { installTauriShim, openGrid, TrustedTouch } from "./support/app";
 
 for (const feed of [
 	{
@@ -47,5 +47,63 @@ for (const feed of [
 		await expect
 			.poll(() => header.evaluate((el) => el.clientHeight))
 			.toBeGreaterThan(0);
+	});
+}
+
+for (const route of ["/chat", "/right-now"] as const) {
+	test(`iOS ${route} a list swipe releases stale header focus`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 480 });
+		await installTauriShim(page, { platform: "ios" });
+		if (route === "/chat") await page.goto(route);
+		else {
+			await openGrid(page);
+			await page
+				.getByRole("navigation", { name: "Main" })
+				.getByRole("link", { name: "Activity" })
+				.click();
+		}
+		const inbox = route === "/chat";
+		const list = page.locator(
+			inbox
+				? '[data-slot="conversations-scroller"]'
+				: '[data-slot="right-now-scroller"]',
+		);
+		const header = page.locator('[data-slot="collapsing-feed-header"]');
+		const control = inbox
+			? header.getByRole("searchbox")
+			: header.getByRole("button").first();
+		await expect
+			.poll(() =>
+				list.evaluate((el) => el.scrollHeight - el.clientHeight),
+			)
+			.toBeGreaterThan(100);
+		await page.keyboard.press("Tab");
+		await control.focus();
+		await expect(control).toBeFocused();
+		await list.evaluate((el) => {
+			el.scrollTop = 30;
+		});
+		await expect(header).not.toHaveAttribute("inert", "");
+		await list.evaluate((el) => {
+			el.scrollTop = 0;
+		});
+		await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+		const touch = await TrustedTouch.attach(page);
+		const box = (await list.boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height * 0.78;
+		await touch.drag(
+			page,
+			{ x, y },
+			{ x, y: y - 108 },
+			{ steps: 12, holdMs: 40 },
+		);
+		await expect
+			.poll(() => list.evaluate((el) => el.scrollTop))
+			.toBeGreaterThan(25);
+		await expect(header).toHaveAttribute("inert", "");
+		await expect(control).not.toBeFocused();
 	});
 }

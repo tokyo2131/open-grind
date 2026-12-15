@@ -219,6 +219,42 @@ describe("the helper Fast Mode row", () => {
 });
 
 describe("the helper Fast Mode actions", () => {
+	it("does not replace a newer native paired event with the earlier Turn on reply", async () => {
+		let respond!: (state: HelperState) => void;
+		mocks.turnOnHelper.mockImplementationOnce(
+			() => new Promise((resolve) => (respond = resolve)),
+		);
+		shown("off");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+		publishState("paired");
+		respond("pairing");
+
+		await waitFor(() => {
+			expect(screen.getByRole("button", { name: "Turn off" })).toBeTruthy();
+			expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+		});
+	});
+
+	it("does not replace a newer native paired event with an older recovery read", async () => {
+		let respond!: (state: HelperState) => void;
+		mocks.turnOnHelper.mockRejectedValueOnce(new Error("failed to send"));
+		mocks.helperState.mockImplementationOnce(
+			() => new Promise((resolve) => (respond = resolve)),
+		);
+		shown("off");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+		await waitFor(() => expect(mocks.helperState).toHaveBeenCalledOnce());
+		publishState("paired");
+		respond("off");
+
+		await waitFor(() => {
+			expect(screen.getByRole("button", { name: "Turn off" })).toBeTruthy();
+			expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+		});
+	});
+
 	it.each(commands)(
 		"runs the right command from %s’s %s button and shows the state it answers",
 		async (state, label, command) => {

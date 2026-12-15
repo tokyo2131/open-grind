@@ -8,6 +8,7 @@
 	import NotificationCategoriesSetting from "./NotificationCategoriesSetting.svelte";
 	import NotificationMasterSetting from "./NotificationMasterSetting.svelte";
 	import NotificationModeSetting from "./NotificationModeSetting.svelte";
+	import PrivatePushTest from "./PrivatePushTest.svelte";
 
 	const helperStateHere = $derived.by((): Promise<HelperState> => {
 		switch (currentPlatform()) {
@@ -41,3 +42,5 @@
 		{/if}
 	{/await}
 {/if}
+
+<PrivatePushTest />

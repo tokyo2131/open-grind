@@ -298,6 +298,22 @@ pub async fn push_play_services(app: AppHandle) -> Result<bool, AppError> {
 }
 
 #[tauri::command]
+pub fn nightgilt_private_push_test_available() -> bool {
+	#[cfg(target_os = "ios")]
+	return direct::private_diagnostic_available();
+	#[cfg(not(target_os = "ios"))]
+	false
+}
+
+#[cfg(target_os = "ios")]
+#[tauri::command]
+pub async fn nightgilt_private_push_test(
+	window: tauri::WebviewWindow,
+) -> Result<(), String> {
+	direct::private_diagnostic(window).await
+}
+
+#[tauri::command]
 pub fn push_ios_delivery() -> Option<delivery::IosDelivery> {
 	#[cfg(target_os = "ios")]
 	return delivery::this_build();

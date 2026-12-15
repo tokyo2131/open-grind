@@ -319,6 +319,9 @@ pub fn run() {
             api::push::push_play_services,
             api::push::push_server,
             api::push::push_ios_delivery,
+            api::push::nightgilt_private_push_test_available,
+            #[cfg(target_os = "ios")]
+            api::push::nightgilt_private_push_test,
             api::push::push_relay_enable,
             api::push::push_relay_register,
             api::push::push_relay_unregister,

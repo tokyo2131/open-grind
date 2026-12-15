@@ -31,6 +31,11 @@ assert project.count("bun tauri ios xcode-script ") == 1
 assert project.count('shellScript = "bun \\"') == 1
 path = '/opt/homebrew/opt/rustup/bin:/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:$HOME/.cargo/bin:$PATH'
 env = f"export PATH={path} RUSTUP_TOOLCHAIN={toolchain} CMAKE_GENERATOR=Ninja"
+if (
+    os.environ.get("CI_XCODE_CLOUD", "").upper() == "TRUE"
+    and os.environ.get("CI_BRANCH") == "fix/nightgilt-regression-20261215"
+):
+    env += " NIGHTGILT_PRIVATE_PUSH_TEST=1"
 quoted = chr(92) + chr(34)
 cmd = f'{quoted}$SRCROOT/.xcode-cloud-tools/bin/cargo-tauri{quoted} ios xcode-script '
 project = project.replace(

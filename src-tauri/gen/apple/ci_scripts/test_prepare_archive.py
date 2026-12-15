@@ -42,6 +42,7 @@ class ArchiveBuildNumber(unittest.TestCase):
         env = os.environ.copy()
         env.pop("CI_XCODE_CLOUD", None)
         env.pop("CI_BUILD_NUMBER", None)
+        env.pop("CI_BRANCH", None)
         env.update(variables)
         return subprocess.run(
             [
@@ -71,6 +72,20 @@ class ArchiveBuildNumber(unittest.TestCase):
         result = self.prepare(CI_XCODE_CLOUD="TRUE")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.build_numbers(), ["12008", "12008"])
+
+    def test_private_push_diagnostic_is_tied_to_the_internal_branch(self):
+        result = self.prepare(CI_XCODE_CLOUD="TRUE", CI_BUILD_NUMBER="12019",
+                              CI_BRANCH="fix/nightgilt-regression-20261215")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("NIGHTGILT_PRIVATE_PUSH_TEST=1",
+                      (self.apple / "open-grind.xcodeproj/project.pbxproj").read_text())
+
+    def test_private_push_diagnostic_is_not_enabled_on_main(self):
+        result = self.prepare(CI_XCODE_CLOUD="TRUE", CI_BUILD_NUMBER="12019",
+                              CI_BRANCH="main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("NIGHTGILT_PRIVATE_PUSH_TEST",
+                         (self.apple / "open-grind.xcodeproj/project.pbxproj").read_text())
 
     def test_local_fixture_keeps_the_checked_in_fallback(self):
         result = self.prepare()

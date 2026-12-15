@@ -185,6 +185,10 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         }
         id paintToken = p[@"paintToken"];
         if (!OGValidPaintToken(paintToken)) { [dock hide]; return false; }
+        id deadlineMs = p[@"paintDeadlineMs"];
+        if (![deadlineMs isKindOfClass:NSNumber.class] || !isfinite([deadlineMs doubleValue])) return false;
+        NSTimeInterval deadline = [deadlineMs doubleValue] / 1000.0;
+        if (deadline <= NSDate.date.timeIntervalSince1970) return false;
         NSArray *rect = p[@"rect"], *labels = p[@"labels"], *dots = p[@"dots"];
         if (![rect isKindOfClass:NSArray.class] || rect.count != 5 || ![labels isKindOfClass:NSArray.class] || labels.count != 4 || ![dots isKindOfClass:NSArray.class] || dots.count != labels.count) { [dock hide]; return false; }
         for (id n in rect) if (![n isKindOfClass:NSNumber.class] || !isfinite([n doubleValue])) { [dock hide]; return false; }
@@ -239,14 +243,39 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         if (dock.selectedItem != selected) {
             dock.selectedItem = selected;
         }
+        NSTimeInterval remaining = deadline - NSDate.date.timeIntervalSince1970;
+        if (remaining <= 0) { [dock hide]; return false; }
         dock.paintToken = paintToken;
         if (web.subviews.lastObject != dock) [web bringSubviewToFront:dock];
         if (dock.hidden) dock.hidden = NO;
         [dock.lease invalidate];
         __weak OGGlassDock *weakDock = dock;
-        dock.lease = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:NO block:^(__unused NSTimer *timer) { [weakDock hide]; }];
+        dock.lease = [NSTimer scheduledTimerWithTimeInterval:MIN(1.5, remaining) repeats:NO block:^(__unused NSTimer *timer) { [weakDock hide]; }];
         return true;
     }
 #endif
     return false;
+}
+
+// The private diagnostics build can copy only to this iPhone's clipboard.
+// The token never travels through the app's web layer or any network request.
+bool og_private_push_token_dialog(void *pointer, const char *token) {
+    if (![NSThread isMainThread] || !pointer || !token ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return false;
+    WKWebView *web = (__bridge WKWebView *)pointer;
+    UIViewController *presenter = web.window.rootViewController;
+    if (!presenter || presenter.presentedViewController || web.hidden) return false;
+    NSString *value = [NSString stringWithUTF8String:token];
+    if (!value.length) return false;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Private push test"
+        message:@"Copy the device token and paste it only into Apple’s Push Notifications Console on this iPhone. The copy expires in two minutes."
+        preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Copy for Apple console" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [UIPasteboard.generalPasteboard setItems:@[@{@"public.utf8-plain-text": value}]
+            options:@{UIPasteboardOptionLocalOnly: @YES,
+                      UIPasteboardOptionExpirationDate: [NSDate dateWithTimeIntervalSinceNow:120]}];
+    }]];
+    [presenter presentViewController:alert animated:YES completion:nil];
+    return true;
 }

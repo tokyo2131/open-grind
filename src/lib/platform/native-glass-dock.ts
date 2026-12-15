@@ -8,8 +8,6 @@ import {
 } from "#lib/theme/appearance.ts";
 import { readableAccent } from "#lib/theme/contrast.ts";
 
-const browseHeader = '[data-slot="browse-header"]';
-
 type DockPayload = {
 	rect: number[];
 	labels: string[];
@@ -27,6 +25,8 @@ export function nativeDockPayload(
 ): DockPayload | null {
 	if (
 		document.visibilityState === "hidden" ||
+		!dock.isConnected ||
+		dock.closest("[inert]") ||
 		document.querySelector(
 			'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',
 		) ||
@@ -56,12 +56,6 @@ export function nativeDockPayload(
 	if (links.length !== 4) return null;
 	const active = links.findIndex((link) => link.dataset.active === "true");
 	if (active < 0) return null;
-	// The web dock stays fixed while Browse collapses its header.
-	if (
-		links[active]?.dataset.dockTab === "browse" &&
-		document.querySelector(`${browseHeader}[inert]`)
-	)
-		return null;
 	// Only paint above the currently visible, unobstructed navigation.
 	const rtl = getComputedStyle(dock).direction === "rtl";
 	for (const [index, link] of links.entries()) {
@@ -101,6 +95,8 @@ export function nativeDockPayload(
 const dockSession = Math.random().toString(36).slice(2);
 let nextPaintToken = 0;
 const paintAttribute = "data-native-painted";
+const paintLeaseMs = 1500;
+const fallbackDeadlineMs = 1850;
 
 /** Paint and forward native tab taps only while the underlying links are usable. */
 export function startNativeGlassDock(
@@ -115,6 +111,7 @@ export function startNativeGlassDock(
 	let epoch = 0;
 	let token: string | undefined;
 	let privacyVerified = false;
+	let bridgeStalled = false;
 
 	function releasePaint(owner: string): void {
 		if (dock.getAttribute(paintAttribute) === owner)
@@ -131,6 +128,10 @@ export function startNativeGlassDock(
 		const owner = token;
 		token = undefined;
 		hiding = true;
+		const watchdog = window.setTimeout(() => {
+			bridgeStalled = true;
+			releasePaint(owner);
+		}, fallbackDeadlineMs);
 		try {
 			await invoke("set_native_glass_dock", {
 				payload: { hideToken: owner },
@@ -139,6 +140,7 @@ export function startNativeGlassDock(
 			// If IPC stalls, allow the native lease to expire before repainting HTML.
 			await new Promise((resolve) => window.setTimeout(resolve, 1550));
 		} finally {
+			window.clearTimeout(watchdog);
 			releasePaint(owner);
 			hiding = false;
 			drain();
@@ -156,7 +158,7 @@ export function startNativeGlassDock(
 			return;
 		}
 		const payload =
-			enabled() && privacyVerified
+			enabled() && privacyVerified && !bridgeStalled
 				? nativeDockPayload(dock, appearance())
 				: null;
 		if (!payload) {
@@ -170,10 +172,18 @@ export function startNativeGlassDock(
 		if (dock.getAttribute(paintAttribute) !== owner)
 			dock.setAttribute(paintAttribute, owner);
 		running = true;
+		const paintDeadlineMs = Date.now() + paintLeaseMs;
+		// If the webview never receives an IPC response, preserve navigation
+		// after UIKit's absolute lease deadline rather than leaving a blank dock.
+		const watchdog = window.setTimeout(() => {
+			bridgeStalled = true;
+			pending = false;
+			releasePaint(owner);
+		}, fallbackDeadlineMs);
 		let mustHide = false;
 		try {
 			const painted = await invoke<boolean>("set_native_glass_dock", {
-				payload: { ...payload, paintToken: owner },
+				payload: { ...payload, paintToken: owner, paintDeadlineMs },
 			});
 			if (!painted) {
 				releasePaint(owner);
@@ -181,6 +191,7 @@ export function startNativeGlassDock(
 			} else {
 				mustHide =
 					stopped ||
+					bridgeStalled ||
 					stamp !== epoch ||
 					!enabled() ||
 					!nativeDockPayload(dock, appearance());
@@ -188,6 +199,7 @@ export function startNativeGlassDock(
 		} catch {
 			mustHide = true;
 		} finally {
+			window.clearTimeout(watchdog);
 			running = false;
 			if (mustHide) void hideClaim();
 			else drain();
@@ -208,10 +220,11 @@ export function startNativeGlassDock(
 		) {
 			hide();
 		} else if (
-			records.some(
-				({ target }) =>
-					dock.contains(target) ||
-					(target instanceof Element && target.matches(browseHeader)),
+			records.some(({ target, attributeName }) =>
+				dock.contains(target) ||
+				(attributeName === "inert" &&
+					target instanceof Element &&
+					target.contains(dock)),
 			)
 		) {
 			check();

@@ -24,6 +24,50 @@
 		}
 		let anchor = Math.max(0, element.scrollTop);
 		let previousMax = element.scrollHeight - element.clientHeight;
+		let touchOrigin: {
+			id: number;
+			x: number;
+			y: number;
+			top: number;
+		} | null = null;
+		function focusedControl() {
+			const active = document.activeElement;
+			return active instanceof HTMLElement &&
+				header?.contains(active) &&
+				active.matches(
+					"input, textarea, [contenteditable=true], :focus-visible",
+				)
+				? active
+				: null;
+		}
+		function touchStart(event: TouchEvent) {
+			const touch = event.touches.length === 1 ? event.touches[0] : null;
+			touchOrigin =
+				touch && element
+					? {
+							id: touch.identifier,
+							x: touch.clientX,
+							y: touch.clientY,
+							top: element.scrollTop,
+						}
+					: null;
+		}
+		function touchMove(event: TouchEvent) {
+			const touch = event.touches.length === 1 ? event.touches[0] : null;
+			if (!touchOrigin || !touch || touch.identifier !== touchOrigin.id)
+				return;
+			const up = touchOrigin.y - touch.clientY;
+			const across = Math.abs(touchOrigin.x - touch.clientX);
+			if (up < 12 || up <= across) return;
+			const active = focusedControl();
+			if (active) {
+				// Swiping the list is an explicit request to leave focused header
+				// controls, including a search field left focused after keyboard dismissal.
+				anchor = Math.max(0, touchOrigin.top);
+				active.blur();
+			}
+			touchOrigin = null;
+		}
 		function scroll() {
 			if (!element) return;
 			const max = Math.max(
@@ -45,13 +89,7 @@
 				anchor = top;
 				return;
 			}
-			if (
-				glidingToTop(element) ||
-				(header?.contains(document.activeElement) &&
-					document.activeElement?.matches(
-						"input, textarea, [contenteditable=true], :focus-visible",
-					))
-			) {
+			if (glidingToTop(element) || focusedControl()) {
 				anchor = top;
 				return;
 			}
@@ -67,7 +105,13 @@
 			anchor = top;
 		}
 		element.addEventListener("scroll", scroll, { passive: true });
-		return () => element.removeEventListener("scroll", scroll);
+		element.addEventListener("touchstart", touchStart, { passive: true });
+		element.addEventListener("touchmove", touchMove, { passive: true });
+		return () => {
+			element.removeEventListener("scroll", scroll);
+			element.removeEventListener("touchstart", touchStart);
+			element.removeEventListener("touchmove", touchMove);
+		};
 	});
 </script>
 

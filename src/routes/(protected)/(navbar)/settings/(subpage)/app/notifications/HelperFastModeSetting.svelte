@@ -115,16 +115,20 @@
 
 	async function perform(chosen: HelperAction): Promise<void> {
 		if (running !== null) return;
-		stateRevision++;
+		const revision = ++stateRevision;
 		running = chosen;
 		try {
-			shown = await chosen.run();
+			const next = await chosen.run();
+			if (stateRevision === revision) shown = next;
 		} catch (error) {
 			showErrorToast({
 				label: chosen.failure === null ? undefined : t(chosen.failure),
 				error,
 			});
-			shown = await helperState().catch(() => shown);
+			if (stateRevision === revision) {
+				const next = await helperState().catch(() => null);
+				if (next !== null && stateRevision === revision) shown = next;
+			}
 		} finally {
 			running = null;
 		}

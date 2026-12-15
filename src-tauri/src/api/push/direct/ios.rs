@@ -317,6 +317,99 @@ fn of(app: &AppHandle) -> IosDevice {
 	IosDevice { app: app.clone() }
 }
 
+pub(super) fn private_diagnostic_available() -> bool {
+	option_env!("NIGHTGILT_PRIVATE_PUSH_TEST") == Some("1")
+		&& !cfg!(demo)
+		&& crate::api::push::delivery::this_build()
+			== Some(crate::api::push::delivery::IosDelivery::Helper)
+		&& objc2_foundation::NSBundle::mainBundle()
+			.bundleIdentifier()
+			.is_some_and(|id| {
+				id.to_string() == "dev.estopia.free-grind.v7ZC5GS4A6N"
+			})
+}
+
+pub(super) async fn private_diagnostic(
+	window: tauri::WebviewWindow,
+) -> Result<(), String> {
+	use std::ffi::{c_char, c_void, CString};
+	extern "C" {
+		fn og_private_push_token_dialog(
+			web: *mut c_void,
+			token: *const c_char,
+		) -> bool;
+	}
+	static PROBE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+	if !private_diagnostic_available()
+		|| window.label() != crate::MAIN_WINDOW_LABEL
+	{
+		return Err("Private push test is not available in this build.".into());
+	}
+	let _guard = PROBE
+		.try_lock()
+		.map_err(|_| "Private push test is already running.")?;
+	let permission = request_notification_permission()
+		.await
+		.map_err(|_| "Could not request notification permission.")?;
+	if !permission.granted {
+		return Err(
+			"Allow Nightgilt notifications in iPhone Settings, then try again."
+				.into(),
+		);
+	}
+	let (tx, rx) = oneshot::channel();
+	let waiter = Mutex::new(Some(tx));
+	let app = window.app_handle().clone();
+	on_main_thread(&app, MAIN_THREAD_TAG, move |mtm| {
+		set_remote_notification_handler(
+			move |notification| match notification {
+				RemoteNotification::Registered { device_token }
+					if !device_token.is_empty() =>
+				{
+					if let Some(sender) = locked(&waiter).take() {
+						let token: String = device_token
+							.iter()
+							.map(|byte| format!("{byte:02x}"))
+							.collect();
+						let _ = sender.send(Some(token));
+					}
+				}
+				RemoteNotification::Registered { .. }
+				| RemoteNotification::RegistrationFailed { .. } => {
+					if let Some(sender) = locked(&waiter).take() {
+						let _ = sender.send(None);
+					}
+				}
+				RemoteNotification::Received { completion, .. } => {
+					completion.call((UIBackgroundFetchResult::NoData,));
+				}
+			},
+		);
+		UIApplication::sharedApplication(mtm).registerForRemoteNotifications();
+	});
+	let token = tokio::time::timeout(DEVICE_TOKEN_WAIT, rx).await
+		.ok().and_then(Result::ok).flatten()
+		.ok_or("Apple did not return a device token. Keep Nightgilt open and retry.")?;
+	let token = CString::new(token)
+		.map_err(|_| "Apple returned an invalid device token.")?;
+	let (tx, rx) = oneshot::channel();
+	window
+		.with_webview(move |web| {
+			let shown = unsafe {
+				og_private_push_token_dialog(
+					web.inner().cast::<c_void>(),
+					token.as_ptr(),
+				)
+			};
+			let _ = tx.send(shown);
+		})
+		.map_err(|_| "Could not open the private copy prompt.")?;
+	match tokio::time::timeout(Duration::from_secs(2), rx).await {
+		Ok(Ok(true)) => Ok(()),
+		_ => Err("Could not open the private copy prompt. Return to Notifications and try again.".into()),
+	}
+}
+
 pub fn install(app: &AppHandle) {
 	if !applicable() {
 		return;
