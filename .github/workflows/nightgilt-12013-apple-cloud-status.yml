@@ -1,0 +1,50 @@
+name: Nightgilt 12013 Apple archive status
+on:
+  push:
+    branches: [ci/xcode-cloud-archive-12013]
+    paths: [.github/workflows/nightgilt-12013-apple-cloud-status.yml]
+permissions: {}
+jobs:
+  read-archive:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/xcode-cloud-archive-12013'
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Read Apple archive status and verify source commit
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY}=process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple credentials unavailable');
+          const id='1a400e7b-689a-43bc-8875-a5c8b9f1f029';
+          const sha='e014608f57066a870f3e16cff72bdd7857b2abd2';
+          const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          async function get(path){
+            const now=Math.floor(Date.now()/1000);
+            const unsigned=[enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+120,aud:'appstoreconnect-v1'})].join('.');
+            const sig=sign('sha256',Buffer.from(unsigned),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+            const response=await fetch('https://api.appstoreconnect.apple.com/v1/'+path,{headers:{Authorization:'Bearer '+unsigned+'.'+sig},redirect:'error',signal:AbortSignal.timeout(15000)});
+            if (!response.ok) throw new Error('Apple status HTTP '+response.status);
+            return (await response.json()).data;
+          }
+          for(let i=0;i<35;i++){
+            const {attributes:a}=await get('ciBuildRuns/'+id);
+            const actual=a.sourceCommit?.commitSha;
+            console.log('Apple archive #'+a.number,a.executionProgress,a.completionStatus??'',actual??'source pending');
+            if(actual && actual!==sha) throw new Error('Archive source differs from validated candidate');
+            if(a.executionProgress==='COMPLETE'){
+              if(a.completionStatus!=='SUCCEEDED' || actual!==sha) throw new Error('Apple archive did not pass on the expected commit');
+              const actions=await get('ciBuildRuns/'+id+'/actions');
+              const states=actions.map(x=>({type:x.attributes?.actionType,status:x.attributes?.completionStatus}));
+              console.log('Apple build actions:',JSON.stringify(states));
+              if(!states.some(x=>x.type==='ARCHIVE' && x.status==='SUCCEEDED')) throw new Error('No successful archive action');
+              break;
+            }
+            if(i===34) {console.log('Apple archive still running at monitor limit');process.exitCode=2;break;}
+            await new Promise(r=>setTimeout(r,60000));
+          }
+          JS
