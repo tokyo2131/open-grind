@@ -44,7 +44,7 @@ jobs:
           const prior = (await apple('ciBuildRuns/'+priorId,{include:'workflow,product'})).data;
           const wf = prior.relationships?.workflow?.data?.id;
           if (!wf || prior.relationships?.product?.data?.id?.toLowerCase()!==product.toLowerCase() || prior.attributes?.completionStatus!=='SUCCEEDED') throw new Error('Prior successful archive workflow could not be verified');
-          const workflow = (await apple('ciWorkflows/'+wf,{include:'repository'})).data;
+          const workflow = (await apple('ciWorkflows/'+wf,{include:'repository,xcodeVersion,macOsVersion'})).data;
           const attrs = workflow.attributes ?? {};
           const actions = attrs.actions ?? [];
           console.log('Archive workflow:', attrs.name, 'manual branch conditions:', JSON.stringify(attrs.manualBranchStartCondition ?? null));
@@ -62,11 +62,33 @@ jobs:
             params = Object.fromEntries(next.searchParams);
           }
           if (!ref) throw new Error('Fix branch unavailable in Apple');
-          const runs = await apple('ciWorkflows/'+wf+'/buildRuns',{limit:'20'});
+          const archiveActions = actions.filter(a=>a.actionType==='ARCHIVE' && a.platform==='IOS');
+          if (archiveActions.length!==1 || !attrs.containerFilePath || !workflow.relationships?.xcodeVersion?.data || !workflow.relationships?.macOsVersion?.data) throw new Error('Cannot verify archive action and Xcode environment');
+          const name = 'Nightgilt 12013 | archive only';
+          const source = {isAllMatch:false,patterns:[{pattern:branch,isPrefix:false}]};
+          const workflows = await apple('ciProducts/'+product+'/workflows',{limit:'100'});
+          let candidate = workflows.data.find(x=>x.attributes?.name===name);
+          if (!candidate) {
+            const archive = {...archiveActions[0]};
+            delete archive.buildDistributionAudience;
+            candidate = (await apple('ciWorkflows',{}, {data:{type:'ciWorkflows',attributes:{
+              name,description:'Archive validation only. No TestFlight distribution or automatic start conditions.',
+              isEnabled:true,clean:attrs.clean??true,containerFilePath:attrs.containerFilePath,actions:[archive],
+              manualBranchStartCondition:{source}
+            },relationships:{product:{data:{type:'ciProducts',id:product}},repository:{data:{type:'scmRepositories',id:repo.id}},
+              xcodeVersion:{data:workflow.relationships.xcodeVersion.data},macOsVersion:{data:workflow.relationships.macOsVersion.data}
+            }}})).data;
+          }
+          const cw = candidate.attributes ?? {};
+          if (!candidate.id || cw.isEnabled!==true || cw.actions?.length!==1 || cw.actions[0].actionType!=='ARCHIVE' || cw.actions[0].platform!=='IOS' ||
+              cw.manualBranchStartCondition?.source?.patterns?.length!==1 || cw.manualBranchStartCondition.source.patterns[0].pattern!==branch ||
+              cw.branchStartCondition || cw.tagStartCondition || cw.pullRequestStartCondition || cw.scheduledStartCondition) throw new Error('Isolated archive workflow cannot be verified');
+          console.log('Isolated archive workflow ready:',candidate.id);
+          const runs = await apple('ciWorkflows/'+candidate.id+'/buildRuns',{limit:'20'});
           const existing = runs.data.find(x=>x.attributes?.sourceCommit?.commitSha===sha && x.attributes?.completionStatus!=='FAILED' && x.attributes?.completionStatus!=='CANCELED');
           if (existing) { console.log('Existing Xcode Cloud archive:',existing.id,existing.attributes.number); process.exit(0); }
           const gh = await fetch('https://api.github.com/repos/tokyo2131/open-grind/git/ref/heads/'+branch,{redirect:'error',signal:AbortSignal.timeout(10000)});
           if (!gh.ok || (await gh.json()).object?.sha!==sha) throw new Error('Fix branch no longer matches the validated candidate');
-          const build = (await apple('ciBuildRuns',{}, {data:{type:'ciBuildRuns',relationships:{workflow:{data:{type:'ciWorkflows',id:wf}},sourceBranchOrTag:{data:{type:'scmGitReferences',id:ref.id}}}}})).data;
+          const build = (await apple('ciBuildRuns',{}, {data:{type:'ciBuildRuns',relationships:{workflow:{data:{type:'ciWorkflows',id:candidate.id}},sourceBranchOrTag:{data:{type:'scmGitReferences',id:ref.id}}}}})).data;
           console.log('Xcode Cloud archive accepted:',build.id,build.attributes?.number,build.attributes?.executionProgress);
           JS
