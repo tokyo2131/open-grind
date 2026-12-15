@@ -1,0 +1,145 @@
+name: Nightgilt Browse dock internal TestFlight
+on:
+  push:
+    branches: [ci/nightgilt-regression-archive-20261215]
+    paths: [.github/workflows/nightgilt-browse-dock-internal-release.yml]
+permissions: {}
+concurrency:
+  group: nightgilt-browse-dock-internal-release
+  cancel-in-progress: false
+jobs:
+  queue-archive:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/nightgilt-regression-archive-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Build the validated commit and verify internal availability
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
+          const sha = '2659ffe1cc229c46c52f4d85fac1572a5cb68278';
+          const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
+          const branch = 'fix/nightgilt-browse-dock-20261215';
+          const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const priorId = '1e541ea5-27bc-433e-87bd-568806e5df2b';
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          function signNow(){
+          const now = Math.floor(Date.now()/1000);
+          const jwt = [enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+180,aud:'appstoreconnect-v1'})].join('.');
+          const sig = sign('sha256',Buffer.from(jwt),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          return jwt+'.'+sig; }
+          async function apple(path, query={}, data) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/'+path);
+            url.search = new URLSearchParams(query);
+            let response;
+            for(let attempt=0;attempt<(data?1:3);attempt++){
+              try {
+                response=await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+signNow(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
+                if(data || ![429,500,502,503,504].includes(response.status) || attempt===2) break;
+              } catch(error) {
+                if(data || attempt===2) throw new Error(path+' request interrupted: '+error.name);
+              }
+              await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+            }
+            if(response.status===404 && /^builds\/[0-9a-f-]+\/buildBetaDetail$/i.test(path)) return {data:null};
+            if (!response.ok) {
+              const info = await response.json().catch(()=>({}));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
+            }
+            return response.status===204 ? {data:null} : response.json();
+          }
+          const pause=()=>new Promise(r=>setTimeout(r,60000));
+          const group=(await apple('betaGroups/'+groupId,{include:'app'})).data;
+          if(group.attributes?.isInternalGroup!==true || group.attributes?.name!=='Free-Grind' || group.relationships?.app?.data?.id!=='6841644564') throw new Error('Approved internal group could not be verified');
+          const prior = (await apple('ciBuildRuns/'+priorId,{include:'workflow,product'})).data;
+          const wf = prior.relationships?.workflow?.data?.id;
+          if (!wf || prior.relationships?.product?.data?.id?.toLowerCase()!==product.toLowerCase() || prior.attributes?.completionStatus!=='SUCCEEDED') throw new Error('Prior successful archive workflow could not be verified');
+          const workflow = (await apple('ciWorkflows/'+wf,{include:'repository,xcodeVersion,macOsVersion'})).data;
+          const attrs = workflow.attributes ?? {};
+          const actions = attrs.actions ?? [];
+          console.log('Archive workflow:', attrs.name, 'manual branch conditions:', JSON.stringify(attrs.manualBranchStartCondition ?? null));
+          if (attrs.isEnabled!==true || !attrs.lastModifiedDate || !prior.attributes?.createdDate || !actions.some(a=>a.actionType==='ARCHIVE' && a.platform==='IOS')) throw new Error('Archive-only workflow is disabled, changed, or could not be verified');
+          const repo = (await apple('ciWorkflows/'+wf+'/repository')).data;
+          if (repo.attributes?.ownerName!=='tokyo2131' || repo.attributes?.repositoryName!=='open-grind') throw new Error('Wrong Apple source repository');
+          const path = 'scmRepositories/'+repo.id+'/gitReferences';
+          let params = {limit:'100'}, ref;
+          for (let page=0; page<10 && !ref; page++) {
+            const refs = await apple(path,params);
+            ref = refs.data.find(x=>x.attributes?.canonicalName==='refs/heads/'+branch && !x.attributes?.isDeleted);
+            if (!refs.links?.next) break;
+            const next = new URL(refs.links.next);
+            if (next.origin !== 'https://api.appstoreconnect.apple.com' || next.pathname !== '/v1/'+path) throw new Error('Unexpected Apple pagination URL');
+            params = Object.fromEntries(next.searchParams);
+          }
+          if (!ref) throw new Error('Fix branch unavailable in Apple');
+          const archiveActions = actions.filter(a=>a.actionType==='ARCHIVE' && a.platform==='IOS' && a.buildDistributionAudience==='INTERNAL_ONLY');
+          if (archiveActions.length!==1 || !attrs.containerFilePath || !workflow.relationships?.xcodeVersion?.data || !workflow.relationships?.macOsVersion?.data) throw new Error('Cannot verify archive action and Xcode environment');
+          const name = 'Nightgilt Browse dock 2026-12-15 | internal TestFlight only';
+          const source = {isAllMatch:false,patterns:[{pattern:branch,isPrefix:false}]};
+          const workflows = await apple('ciProducts/'+product+'/workflows',{limit:'100'});
+          let candidate = workflows.data.find(x=>x.attributes?.name===name);
+          if (!candidate) {
+            const archive = {...archiveActions[0]};
+            if(archive.buildDistributionAudience!=='INTERNAL_ONLY')throw new Error('Refusing non-internal distribution');
+            candidate = (await apple('ciWorkflows',{}, {data:{type:'ciWorkflows',attributes:{
+              name,description:'Internal TestFlight signing for the validated regression candidate. Manual start only.',
+              isEnabled:true,clean:attrs.clean??true,containerFilePath:attrs.containerFilePath,actions:[archive],
+              manualBranchStartCondition:{source}
+            },relationships:{product:{data:{type:'ciProducts',id:product}},repository:{data:{type:'scmRepositories',id:repo.id}},
+              xcodeVersion:{data:workflow.relationships.xcodeVersion.data},macOsVersion:{data:workflow.relationships.macOsVersion.data}
+            }}})).data;
+          }
+          const cw = candidate.attributes ?? {};
+          if (!candidate.id || cw.isEnabled!==true || cw.actions?.length!==1 || cw.actions[0].actionType!=='ARCHIVE' || cw.actions[0].platform!=='IOS' || cw.actions[0].buildDistributionAudience!=='INTERNAL_ONLY' ||
+              cw.manualBranchStartCondition?.source?.patterns?.length!==1 || cw.manualBranchStartCondition.source.patterns[0].pattern!==branch ||
+              cw.branchStartCondition || cw.tagStartCondition || cw.pullRequestStartCondition || cw.scheduledStartCondition) throw new Error('Isolated archive workflow cannot be verified');
+          console.log('Internal-only workflow ready:',candidate.id);
+          const runs = await apple('ciWorkflows/'+candidate.id+'/buildRuns',{limit:'20'});
+          if(runs.data.length>1) throw new Error('Unexpected multiple runs in the isolated workflow');
+          const existing = runs.data[0];
+          if(existing?.attributes?.sourceCommit?.commitSha && existing.attributes.sourceCommit.commitSha!==sha) throw new Error('Existing run source differs from the approved commit');
+          const gh = await fetch('https://api.github.com/repos/tokyo2131/open-grind/git/ref/heads/'+branch,{redirect:'error',signal:AbortSignal.timeout(10000)});
+          if (!gh.ok || (await gh.json()).object?.sha!==sha) throw new Error('Fix branch no longer matches the validated candidate');
+          const build = existing ?? (await apple('ciBuildRuns',{}, {data:{type:'ciBuildRuns',relationships:{workflow:{data:{type:'ciWorkflows',id:candidate.id}},sourceBranchOrTag:{data:{type:'scmGitReferences',id:ref.id}}}}})).data;
+          const targetNumber = Number(build.attributes?.number);
+          if(!build.id || !Number.isInteger(targetNumber) || targetNumber<=12015) throw new Error('Unexpected Apple build number; do not launch another run until reconciled');
+          let addedToGroup=false;
+          console.log('Xcode Cloud internal TestFlight request accepted:',build.id,build.attributes?.number,build.attributes?.executionProgress);
+          for(let i=0;i<55;i++){
+            const {attributes:a}= (await apple('ciBuildRuns/'+build.id)).data;
+            if(a.sourceCommit?.commitSha && a.sourceCommit.commitSha!==sha) throw new Error('Unexpected internal build commit');
+            const rows=(await apple('ciBuildRuns/'+build.id+'/builds')).data;
+            const matches=rows.filter(x=>String(x.attributes?.version)===String(targetNumber));
+            if(matches.length>1) throw new Error('Unexpected multiple records for the newly assigned build number');
+            if(rows.length && !matches.length) console.log('Apple has not linked the new build number yet; no group change made');
+            if(matches.length===1){
+              const entry=matches[0], rec=(await apple('builds/'+entry.id+'/buildBetaDetail')).data;
+              if(entry.attributes?.buildAudienceType && entry.attributes.buildAudienceType!=='INTERNAL_ONLY') throw new Error('Apple returned a non-internal build');
+              if(a.sourceCommit?.commitSha!==sha){if(i<54) await pause();continue;}
+              let listed=(await apple('betaGroups/'+groupId+'/builds',{limit:'100'})).data.some(x=>x.id===entry.id);
+              const processing=entry.attributes?.processingState, internal=rec?.attributes?.internalBuildState;
+              if(processing==='INVALID'||processing==='FAILED') throw new Error('Apple rejected internal build processing: '+processing);
+              if(processing==='VALID'&&!listed&&!addedToGroup&&['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(internal)){
+                const stillInternal=(await apple('betaGroups/'+groupId,{include:'app'})).data;
+                if(stillInternal.attributes?.isInternalGroup!==true || stillInternal.attributes?.name!=='Free-Grind' || stillInternal.relationships?.app?.data?.id!=='6841644564') throw new Error('Approved group changed');
+                await apple('betaGroups/'+groupId+'/relationships/builds',{}, {data:[{type:'builds',id:entry.id}]});
+                addedToGroup=true;
+                listed=(await apple('betaGroups/'+groupId+'/builds',{limit:'100'})).data.some(x=>x.id===entry.id);
+              }
+              if(processing==='VALID'&&internal==='IN_BETA_TESTING'&&listed){
+                console.log('Internal TestFlight available:',JSON.stringify({build:entry.attributes?.version,processing,internal,group:group.attributes.name,cloudRun:build.id}));
+                process.exit(0);
+              }
+              console.log('Apple processing:',JSON.stringify({build:entry.attributes?.version,processing,internal,internalGroupPresent:listed}));
+            }
+            if(a.executionProgress==='COMPLETE' && a.completionStatus!=='SUCCEEDED') throw new Error('Apple internal distribution run failed: '+a.completionStatus);
+            if(i<54) await pause();
+          }
+          throw new Error('Internal TestFlight availability not confirmed within the watch window');
+          JS
