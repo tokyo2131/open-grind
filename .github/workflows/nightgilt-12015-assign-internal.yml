@@ -1,0 +1,84 @@
+name: Assign verified Nightgilt 12015 to Free-Grind
+on:
+  push:
+    branches: [ci/nightgilt-regression-archive-20261215]
+    paths: [.github/workflows/nightgilt-12015-assign-internal.yml]
+permissions: {}
+concurrency:
+  group: nightgilt-12015-assign-internal
+  cancel-in-progress: false
+jobs:
+  queue-archive:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/nightgilt-regression-archive-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Assign the exact already-uploaded build, without rebuilding
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
+          const sha = 'c2230c0e45d37dbd09754112ccf18e2337d39388';
+          const groupId = '9ea6741d-7411-458c-8d38-235eb579d349';
+          const branch = 'fix/nightgilt-regression-20261215';
+          const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const priorId = '26bf41a9-45cf-47ca-b2a0-060075bac0c2';
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          function signNow(){
+          const now = Math.floor(Date.now()/1000);
+          const jwt = [enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+180,aud:'appstoreconnect-v1'})].join('.');
+          const sig = sign('sha256',Buffer.from(jwt),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          return jwt+'.'+sig; }
+          async function apple(path, query={}, data) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/'+path);
+            url.search = new URLSearchParams(query);
+            let response;
+            for(let attempt=0;attempt<(data?1:3);attempt++){
+              try {
+                response=await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+signNow(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
+                if(data || ![429,500,502,503,504].includes(response.status) || attempt===2) break;
+              } catch(error) {
+                if(data || attempt===2) throw new Error(path+' request interrupted: '+error.name);
+              }
+              await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+            }
+            if(response.status===404 && /^builds\/[0-9a-f-]+\/buildBetaDetail$/i.test(path)) return {data:null};
+            if (!response.ok) {
+              const info = await response.json().catch(()=>({}));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
+            }
+            return response.status===204 ? {data:null} : response.json();
+          }
+          const run='1e541ea5-27bc-433e-87bd-568806e5df2b';
+          const buildId='c0227baa-6f80-44cf-ac17-4786e6c1cdd4';
+          const expected='12015';
+          const {attributes:a}=(await apple('ciBuildRuns/'+run)).data;
+          if(a.sourceCommit?.commitSha!==sha || a.executionProgress!=='COMPLETE' || a.completionStatus!=='SUCCEEDED') throw new Error('The approved source archive was not verified');
+          const rows=(await apple('ciBuildRuns/'+run+'/builds')).data;
+          const b=rows.find(x=>x.id===buildId && String(x.attributes?.version)===expected);
+          if(!b || rows.length!==1 || b.attributes?.processingState!=='VALID' || b.attributes?.buildAudienceType!=='INTERNAL_ONLY') throw new Error('The existing internal-only build was not verified');
+          const group=(await apple('betaGroups/'+groupId,{include:'app'})).data;
+          if(group.attributes?.isInternalGroup!==true || group.attributes?.name!=='Free-Grind' || group.relationships?.app?.data?.id!=='6841644564') throw new Error('Approved internal group could not be verified');
+          const listed=async()=>(await apple('betaGroups/'+groupId+'/builds',{limit:'100'})).data.some(x=>x.id===buildId);
+          const detail=async()=>(await apple('builds/'+buildId+'/buildBetaDetail')).data?.attributes?.internalBuildState;
+          const before=await detail();
+          if(!['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(before)) throw new Error('Apple has not approved this build for internal beta: '+before);
+          if(!await listed()){
+            await apple('betaGroups/'+groupId+'/relationships/builds',{}, {data:[{type:'builds',id:buildId}]});
+            console.log('Apple accepted adding existing build 12015 to Free-Grind');
+          }
+          for(let i=0;i<22;i++){
+            const state=await detail();
+            if(await listed()&&state==='IN_BETA_TESTING'){
+              console.log('Internal TestFlight available:',JSON.stringify({build:expected,processing:'VALID',internal:state,group:'Free-Grind',cloudRun:run}));
+              process.exit(0);
+            }
+            if(i<21)await new Promise(r=>setTimeout(r,15000));
+          }
+          throw new Error('Apple did not confirm internal availability in the watch window');
+          JS
