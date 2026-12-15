@@ -44,7 +44,7 @@ beforeEach(() => {
 	dock.getBoundingClientRect = () => bounds(30, 360);
 	const tabs = Array.from({ length: 4 }, (_, index) => {
 		const a = document.createElement("a");
-		a.dataset.dockTab = String(index);
+		a.dataset.dockTab = ["browse", "activity", "inbox", "you"][index]!;
 		a.dataset.active = String(index === 0);
 		a.textContent = ["Browse", "Activity", "Inbox", "You"][index]!;
 		a.getBoundingClientRect = () => bounds(30 + index * 90, 90);
@@ -138,6 +138,27 @@ describe("native dock paint handoff", () => {
 		expect(dock.getAttribute(marker)).toBe(owner);
 		confirmHide(false);
 		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
+	});
+
+	it("keeps the web dock available when Browse collapses its header", async () => {
+		const header = document.createElement("header");
+		header.dataset.slot = "browse-header";
+		document.body.append(header);
+		try {
+			await vi.waitFor(() => expect(showStarted).toBe(true));
+			confirmShow(true);
+			await vi.waitFor(() =>
+				expect(dock.hasAttribute(marker)).toBe(true),
+			);
+			header.setAttribute("inert", "");
+			await vi.waitFor(() => expect(hideStarted).toBe(true));
+			confirmHide(false);
+			await vi.waitFor(() =>
+				expect(dock.hasAttribute(marker)).toBe(false),
+			);
+		} finally {
+			header.remove();
+		}
 	});
 
 	it("restores the web dock if UIKit declines to paint", async () => {

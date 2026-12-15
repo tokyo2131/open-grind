@@ -8,6 +8,8 @@ import {
 } from "#lib/theme/appearance.ts";
 import { readableAccent } from "#lib/theme/contrast.ts";
 
+const browseHeader = '[data-slot="browse-header"]';
+
 type DockPayload = {
 	rect: number[];
 	labels: string[];
@@ -54,6 +56,12 @@ export function nativeDockPayload(
 	if (links.length !== 4) return null;
 	const active = links.findIndex((link) => link.dataset.active === "true");
 	if (active < 0) return null;
+	// The web dock stays fixed while Browse collapses its header.
+	if (
+		links[active]?.dataset.dockTab === "browse" &&
+		document.querySelector(`${browseHeader}[inert]`)
+	)
+		return null;
 	// Only paint above the currently visible, unobstructed navigation.
 	const rtl = getComputedStyle(dock).direction === "rtl";
 	for (const [index, link] of links.entries()) {
@@ -198,7 +206,13 @@ export function startNativeGlassDock(
 			)
 		) {
 			hide();
-		} else if (records.some(({ target }) => dock.contains(target))) {
+		} else if (
+			records.some(
+				({ target }) =>
+					dock.contains(target) ||
+					(target instanceof Element && target.matches(browseHeader)),
+			)
+		) {
 			check();
 		}
 	});
@@ -209,6 +223,7 @@ export function startNativeGlassDock(
 		attributeFilter: [
 			"aria-modal",
 			"open",
+			"inert",
 			"aria-label",
 			"data-active",
 			"data-unread",
