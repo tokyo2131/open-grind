@@ -103,7 +103,11 @@ test("Browse collapses on downward scroll, restores across tabs, and returns to 
 	await expect(header).toHaveAttribute("inert", "");
 	await expect.poll(async () => (await header.boundingBox())?.height).toBe(0);
 	await dock.getByRole("link", { name: "Activity" }).click();
+	await expect(page).toHaveURL(/\/right-now$/);
+	await expect(page.locator('[data-slot="right-now-scroller"]')).toBeVisible();
 	await dock.getByRole("link", { name: "Browse" }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(scroller).toBeVisible();
 	await expect
 		.poll(() => scroller.evaluate((element) => element.scrollTop))
 		.toBeGreaterThan(160);

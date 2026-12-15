@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { beforeNavigate } from "$app/navigation";
+	import { tick, untrack } from "svelte";
 
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
@@ -31,11 +32,12 @@
 		untrack(() => gridState.scrollY),
 	);
 	let scrollReady = false;
+	let leaving = false;
 	const DIRECTION_THRESHOLD = 20;
 
 	function onScroll() {
 		const scroller = gridContainer;
-		if (!scroller || (ios && !scrollReady)) return;
+		if (!scroller || (ios && (!scrollReady || leaving))) return;
 		const top = Math.max(
 			0,
 			Math.min(
@@ -84,20 +86,66 @@
 			window.removeEventListener("nightgilt-browse-top", returnToTop);
 	});
 
-	restoreScrollOnce({
-		container: () => gridContainer,
-		state: gridState,
-		resolveTop: ({ scroller, savedTop }) => {
-			scrollReady = true;
-			const revealId = gridState.consumeReveal();
-			if (revealId === null) return savedTop;
-			return revealedGridScrollTop({
-				scroller,
-				savedTop,
-				index: gridState.indexInProfiles(revealId),
-			});
-		},
+	// Capture the live position before route teardown can clamp the scroller.
+	beforeNavigate((navigation) => {
+		if (!ios || navigation.to?.url.pathname === "/" || !gridContainer)
+			return;
+		if (scrollReady && !leaving) gridState.scrollY = gridContainer.scrollTop;
+		leaving = true;
 	});
+
+	if (ios) {
+		$effect(() => {
+			const scroller = gridContainer;
+			if (!scroller || gridState.loading || gridState.error !== null) return;
+			const savedTop = untrack(() => gridState.scrollY);
+			let cancelled = false;
+			let frame = 0;
+			scrollReady = false;
+			void tick().then(() => {
+				if (cancelled) return;
+				// Virtual rows and the collapsing header need a layout pass before
+				// the browser can accept the saved scroll offset.
+				frame = requestAnimationFrame(() => {
+					if (cancelled) return;
+					const revealId = gridState.consumeReveal();
+					const top = revealId === null ? savedTop : revealedGridScrollTop({
+						scroller,
+						savedTop,
+						index: gridState.indexInProfiles(revealId),
+					});
+					scroller.scrollTop = top;
+					frame = requestAnimationFrame(() => {
+						if (cancelled) return;
+						scroller.scrollTop = top;
+						directionAnchor = scroller.scrollTop;
+						headerHidden = directionAnchor > TOP_SLOP_PX;
+						scrollReady = true;
+						leaving = false;
+					});
+				});
+			});
+			return () => {
+				cancelled = true;
+				cancelAnimationFrame(frame);
+				scrollReady = false;
+			};
+		});
+	} else {
+		restoreScrollOnce({
+			container: () => gridContainer,
+			state: gridState,
+			resolveTop: ({ scroller, savedTop }) => {
+				const revealId = gridState.consumeReveal();
+				if (revealId === null) return savedTop;
+				return revealedGridScrollTop({
+					scroller,
+					savedTop,
+					index: gridState.indexInProfiles(revealId),
+				});
+			},
+		});
+	}
 
 	$effect(() =>
 		registerGhostFixup({
