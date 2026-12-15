@@ -4,7 +4,20 @@ on:
   push:
     branches: [main, fix/nightgilt-iphone-layout-20261215]
     paths:
-      - src-tauri/tauri.ios.conf.json
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'scripts/**'
+      - 'e2e/**'
+      - 'patches/**'
+      - 'package.json'
+      - 'bun.lock*'
+      - 'flake.*'
+      - 'rust-toolchain*'
+      - 'vite.config.*'
+      - 'vitest.config.*'
+      - 'playwright.config.*'
+      - 'svelte.config.*'
+      - 'tsconfig*.json'
       - .github/workflows/open-grind-testflight.yml
   workflow_dispatch:
     inputs:
@@ -101,11 +114,13 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+          fetch-depth: 0
 
       - name: Determine release intent
         id: release
         env:
           REQUESTED_UPLOAD: ${{ inputs.upload }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
           build="$(/usr/bin/python3 -c 'import json; print(json.load(open("src-tauri/tauri.ios.conf.json"))["bundle"]["iOS"]["bundleVersion"])')"
@@ -117,8 +132,12 @@ jobs:
             fi
             upload=true
           elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12013 ]]; then
-            # One-time automatic release of the requested candidate after merge.
-            upload=true
+            # Only auto-upload when this push introduces the candidate build number.
+            # Source-only pushes at the same number must not re-upload it.
+            previous="$(git show "$BEFORE_SHA:src-tauri/tauri.ios.conf.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["bundle"]["iOS"]["bundleVersion"])')"
+            if [[ "$previous" != "$build" ]]; then
+              upload=true
+            fi
           fi
           printf 'upload=%s\n' "$upload" >> "$GITHUB_OUTPUT"
           printf 'Build %s, upload=%s\n' "$build" "$upload"
