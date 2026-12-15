@@ -444,14 +444,14 @@
 				color-mix(in srgb, var(--background) 70%, var(--glass-surface, var(--card))) 74%,
 				transparent
 			);
-			backdrop-filter: blur(16px) saturate(115%);
+			--nightgilt-dock-backdrop: var(--bd-rail);
 		}
 	}
 	.reference-tabs:global([data-native-painted]) {
 		background: transparent;
 		border-color: transparent;
 		box-shadow: none;
-		backdrop-filter: none;
+		--nightgilt-dock-backdrop: none;
 	}
 	.reference-rail a {
 		display: flex;

@@ -1063,7 +1063,8 @@ textarea,
 }
 
 /* The floating iOS dock supplies the value; its scoped rules also turn it off. */
-[data-slot="navbar"] .dock.ios-dock {
+[data-slot="navbar"] .dock.ios-dock,
+[data-slot="navbar"] .reference-tabs {
 	backdrop-filter: var(--nightgilt-dock-backdrop, none);
 }
 

@@ -46,7 +46,7 @@ const pages = [
 	{ route: "/", title: "Browse", open: () => render(BrowsePage) },
 	{
 		route: "/settings",
-		title: "Me",
+		title: "You",
 		open: () => render(MePage, { props: { data: DATA, params: {} } }),
 	},
 	{
