@@ -31,14 +31,22 @@ jobs:
             return (await response.json()).data;
           }
           const scrub=s=>String(s??'').replace(/https?:\/\/[^\s"'<>]+/gi,'[url]').replace(/(?:\/Users\/)[^/\s]+/g,'/Users/[redacted]').replace(/[A-Za-z0-9_-]{42,}/g,'[opaque]').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,800);
-          const id='26bf41a9-45cf-47ca-b2a0-060075bac0c2';
-          const run=await get('ciBuildRuns/'+id+'?include=workflow,builds');
-          const wf=run?.relationships?.workflow?.data?.id;
-          console.log('Previous internal TestFlight workflow:',JSON.stringify({run:run?.attributes?.number,status:run?.attributes?.completionStatus,workflow:wf,builds:run?.relationships?.builds?.data?.length}));
-          if(wf){
-            const config=await get('ciWorkflows/'+wf+'?include=xcodeVersion,macOsVersion');
-            const a=config?.attributes??{};
-            console.log('Internal workflow allowed branch:',JSON.stringify(a.manualBranchStartCondition??null));
-            console.log('Internal workflow actions:',JSON.stringify((a.actions??[]).map(({name,actionType,platform,buildDistributionAudience})=>({name,actionType,platform,buildDistributionAudience}))));
+          const product='EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const sha='40e49fbba6af01746d18029415a2f413fa5d0c87';
+          const workflows=await get('ciProducts/'+product+'/workflows?limit=100');
+          const w=workflows?.find(x=>x.attributes?.name==='Nightgilt 12013 | internal TestFlight only');
+          if(!w){console.log('Internal workflow not listed by Apple yet');process.exit(0);}
+          const runs=await get('ciWorkflows/'+w.id+'/buildRuns?limit=15');
+          for(const row of (runs??[]).slice(0,4)){
+            const a=row.attributes;
+            if(a.sourceCommit?.commitSha && a.sourceCommit.commitSha!==sha) continue;
+            console.log('Internal Apple build:',JSON.stringify({id:row.id,number:a.number,status:a.executionProgress,result:a.completionStatus,commit:a.sourceCommit?.commitSha}));
+            const builds=await get('ciBuildRuns/'+row.id+'/builds');
+            for(const b of builds??[]){
+              const detail=await get('builds/'+b.id+'/buildBetaDetail');
+              const groups=await get('builds/'+b.id+'/betaGroups');
+              console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,freeGrind:(groups??[]).some(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup)}));
+            }
           }
+          if(!runs?.length)console.log('No internal runs returned yet');
           JS
