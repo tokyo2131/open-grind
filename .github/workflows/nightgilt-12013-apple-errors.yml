@@ -51,6 +51,10 @@ jobs:
               const assigned=Array.isArray(members) ? members.some(x=>x.id===b.id)||internalGroup.attributes?.hasAccessToAllBuilds===true : Array.isArray(direct) ? direct.some(g=>g.attributes?.name==='Free-Grind'&&g.attributes?.isInternalGroup===true) : null;
               const testers=internalGroup ? await get('betaGroups/'+internalGroup.id+'/betaTesters?limit=100') : null;
               const metadata=await get('builds/'+b.id+'?fields%5Bbuilds%5D=version,minOsVersion,processingState,buildAudienceType,expired');
+              for(const compare of [b, ...(members??[]).filter(v=>v.attributes?.version==='12011').slice(0,1)]){
+                const bundles=await get('builds/'+compare.id+'/buildBundles?limit=25');
+                console.log('Build bundle comparison:',JSON.stringify({version:compare.attributes?.version,bundles:(bundles??[]).map(({attributes:x})=>({type:x.bundleType,bundle:x.bundleId,minimum:x.minimumOsVersion,arch:x.supportedArchitectures,required:x.requiredCapabilities,sdk:x.sdkBuild}))}));
+              }
               console.log('Device compatibility:',JSON.stringify({app:6841644564,minOS:metadata?.attributes?.minOsVersion,audience:metadata?.attributes?.buildAudienceType,expired:metadata?.attributes?.expired,groupBuildNumbers:(members??[]).map(m=>m.attributes?.version).filter(v=>/^\d+$/.test(v??'')).slice(0,12)}));
               console.log('Internal TestFlight state:',JSON.stringify({version:b.attributes?.version,id:b.id,processing:b.attributes?.processingState,internal:detail?.attributes?.internalBuildState,autoNotify:detail?.attributes?.autoNotifyEnabled,freeGrind:assigned,buildExplicitlyListed:Array.isArray(members)?members.some(x=>x.id===b.id):null,groupAllBuilds:internalGroup?.attributes?.hasAccessToAllBuilds,groupTesterCount:testers?.length??null,internalGroupId:internalGroup?.id}));
             }
