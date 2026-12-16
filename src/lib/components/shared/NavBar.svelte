@@ -168,7 +168,7 @@
 
 {#snippet label(text: string)}
 	<span class="label" data-label={text}>
-		<span data-slot="navbar-tab-label" class="max-w-full truncate"
+		<span data-slot="navbar-tab-label" class="max-w-full text-center break-words whitespace-normal"
 			>{text}</span
 		>
 	</span>
@@ -459,7 +459,7 @@
 	}
 	.reference-rail a {
 		display: flex;
-		min-height: 3.25rem;
+		min-height: max(3.25rem, calc(1lh + var(--icon-unit, 4px) * 6 + 8px));
 		min-width: 0;
 		position: relative;
 		flex-direction: column;
@@ -492,7 +492,7 @@
 		max-width: 30rem;
 		margin-inline: auto;
 		width: calc(100% - 0.75rem);
-		min-height: 3.9rem;
+		min-height: max(3.9rem, calc(1lh + var(--icon-unit, 4px) * 6 + 8px));
 		padding: 3px;
 		border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
 		border-radius: 2rem;
@@ -531,7 +531,7 @@
 	.dock a {
 		@apply relative inline-flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-input/20 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0;
 		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-		font-size: 10.5px;
+		font-size: 0.65625rem;
 		color: var(--dock-foreground, var(--foreground));
 	}
 

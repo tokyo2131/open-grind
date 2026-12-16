@@ -286,3 +286,13 @@ bool og_private_push_token_dialog(void *pointer, const char *token) {
     [presenter presentViewController:alert animated:YES completion:nil];
     return true;
 }
+
+
+// Read Dynamic Type from the actual iOS webview's trait environment.
+double og_system_text_scale(void *pointer) {
+    if (![NSThread isMainThread] || !pointer) return 0;
+    WKWebView *web = (__bridge WKWebView *)pointer;
+    UIFont *font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody
+                   compatibleWithTraitCollection:web.traitCollection];
+    return font.pointSize / 17.0;
+}

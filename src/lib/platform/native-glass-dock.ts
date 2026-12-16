@@ -25,6 +25,7 @@ export function nativeDockPayload(
 	if (
 		document.visibilityState === "hidden" ||
 		!dock.isConnected ||
+		Number(document.documentElement.dataset.systemTextScale ?? 1) > 1.05 ||
 		dock.closest("[inert], [data-covered], [data-leaving]") ||
 		document.querySelector(
 			'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',

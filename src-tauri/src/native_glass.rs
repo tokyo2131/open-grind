@@ -52,3 +52,25 @@ pub(crate) fn set_privacy_shield(
 		og_set_privacy_shield(webview.inner().cast::<c_void>(), enabled);
 	})
 }
+
+#[tauri::command]
+pub async fn native_system_text_scale(window: WebviewWindow) -> Result<f64, String> {
+	extern "C" {
+		fn og_system_text_scale(webview: *mut c_void) -> f64;
+	}
+	if window.label() != crate::MAIN_WINDOW_LABEL {
+		return Err("Unsupported window".into());
+	}
+	let (sender, receiver) = tokio::sync::oneshot::channel();
+	window.with_webview(move |webview| {
+		let scale = unsafe { og_system_text_scale(webview.inner().cast::<c_void>()) };
+		let _ = sender.send(scale);
+	}).map_err(|err| err.to_string())?;
+	let scale = tokio::time::timeout(Duration::from_millis(800), receiver)
+		.await.map_err(|err| err.to_string())?.map_err(|err| err.to_string())?;
+	if scale.is_finite() && (0.5..=4.0).contains(&scale) {
+		Ok(scale)
+	} else {
+		Err("Invalid system text scale".into())
+	}
+}

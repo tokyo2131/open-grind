@@ -35,6 +35,7 @@
 	import { installScrollGestureBridge } from "#lib/platform/scroll-gesture.ts";
 	import { applySoftKeyboardLayout } from "#lib/platform/soft-keyboard.svelte.ts";
 	import { installSystemBack } from "#lib/platform/system-back-gesture.svelte.ts";
+	import { installSystemTextSize } from "#lib/platform/system-text-size.ts";
 	import { installVoiceOverWatch } from "#lib/platform/voice-over.svelte.ts";
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
@@ -71,6 +72,7 @@
 		const releaseHelperNotices = watchHelperNotices();
 		const hiddenAccountWatch = startHiddenAccountWatch();
 		installSystemBack();
+		const releaseSystemTextSize = installSystemTextSize();
 		installVoiceOverWatch();
 		void hydratePreferences().catch((error: unknown) => {
 			console.error("Failed to hydrate preferences", error);
@@ -79,6 +81,7 @@
 			console.error("Failed to read backdrop compositing", error);
 		});
 		return () => {
+			releaseSystemTextSize();
 			releaseNativeMenuBlock();
 			releaseHoverPointer();
 			releaseContextMenuKey();

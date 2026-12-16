@@ -442,6 +442,8 @@ pub fn run() {
             appearance::backdrop_filter_renders,
             #[cfg(target_os = "ios")]
             native_glass::set_native_glass_dock,
+            #[cfg(target_os = "ios")]
+            native_glass::native_system_text_scale,
             appearance::webview_engine,
             regional::regional_settings,
             app_language::app_languages,
