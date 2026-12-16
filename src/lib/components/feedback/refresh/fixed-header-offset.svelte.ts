@@ -23,11 +23,12 @@ export function fixedHeaderOffset({
 	let px = $state(0);
 
 	$effect(() => {
-		const el = container();
-		if (!enabled() || !el) {
+		const candidate = container();
+		if (!enabled() || !candidate) {
 			px = 0;
 			return;
 		}
+		const el: HTMLElement = candidate;
 
 		let stopped = false;
 		let header: HTMLElement | undefined;
