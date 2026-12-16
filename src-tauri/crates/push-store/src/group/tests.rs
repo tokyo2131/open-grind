@@ -253,7 +253,15 @@ fn every_push_file_stays_readable_after_the_first_unlock_whatever_its_folder_def
 	let set = unsafe {
 		libc::fcntl(folder.as_raw_fd(), SET_PROTECTION_CLASS, COMPLETE)
 	};
-	assert_ne!(set, -1);
+	if set == -1 {
+		let error = io::Error::last_os_error();
+		#[cfg(target_os = "macos")]
+		if matches!(error.raw_os_error(), Some(code) if code == libc::ENOTSUP || code == libc::EOPNOTSUPP) {
+			eprintln!("macOS test volume does not support protection classes; device test still required");
+			return;
+		}
+		panic!("cannot set fixture directory protection class: {error}");
+	}
 
 	let backends = Backends::new();
 	let store = backends.group(directory.clone()).open_for_app().unwrap();
