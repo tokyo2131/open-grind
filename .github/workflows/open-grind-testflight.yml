@@ -26,6 +26,10 @@ on:
         description: Upload this validated build to internal TestFlight (main only)
         type: boolean
         default: false
+      independent_push:
+        description: Build against the explicitly provisioned private Nightgilt relay
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -263,9 +267,10 @@ jobs:
 
       - name: Validate independent relay public configuration without login credentials
         env:
-          NIGHTGILT_PUSH_URL: ${{ vars.NIGHTGILT_PUSH_URL }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ vars.NIGHTGILT_PUSH_RELAY_KEY }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ vars.NIGHTGILT_PUSH_VAPID_KEY }}
+          NIGHTGILT_PUSH_URL: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_REQUESTED: ${{ inputs.independent_push || false }}
         run: |
           python3 - <<'PY'
           import os, sys
@@ -274,7 +279,9 @@ jobs:
           url = os.environ["NIGHTGILT_PUSH_URL"]
           relay = os.environ["NIGHTGILT_PUSH_RELAY_KEY"]
           vapid = os.environ["NIGHTGILT_PUSH_VAPID_KEY"]
-          if any((url, relay, vapid)):
+          if os.environ["NIGHTGILT_PUSH_REQUESTED"] == "true":
+              if not all((url, relay, vapid)):
+                  raise SystemExit("Requested independent relay, but private build configuration is incomplete")
               origin(url)
               pins({"relayKey": relay, "vapidKey": vapid})
               print("PASS: public configuration validated. Runtime login and relay pin match required on device.")
@@ -285,9 +292,9 @@ jobs:
       - name: Build and validate signed TestFlight IPA
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
-          NIGHTGILT_PUSH_URL: ${{ vars.NIGHTGILT_PUSH_URL }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ vars.NIGHTGILT_PUSH_RELAY_KEY }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ vars.NIGHTGILT_PUSH_VAPID_KEY }}
+          NIGHTGILT_PUSH_URL: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
         run: |
           set -euo pipefail
           nix develop .#macos --command env \
