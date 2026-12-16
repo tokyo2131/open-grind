@@ -10,7 +10,8 @@ import type { Profile } from "#lib/model/users/profiles.ts";
 const OUR_ID = 100;
 const OTHER_ID = 200;
 
-const { getProfileMock, page } = vi.hoisted(() => ({
+const { getProfileMock, page, unread } = vi.hoisted(() => ({
+	unread: { value: false },
 	getProfileMock: vi.fn<(profileId: number) => Promise<Profile>>(),
 	page: {
 		url: new URL("https://app.test/settings"),
@@ -25,7 +26,11 @@ vi.mock("#lib/api/users/profiles.ts", async (importOriginal) => ({
 	getProfile: getProfileMock,
 }));
 vi.mock("#lib/chat/conversations-context.svelte.ts", () => ({
-	getOrCreateConversationsState: () => ({ hasUnread: false }),
+	getOrCreateConversationsState: () => ({
+		get hasUnread() {
+			return unread.value;
+		},
+	}),
 }));
 vi.mock("#lib/interest/taps-state.svelte.ts", () => ({
 	getTapsState: () => ({ hasUnseen: false }),
@@ -203,6 +208,84 @@ describe("iOS dock selection", () => {
 		page.route.id = "/(protected)/(navbar)/profile/[profileId]";
 		render(NavBar, { props: { ourProfileId: OUR_ID } });
 		expect(selected()).toEqual(["Activity"]);
+	});
+});
+
+describe("dock icons", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		resetDockSection();
+		page.route.id = "/(protected)/(navbar)/(root)";
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	function icons(container: HTMLElement) {
+		return Object.fromEntries(
+			["browse", "activity", "inbox"].map((tab) => [
+				tab,
+				container
+					.querySelector(`a[data-dock-tab="${tab}"] svg`)
+					?.innerHTML.trim(),
+			]),
+		);
+	}
+
+	it("draws the same glyphs on iOS and the other platforms", () => {
+		runningOn("ios");
+		const ios = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const iosIcons = icons(ios.container);
+		ios.unmount();
+
+		runningOn("android");
+		const android = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const androidIcons = icons(android.container);
+
+		for (const markup of Object.values(iosIcons)) expect(markup).toBeTruthy();
+		expect(androidIcons).toEqual(iosIcons);
+	});
+
+	it("fills only the active tab's glyph", () => {
+		runningOn("ios");
+		const { container } = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const active = icons(container);
+		cleanup();
+		page.route.id = "/(protected)/(navbar)/interest/taps";
+		const other = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const inactive = icons(other.container);
+
+		expect(active.browse).not.toEqual(inactive.browse);
+		expect(active.inbox).toEqual(inactive.inbox);
+		expect(active.activity).not.toEqual(inactive.activity);
+	});
+
+	it("places the unread badge identically on every platform", () => {
+		unread.value = true;
+		try {
+			const badge = (platform: "ios" | "android") => {
+				runningOn(platform);
+				const { container, unmount } = render(NavBar, {
+					props: { ourProfileId: OUR_ID },
+				});
+				const node = container.querySelector(
+					'a[data-dock-tab="inbox"] [data-slot="navbar-badge"]',
+				);
+				const result = {
+					className: node?.getAttribute("class"),
+					besideIcon: node?.parentElement?.querySelector("svg") !== null,
+				};
+				unmount();
+				return result;
+			};
+			const ios = badge("ios");
+			expect(ios.className).toBeTruthy();
+			expect(ios.besideIcon).toBe(true);
+			expect(badge("android")).toEqual(ios);
+		} finally {
+			unread.value = false;
+		}
 	});
 });
 

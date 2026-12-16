@@ -207,7 +207,11 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         if (!accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
         NSInteger active = [p[@"active"] integerValue];
         if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
+        // Same glyphs as the web dock (Phosphor SquaresFour, Lightning,
+        // ChatCircle, User); the selected tab uses the filled variant, as the
+        // web dock does, so the active tab reads the same on both.
         NSArray *symbols = @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"];
+        NSArray *selectedSymbols = @[@"square.grid.2x2.fill", @"bolt.fill", @"bubble.left.fill", @"person.fill"];
         UIFont *font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
         for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/labels.count - 8) { [dock hide]; return false; }
         if (!dock) {
@@ -235,7 +239,8 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
                 UIImage *symbol = [UIImage systemImageNamed:symbols[i]];
                 if (!symbol) { [dock hide]; return false; }
-                [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:symbol]];
+                UIImage *selectedSymbol = [UIImage systemImageNamed:selectedSymbols[i]] ?: symbol;
+                [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:selectedSymbol]];
             }
             [dock setItems:items animated:NO];
             dock.labels = labels;

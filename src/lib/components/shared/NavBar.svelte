@@ -198,11 +198,12 @@
 						<span class="relative">
 							<Icon
 								aria-hidden="true"
-								weight="regular"
+								weight={currentSection === key ? "fill" : "regular"}
 								class="size-6"
 							/>
 							{#if (key === "activity" && hasUnseenTaps) || (key === "inbox" && hasUnread)}
 								<Badge
+									data-slot="navbar-badge"
 									class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
 								/>
 							{/if}
@@ -252,36 +253,11 @@
 					onclick={tabNavigation({ href: "/" })}
 					{@attach tabs.item("browse")}
 				>
-					<svg
-						viewBox="0 0 24 24"
+					<SquaresFourIcon
 						aria-hidden="true"
-						fill={currentTab === "browse" ? "currentColor" : "none"}
-						stroke="currentColor"
-						stroke-width="1.8"
-					>
-						<rect x="2.8" y="2.8" width="7.5" height="7.5" rx="2" />
-						<rect
-							x="13.7"
-							y="2.8"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-						<rect
-							x="2.8"
-							y="13.7"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-						<rect
-							x="13.7"
-							y="13.7"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-					</svg>
+						weight={currentTab === "browse" ? "fill" : "regular"}
+						class="size-6"
+					/>
 					{@render label(t("shell.navBar.tabs.browse"))}
 				</a>
 				<a
@@ -299,25 +275,20 @@
 					})}
 					{@attach tabs.item("activity")}
 				>
-					<svg
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linejoin="round"
-						fill={currentTab === "activity"
-							? "currentColor"
-							: "none"}
-						><path
-							d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"
-						/></svg
-					>
-					{@render label(t("shell.navBar.tabs.activity"))}
-					{#if hasUnseenTaps}
-						<Badge
-							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					<span class="relative">
+						<LightningIcon
+							aria-hidden="true"
+							weight={currentTab === "activity" ? "fill" : "regular"}
+							class="size-6"
 						/>
-					{/if}
+						{#if hasUnseenTaps}
+							<Badge
+								data-slot="navbar-badge"
+								class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
+							/>
+						{/if}
+					</span>
+					{@render label(t("shell.navBar.tabs.activity"))}
 				</a>
 				<a
 					href="/chat"
@@ -331,29 +302,20 @@
 					onclick={tabNavigation({ href: "/chat" })}
 					{@attach tabs.item("inbox")}
 				>
-					<svg
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						fill="none"
-						><path
-							d="M8 17.5c1.4 2 3.9 3.2 7 3.2 1 0 2-.2 3-.5l3.6 1-.9-3.3a6.2 6.2 0 0 0 1.3-3.7c0-2.4-1.4-4.5-3.5-5.7"
-						/><path
-							d="M10 3C5.6 3 2 5.9 2 9.5c0 1.5.6 2.8 1.6 3.9L2.5 17l4-1.2c1.1.4 2.3.7 3.5.7 4.4 0 8-2.9 8-6.5S14.4 3 10 3Z"
-							fill={currentTab === "inbox"
-								? "currentColor"
-								: "none"}
-						/></svg
-					>
-					{@render label(t("shell.navBar.tabs.inbox"))}
-					{#if hasUnread}
-						<Badge
-							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					<span class="relative">
+						<ChatCircleIcon
+							aria-hidden="true"
+							weight={currentTab === "inbox" ? "fill" : "regular"}
+							class="size-6"
 						/>
-					{/if}
+						{#if hasUnread}
+							<Badge
+								data-slot="navbar-badge"
+								class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
+							/>
+						{/if}
+					</span>
+					{@render label(t("shell.navBar.tabs.inbox"))}
 				</a>
 			</div>
 			<a
