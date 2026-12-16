@@ -108,7 +108,10 @@ class LocationRequest {
 	async run({
 		prompt = true,
 		fixTimeoutMs = LOCATION_FIX_TIMEOUT_MS,
-	}: { prompt?: boolean; fixTimeoutMs?: number } = {}): Promise<LocationOutcome> {
+	}: {
+		prompt?: boolean;
+		fixTimeoutMs?: number;
+	} = {}): Promise<LocationOutcome> {
 		if (!isMobilePlatform()) return { status: "unsupported" };
 		const generation = this.#generation.next();
 		this.pending = true;

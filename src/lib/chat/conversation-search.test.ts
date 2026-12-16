@@ -12,7 +12,9 @@ describe("conversation search", () => {
 	it("matches the name ignoring case and accents", () => {
 		expect(matchesConversationSearch(jose, "jose")).toBe(true);
 		expect(matchesConversationSearch(jose, "JOSÉ")).toBe(true);
-		expect(matchesConversationSearch({ name: "Ana María" }, "ana  maria")).toBe(true);
+		expect(
+			matchesConversationSearch({ name: "Ana María" }, "ana  maria"),
+		).toBe(true);
 	});
 
 	it("matches the last message preview too", () => {
@@ -21,7 +23,14 @@ describe("conversation search", () => {
 
 	it("rejects a conversation that matches neither", () => {
 		expect(matchesConversationSearch(jose, "pedro")).toBe(false);
-		expect(matchesConversationSearch({ name: "Sam", preview: null }, "x")).toBe(false);
-		expect(matchesConversationSearch({ name: "Sam", preview: { text: null } }, "x")).toBe(false);
+		expect(
+			matchesConversationSearch({ name: "Sam", preview: null }, "x"),
+		).toBe(false);
+		expect(
+			matchesConversationSearch(
+				{ name: "Sam", preview: { text: null } },
+				"x",
+			),
+		).toBe(false);
 	});
 });

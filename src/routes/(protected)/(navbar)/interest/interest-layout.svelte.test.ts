@@ -133,7 +133,10 @@ describe("Interest tab highlight", () => {
 		)
 			containing = containing.parentElement;
 		expect(containing?.getAttribute("role")).toBe("tablist");
-		expect(containing?.contains(screen.getByRole("link", { name: "Right Now" })))
-			.toBe(false);
+		expect(
+			containing?.contains(
+				screen.getByRole("link", { name: "Right Now" }),
+			),
+		).toBe(false);
 	});
 });

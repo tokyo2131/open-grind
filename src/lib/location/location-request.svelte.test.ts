@@ -17,9 +17,8 @@ vi.mock("@tauri-apps/plugin-geolocation", () => ({
 	requestPermissions: requestPermissionsMock,
 }));
 
-const { FIX_TIMED_OUT, locationRequest } = await import(
-	"./location-request.svelte"
-);
+const { FIX_TIMED_OUT, locationRequest } =
+	await import("./location-request.svelte");
 
 const BERLIN = {
 	timestamp: 0,

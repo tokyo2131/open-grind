@@ -733,11 +733,16 @@ describe("text message typography", () => {
 	afterEach(cleanup);
 
 	it("sets text at the 17 pt body size inside a bubble that leaves the far side clear", () => {
-		const row = renderMessage({ type: "Text", body: { text: "hello there" } });
+		const row = renderMessage({
+			type: "Text",
+			body: { text: "hello there" },
+		});
 		const text = within(row).getByText("hello there");
 		expect(text.dataset.typography).toBe("body");
 		expect(text.classList).toContain("text-[1.0625rem]");
-		const bubble = row.querySelector<HTMLElement>('[data-slot="message-bubble"]');
+		const bubble = row.querySelector<HTMLElement>(
+			'[data-slot="message-bubble"]',
+		);
 		expect(bubble?.classList).toContain("max-w-[min(25rem,80%)]");
 	});
 

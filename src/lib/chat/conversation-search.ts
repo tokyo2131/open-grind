@@ -13,7 +13,10 @@ export function foldSearchText(text: string): string {
 }
 
 export function matchesConversationSearch(
-	{ name, preview }: { name: string; preview?: { text?: string | null } | null },
+	{
+		name,
+		preview,
+	}: { name: string; preview?: { text?: string | null } | null },
 	query: string,
 ): boolean {
 	const needle = foldSearchText(query);
