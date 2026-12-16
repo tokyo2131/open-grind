@@ -78,6 +78,10 @@
 				contentClass="w-full max-w-120 mx-auto"
 				{@attach topChrome}
 			>
+				<a
+					class="flex min-h-11 items-center justify-center rounded-lg text-sm"
+					href="/right-now">{t("shell.navBar.tabs.rightNow")}</a
+				>
 				<Tabs.List class="flex w-full items-center *:flex-1">
 					<span
 						data-slot="interest-tab-chip"
@@ -113,10 +117,6 @@
 						</Tabs.Trigger>
 					{/each}
 				</Tabs.List>
-				<a
-					class="flex min-h-11 items-center justify-center rounded-lg text-sm"
-					href="/right-now">{t("shell.navBar.tabs.rightNow")}</a
-				>
 			</ProgressiveBlur>
 			<InterestPager
 				ourProfileId={data.ourProfileId}

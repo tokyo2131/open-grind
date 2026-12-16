@@ -161,7 +161,7 @@
 							forwardToList:
 								props.onkeydown as KeyboardEventHandler<HTMLInputElement>,
 						})}
-					class="bg-popover text-popover-foreground shadow-md"
+					class="place-search-input bg-popover text-popover-foreground shadow-md"
 				/>
 			{/snippet}
 		</Combobox.Input>
@@ -240,3 +240,13 @@
 		{/snippet}
 	</Combobox.ContentStatic>
 </Combobox.Root>
+
+
+<style>
+	/* Keep keyboard focus visible against the input itself, not the
+	   unpredictable map imagery behind it. */
+	:global(.place-search-input:focus-visible) {
+		outline: 2px solid var(--popover-foreground);
+		outline-offset: -2px;
+	}
+</style>
