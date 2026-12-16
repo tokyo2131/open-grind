@@ -21,6 +21,8 @@
 	const TOAST_GAP_PX = 12;
 
 	const busy = $derived(notificationSettings.enabling === "relay");
+	const host = $derived(notificationSettings.pushServer?.host ?? "");
+	const independent = $derived(currentPlatform() === "ios" && host !== "" && host !== "push.opengrind.org");
 
 	const bodyKey = $derived.by((): PlainMessageKey => {
 		switch (currentPlatform()) {
@@ -71,13 +73,18 @@
 				{t("settings.notifications.consent.title")}
 			</ResponsiveDialog.Title>
 			<ResponsiveDialog.Description class="text-wrap">
-				{t(bodyKey)}
+				{#if independent}
+					The relay at {host} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent.
+				{:else}
+					{t(bodyKey)}
+				{/if}
 			</ResponsiveDialog.Description>
 			<p
 				data-slot="relay-consent-links"
 				class="text-sm text-muted-foreground"
 				{@attach anchorToastsToDrawer}
 			>
+				{#if !independent}
 				<Link
 					href={LEARN_MORE_URL}
 					class="font-medium text-primary underline underline-offset-2"
@@ -85,6 +92,7 @@
 					{t("common.actions.learnMore")}
 				</Link>
 				<span aria-hidden="true">·</span>
+				{/if}
 				<Link
 					href={notificationSettings.pushServer?.privacyPolicy}
 					class="font-medium text-primary underline underline-offset-2"
