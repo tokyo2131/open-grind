@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { dockClearance } from "./dock-clearance";
-
 	import { FLOATING_CHIP_FLY } from "#lib/components/shared/floating-chip.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { fly } from "#lib/util/reduced-motion.ts";
+	import { dockClearance } from "./dock-clearance";
 
 	let {
 		label,
