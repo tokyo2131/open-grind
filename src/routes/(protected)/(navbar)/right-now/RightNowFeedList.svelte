@@ -3,6 +3,7 @@
 	import { RightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
 	import RightNowPostReportSheet from "#lib/components/report/RightNowPostReportSheet.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { holdFocusInPlace } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
@@ -131,7 +132,9 @@
 			}}
 		></div>
 	{/if}
-	<div data-slot="right-now-join-clearance" class="h-12 shrink-0"></div>
+	{#if currentPlatform() !== "ios"}
+		<div data-slot="right-now-join-clearance" class="h-12 shrink-0"></div>
+	{/if}
 {/if}
 
 <RightNowPostReportSheet
