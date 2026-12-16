@@ -6,6 +6,7 @@
 	import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { disguiseAvailable } from "#lib/platform/disguise.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import type { UnimplementedMessageKey } from "#lib/components/feedback/unimplemented.ts";
@@ -56,7 +57,11 @@
 		{/snippet}
 	</Item.Root>
 {/snippet}
-<div class="contents" {@attach rows.container}>
+<div
+	class="contents"
+	data-ios-list={currentPlatform() === "ios" || undefined}
+	{@attach rows.container}
+>
 	{#if disguiseAvailable()}
 		<Item.Root variant="outline">
 			{#snippet child({ props })}

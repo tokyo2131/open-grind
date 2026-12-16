@@ -217,11 +217,3 @@
 	})}
 </div>
 
-<style>
-	[data-ios-list] > :global([data-slot="item"]) {
-		min-height: 48px;
-		border-width: 0 0 1px;
-		border-color: var(--border);
-		border-radius: 0;
-	}
-</style>
