@@ -1,4 +1,4 @@
-#[cfg(feature = "push-e2e")]
+#[cfg(any(feature = "push-e2e", target_os = "ios", test))]
 use push_client::CustomAnchors;
 #[cfg(not(feature = "push-e2e"))]
 use push_client::OfficialAnchors;
@@ -43,6 +43,70 @@ pub const PUSH_SERVER: ServerConfig<'static> = ServerConfig {
 	}),
 };
 
+// A custom relay is deliberately opt-in at build time. These are PUBLIC keys,
+// not Apple provider credentials. Keep the APNs .p8 on the relay host.
+#[cfg(all(any(target_os = "ios", test), not(feature = "push-e2e")))]
+fn independent_config<'a>(
+	url: Option<&'a str>,
+	relay_key: Option<&'a str>,
+	vapid_key: Option<&'a str>,
+) -> Option<ServerConfig<'a>> {
+	let url = url?;
+	let parsed = Url::parse(url).ok()?;
+	if parsed.scheme() != "https"
+		|| parsed.host_str().is_none()
+		|| parsed.host_str() == Some("push.opengrind.org")
+		|| !parsed.username().is_empty()
+		|| parsed.password().is_some()
+		|| parsed.path() != "/"
+		|| parsed.query().is_some()
+		|| parsed.fragment().is_some()
+	{
+		return None;
+	}
+	let config = ServerConfig {
+		url,
+		anchors: Anchors::Custom(CustomAnchors {
+			relay_key: relay_key?,
+			vapid_key: vapid_key?,
+		}),
+	};
+	push_client::PushClient::new(&config).ok()?;
+	Some(config)
+}
+
+#[cfg(target_os = "ios")]
+pub fn nightgilt_server() -> Option<ServerConfig<'static>> {
+	#[cfg(feature = "push-e2e")]
+	return None;
+	#[cfg(not(feature = "push-e2e"))]
+	{
+		use std::sync::OnceLock;
+		static CONFIG: OnceLock<Option<ServerConfig<'static>>> = OnceLock::new();
+		let bundle = objc2_foundation::NSBundle::mainBundle()
+			.bundleIdentifier()
+			.map(|id| id.to_string());
+		if cfg!(demo)
+			|| bundle.as_deref() != Some(crate::api::push::delivery::NIGHTGILT_BUNDLE_IDENTIFIER)
+		{
+			return None;
+		}
+		*CONFIG.get_or_init(|| independent_config(
+			option_env!("NIGHTGILT_PUSH_URL"),
+			option_env!("NIGHTGILT_PUSH_RELAY_KEY"),
+			option_env!("NIGHTGILT_PUSH_VAPID_KEY"),
+		))
+	}
+}
+
+pub fn active_server() -> ServerConfig<'static> {
+	#[cfg(target_os = "ios")]
+	if let Some(config) = nightgilt_server() {
+		return config;
+	}
+	PUSH_SERVER
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PushServerLinks {
@@ -72,6 +136,32 @@ mod tests {
 	use push_client::{CustomAnchors, PushClient};
 
 	use super::*;
+
+	#[cfg(not(feature = "push-e2e"))]
+	#[test]
+	fn independent_relay_requires_https_and_both_valid_pins() {
+		// Public P-256 generator point, for validation tests only.
+		let relay = concat!(
+			"046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
+			"4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+		);
+		let vapid = concat!(
+			"BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW",
+			"sBy9HAHlgGVxGBS1g_Bh6dQxzKmUzqExNEm_l8hArgo",
+		);
+		let origin = "https://relay.example.net";
+		let configured = independent_config(Some(origin), Some(relay), Some(vapid)).unwrap();
+		assert!(matches!(configured.anchors, Anchors::Custom(_)));
+		assert_eq!(links(&configured).privacy_policy, "https://relay.example.net/privacy");
+		for url in ["http://relay.example.net", "https://push.opengrind.org", "https://relay.example.net/path", "https://user@relay.example.net", "https://relay.example.net/?x=1", "https://relay.example.net/#x"] {
+			assert!(independent_config(Some(url), Some(relay), Some(vapid)).is_none(), "{url}");
+		}
+		assert!(independent_config(None, Some(relay), Some(vapid)).is_none());
+		assert!(independent_config(Some(origin), None, Some(vapid)).is_none());
+		assert!(independent_config(Some(origin), Some(relay), None).is_none());
+		assert!(independent_config(Some(origin), Some("bad"), Some(vapid)).is_none());
+		assert!(independent_config(Some(origin), Some(relay), Some("bad")).is_none());
+	}
 
 	fn custom(url: &str) -> ServerConfig<'_> {
 		ServerConfig {
