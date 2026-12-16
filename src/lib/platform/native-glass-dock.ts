@@ -26,7 +26,7 @@ export function nativeDockPayload(
 	if (
 		document.visibilityState === "hidden" ||
 		!dock.isConnected ||
-		dock.closest("[inert]") ||
+		dock.closest("[inert], [data-covered], [data-leaving]") ||
 		document.querySelector(
 			'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',
 		) ||
@@ -55,7 +55,7 @@ export function nativeDockPayload(
 	);
 	if (links.length !== 4) return null;
 	const active = links.findIndex((link) => link.dataset.active === "true");
-	if (active < 0) return null;
+	if (active < 0 || links.filter((link) => link.dataset.active === "true").length !== 1) return null;
 	// Only paint above the currently visible, unobstructed navigation.
 	const rtl = getComputedStyle(dock).direction === "rtl";
 	for (const [index, link] of links.entries()) {
@@ -222,7 +222,7 @@ export function startNativeGlassDock(
 		} else if (
 			records.some(({ target, attributeName }) =>
 				dock.contains(target) ||
-				(attributeName === "inert" &&
+				(["inert", "data-covered", "data-leaving", "hidden"].includes(attributeName ?? "") &&
 					target instanceof Element &&
 					target.contains(dock)),
 			)
@@ -238,6 +238,9 @@ export function startNativeGlassDock(
 			"aria-modal",
 			"open",
 			"inert",
+			"data-covered",
+			"data-leaving",
+			"hidden",
 			"aria-label",
 			"data-active",
 			"data-unread",
@@ -247,6 +250,7 @@ export function startNativeGlassDock(
 	resize.observe(dock);
 	document.addEventListener("visibilitychange", check);
 	document.addEventListener("focusin", check);
+	document.addEventListener("focusout", check);
 	window.addEventListener("resize", check);
 	window.addEventListener("pagehide", hide);
 	// A failed or not-yet-hydrated lock read must never enable a native overlay.
@@ -264,6 +268,7 @@ export function startNativeGlassDock(
 		resize.disconnect();
 		document.removeEventListener("visibilitychange", check);
 		document.removeEventListener("focusin", check);
+		document.removeEventListener("focusout", check);
 		window.removeEventListener("resize", check);
 		window.removeEventListener("pagehide", hide);
 	};
