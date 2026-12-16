@@ -6,7 +6,7 @@
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { selectDelivery } from "#lib/push/delivery.svelte.ts";
-	import { fastModeOptions } from "#lib/push/index.ts";
+	import { fastModeOptions, registerRelay } from "#lib/push/index.ts";
 	import {
 		notificationSettings,
 		offersSlowMode,
@@ -77,6 +77,22 @@
 		notificationSettings.busy || !notificationSettings.enabled,
 	);
 
+	let reauthenticating = $state(false);
+	let relayAuthStatus = $state("");
+	async function reauthenticate(): Promise<void> {
+		if (reauthenticating || locked) return;
+		reauthenticating = true;
+		relayAuthStatus = "";
+		try {
+			await registerRelay();
+			relayAuthStatus = "Relay connection restored.";
+		} catch {
+			relayAuthStatus = "Relay sign-in or registration failed. Retry when your Mac relay is online.";
+		} finally {
+			reauthenticating = false;
+		}
+	}
+
 	function focusSelectedOption(event: Event): void {
 		event.preventDefault();
 		void roving.focus();
@@ -138,5 +154,13 @@
 		</button>
 	{/each}
 </div>
+{#if independent && notificationSettings.delivery === "relay"}
+	<button type="button" class="mt-2 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-primary"
+		disabled={locked || reauthenticating} onclick={() => void reauthenticate()}>
+		{#if reauthenticating}<Spinner aria-hidden="true" />{/if}
+		Reconnect private relay
+	</button>
+	{#if relayAuthStatus}<p role="status" class="px-3 text-sm text-muted-foreground">{relayAuthStatus}</p>{/if}
+{/if}
 <PushAddonAlert onCloseAutoFocus={focusSelectedOption} />
 <RelayConsentSheet onCloseAutoFocus={focusSelectedOption} />
