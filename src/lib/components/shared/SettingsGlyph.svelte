@@ -8,7 +8,9 @@
 		<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5L5 17Z"/><path d="M10 20h4"/>
 	{:else if kind === "privacy"}
 		<path d="M12 2.8 20 6v5.8c0 4.4-3.4 7.8-8 9.4-4.6-1.6-8-5-8-9.4V6Z"/><path d="m8.7 12 2.3 2.3 4.8-5"/>
-	{:else if kind === "security" || kind === "password"}
+	{:else if kind === "discreetIcon"}
+		<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M9 12h6"/>
+	{:else if kind === "security" || kind === "password" || kind === "pin"}
 		<rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="14.5" r=".65" fill="currentColor"/><path d="M12 15.5v1.5"/>
 	{:else if kind === "updates"}
 		<path d="M20 10a8 8 0 1 0-1.5 7.6M20 4v6h-6"/><path d="m12 8 0 5 3 1.5"/>

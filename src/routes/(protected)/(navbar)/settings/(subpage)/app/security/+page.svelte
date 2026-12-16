@@ -4,6 +4,7 @@
 	import { toast } from "svelte-sonner";
 
 	import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
+	import SettingsGlyph from "#lib/components/shared/SettingsGlyph.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { looksLikeIos } from "#lib/platform/os.ts";
@@ -20,7 +21,10 @@
 	});
 </script>
 
-{#snippet rowContent({ title }: { title: string })}
+{#snippet rowContent({ title, kind }: { title: string; kind: string })}
+	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"
+		><SettingsGlyph {kind} /></Item.Media
+	>
 	<Item.Content class="max-cramped:min-w-0">
 		<Item.Title class="inline-block max-w-full min-w-0 truncate">
 			{title}
@@ -52,7 +56,7 @@
 				}}
 				{@attach rows.item(key)}
 			>
-				{@render rowContent({ title })}
+				{@render rowContent({ title, kind: key })}
 			</a>
 		{/snippet}
 	</Item.Root>
@@ -72,6 +76,7 @@
 				>
 					{@render rowContent({
 						title: t("settings.app.discreetAppIcon.title"),
+						kind: "discreetIcon",
 					})}
 				</a>
 			{/snippet}
@@ -89,7 +94,10 @@
 	<Item.Root variant="outline">
 		{#snippet child({ props })}
 			<a href="/settings/app/pin" {...props} {@attach rows.item("pin")}>
-				{@render rowContent({ title: t("settings.app.pin.title") })}
+				{@render rowContent({
+					title: t("settings.app.pin.title"),
+					kind: "pin",
+				})}
 			</a>
 		{/snippet}
 	</Item.Root>

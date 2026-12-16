@@ -63,4 +63,21 @@ describe("settings list pages share the iOS grouped list", () => {
 		expect(css.slice(rule)).toMatch(/border-width:\s*0 0 1px/);
 		expect(css.slice(rule)).toMatch(/min-height:\s*48px/);
 	});
+
+	it.each(Object.entries(PAGES))(
+		"%s settings give every row the same leading settings glyph",
+		(_name, Page) => {
+			runningOn("ios");
+			const { container } = render(Page);
+			const rows = [...container.querySelectorAll('[data-slot="item"]')];
+
+			expect(rows.length).toBeGreaterThan(1);
+			for (const row of rows) {
+				expect(
+					row.querySelector('[data-slot="item-media"] svg.settings-glyph'),
+				).not.toBeNull();
+			}
+		},
+		60_000,
+	);
 });
