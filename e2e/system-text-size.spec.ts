@@ -5,7 +5,12 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 async function openWithText(page: Page, path: string, percent: number, platform: "android" | "ios" = "android") {
 	await installTauriShim(page, { platform });
 	await page.goto(path);
-	await page.locator("main").first().waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
+	// A mobile conversation covers the inbox, so its first <main> is hidden.
+	// Wait for the visible surface actually exercised by this test.
+	const ready = path === DEMO_CONVERSATION
+		? page.getByRole("textbox", { name: "Write a message" })
+		: page.locator('[data-slot="conversations-scroller"]:visible');
+	await ready.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 	await page.evaluate((size) => {
 		document.documentElement.style.setProperty("text-size-adjust", `${size}%`);
 		document.documentElement.style.setProperty("-webkit-text-size-adjust", `${size}%`);
