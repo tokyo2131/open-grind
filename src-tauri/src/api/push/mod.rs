@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Runtime};
 
 use crate::error::AppError;
-use crate::push_server::{links, PushServerLinks, PUSH_SERVER};
+use crate::push_server::{active_server, links, PushServerLinks};
 use crate::state::AppState;
 
 pub async fn release_account<R: Runtime>(
@@ -323,7 +323,7 @@ pub fn push_ios_delivery() -> Option<delivery::IosDelivery> {
 
 #[tauri::command]
 pub fn push_server() -> PushServerLinks {
-	links(&PUSH_SERVER)
+	links(&active_server())
 }
 
 #[tauri::command]
