@@ -256,18 +256,22 @@ test.describe("keyboard access to context menus", () => {
 		await openConversation(page);
 		const button = messageActions(page, GREETING);
 		await button.focus();
-		await page.keyboard.press("Enter");
-		await page
-			.getByRole("menuitem", { name: "Report", exact: true })
-			.focus();
-		await page.keyboard.press("Enter");
-		const sheet = page.getByRole("dialog", { name: "Report Messages" });
-		await expect(sheet).toBeVisible();
+		for (const dismiss of ["escape", "close", "escape"]) {
+			await page.keyboard.press("Enter");
+			await page
+				.getByRole("menuitem", { name: "Report", exact: true })
+				.focus();
+			await page.keyboard.press("Enter");
+			const sheet = page.getByRole("dialog", { name: "Report Messages" });
+			await expect(sheet).toBeVisible();
 
-		await page.keyboard.press("Escape");
+			if (dismiss === "escape") await page.keyboard.press("Escape");
+			else await sheet.getByRole("button", { name: "Close", exact: true }).click();
 
-		await expect(sheet).toBeHidden();
-		await expect(button).toBeFocused();
+			await expect(sheet).toBeHidden();
+			await expect(button).toBeFocused();
+			await expect(button).toHaveAttribute("aria-expanded", "false");
+		}
 	});
 
 	test("Space on a message's menu button opens the menu", async ({

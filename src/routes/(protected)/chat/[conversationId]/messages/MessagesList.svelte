@@ -32,6 +32,12 @@
 
 	let reportOpen = $state(false);
 	let reportProfileId = $state<number | null>(null);
+	let reportReturn: {
+		conversationId: string;
+		messageId: string;
+		opener: HTMLElement | null;
+	} | null = null;
+	let reportGeneration = 0;
 
 	const conversationState = $derived(getConversationState()());
 	setMediaRenewal(() => conversationState.dynamicRefresh.renewMedia());
@@ -68,6 +74,29 @@
 		if (!focusIsLost() || messageIds.length === 0) return;
 		void roving.focus({
 			key: messageIds[Math.min(index, messageIds.length - 1)],
+		});
+	}
+
+	// The report is a separate modal, opened after the native menu disappears.
+	// Its implicit focus target can therefore be body or a removed menu item.
+	// Keep the original keyboard opener across the entire modal handoff.
+	function restoreReportFocus(event: Event) {
+		const returning = reportReturn;
+		reportReturn = null;
+		if (returning === null) return;
+		event.preventDefault();
+		const generation = reportGeneration;
+		void tick().then(() => {
+			requestAnimationFrame(() => {
+				if (reportOpen || generation !== reportGeneration ||
+					conversationState.conversationId !== returning.conversationId) return;
+				const opener = returning.opener;
+				if (opener?.isConnected && !opener.closest("[inert]")) {
+					opener.focus({ preventScroll: true });
+					if (document.activeElement === opener) return;
+				}
+				void roving.focus({ key: returning.messageId, preventScroll: true });
+			});
 		});
 	}
 
@@ -185,9 +214,13 @@
 				? () => conversationState.setReplyTo(message)
 				: undefined}
 			onReport={!isOut && conversationState.profile
-				? () => {
+				? ({ fromKeyboard, opener }) => {
+						reportGeneration++;
 						reportProfileId =
 							conversationState.profile?.profileId ?? null;
+						reportReturn = fromKeyboard && reportProfileId !== null
+							? { conversationId: conversationState.conversationId, messageId: message.messageId, opener }
+							: null;
 						reportOpen = reportProfileId !== null;
 					}
 				: undefined}
@@ -219,5 +252,6 @@
 	<ReportSheet
 		bind:open={reportOpen}
 		target={{ kind: "message", profileId: reportProfileId }}
+		onCloseAutoFocus={restoreReportFocus}
 	/>
 {/if}

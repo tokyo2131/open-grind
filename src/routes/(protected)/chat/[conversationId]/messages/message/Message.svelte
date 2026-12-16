@@ -69,7 +69,7 @@
 		onUnsend?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
-		onReport?: () => void;
+		onReport?: (handoff: { fromKeyboard: boolean; opener: HTMLElement | null }) => void;
 	} = $props();
 
 	const swipe = untrack(() =>
@@ -524,7 +524,7 @@
 		{onUnsend}
 		{onCopyError}
 		{onReply}
-		{onReport}
+		onReport={onReport && (() => onReport({ fromKeyboard: openedByKeyboard, opener: actionsButton }))}
 		{onReact}
 	/>
 {/if}
