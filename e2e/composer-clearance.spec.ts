@@ -72,6 +72,25 @@ const scrollTo = (page: Page, where: "floor" | "middle") =>
 	}, where);
 
 test.describe("messages list clears the composer", () => {
+	test("top clearance follows the actual chat header at enlarged text sizes", async ({ page }) => {
+		await openConversation(page);
+		const measureHeader = () => page.evaluate(() => {
+			const header = document.querySelector<HTMLElement>('[data-slot="conversation-nav-bar"]');
+			const scroller = document.querySelector<HTMLElement>('[data-slot="messages-scroller"]');
+			if (!header || !scroller) throw new Error("chat geometry not available");
+			const style = getComputedStyle(scroller);
+			return { header: header.getBoundingClientRect().height, padding: parseFloat(style.paddingTop), scrollPadding: parseFloat(style.scrollPaddingTop) };
+		});
+		const before = await measureHeader();
+		expect(before.padding - before.header).toBeCloseTo(4, 0);
+		expect(before.scrollPadding).toBeCloseTo(before.padding, 0);
+		await page.evaluate(() => document.documentElement.style.setProperty("--text-rem", "32px"));
+		await expect.poll(async () => (await measureHeader()).header).toBeGreaterThan(before.header);
+		const after = await measureHeader();
+		expect(after.padding - after.header).toBeCloseTo(4, 0);
+		expect(after.scrollPadding).toBeCloseTo(after.padding, 0);
+	});
+
 	test("bottom padding tracks the composer height", async ({ page }) => {
 		await openConversation(page);
 		const collapsed = await measure(page);
