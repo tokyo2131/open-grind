@@ -43,6 +43,8 @@ class ArchiveBuildNumber(unittest.TestCase):
         env.pop("CI_XCODE_CLOUD", None)
         env.pop("CI_BUILD_NUMBER", None)
         env.pop("CI_BRANCH", None)
+        for name in ("NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGILT_PUSH_VAPID_KEY"):
+            env.pop(name, None)
         env.update(variables)
         return subprocess.run(
             [
@@ -86,6 +88,22 @@ class ArchiveBuildNumber(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("NIGHTGILT_PRIVATE_PUSH_TEST",
                          (self.apple / "open-grind.xcodeproj/project.pbxproj").read_text())
+
+    def test_partial_relay_configuration_is_rejected(self):
+        result = self.prepare(NIGHTGILT_PUSH_URL="https://relay.example.net")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.build_numbers(), ["12008", "12008"])
+
+    def test_complete_public_pins_reach_native_archive(self):
+        result = self.prepare(
+            NIGHTGILT_PUSH_URL="https://relay.example.net",
+            NIGHTGILT_PUSH_RELAY_KEY="04" + "11" * 64,
+            NIGHTGILT_PUSH_VAPID_KEY="A" * 87,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        project = (self.apple / "open-grind.xcodeproj/project.pbxproj").read_text()
+        self.assertIn("NIGHTGILT_PUSH_URL=https://relay.example.net", project)
+        self.assertNotIn("APNS_KEY", project)
 
     def test_local_fixture_keeps_the_checked_in_fallback(self):
         result = self.prepare()
