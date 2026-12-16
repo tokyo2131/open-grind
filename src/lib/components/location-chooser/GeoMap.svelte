@@ -238,7 +238,7 @@
 </script>
 
 <div
-	class="nightgilt-map relative isolate h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:rounded-[inherit]"
+	class="nightgilt-map relative h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:rounded-[inherit]"
 >
 	<Map
 		options={{

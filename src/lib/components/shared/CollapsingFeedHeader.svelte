@@ -19,7 +19,6 @@
 	$effect(() => {
 		const element = scroller;
 		if (!element || pinned) {
-			collapsed = false;
 			return;
 		}
 		let anchor = Math.max(0, element.scrollTop);

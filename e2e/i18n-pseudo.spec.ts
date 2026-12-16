@@ -446,9 +446,11 @@ test("the profile note editor, actions menu and report sheet render only pseudo-
 		.locator('[data-slot="report-reasons"] [data-value="IMPERSONATION"]')
 		.click();
 	await dialog.locator('[data-slot="report-locations"]').waitFor();
-	await dialog
-		.locator('[data-slot="drawer-footer"] [data-slot="button"]')
-		.click();
+	const footerButtons = dialog
+		.locator('[data-slot="drawer-footer"]')
+		.getByRole("button");
+	await expect(footerButtons).toHaveCount(2);
+	await footerButtons.nth(1).click();
 	await dialog.locator('[data-slot="report-submitted"]').waitFor();
 	scans.push(await readPseudoText(dialog));
 

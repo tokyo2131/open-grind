@@ -431,7 +431,9 @@ textarea,
 
 /* Safe-area / inset layout vocabulary — see --nav-height / --screen-* tokens above */
 :root {
-	--nav-clear: calc(0.75rem + var(--nav-height) + var(--bar-content-gap));
+	--nav-clear: calc(
+		0.5rem + var(--nav-height) + 0.75rem + var(--bar-content-gap)
+	);
 }
 @utility h-screen-safe {
 	height: var(--screen-safe);

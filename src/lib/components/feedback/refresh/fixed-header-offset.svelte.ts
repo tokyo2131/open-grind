@@ -12,16 +12,17 @@ export function fixedHeaderOffset({
 	$effect(() => {
 		const el = container();
 		if (!enabled() || !el) return;
+		const origin = el.offsetParent ?? el.parentElement;
 		const measure = () => {
 			const header = document.querySelector("[data-fixed-header]");
-			if (!header) {
+			if (!header || !origin) {
 				px = 0;
 				return;
 			}
 			px = Math.max(
 				0,
 				header.getBoundingClientRect().bottom -
-					el.getBoundingClientRect().top,
+					origin.getBoundingClientRect().top,
 			);
 		};
 		void tick().then(measure);

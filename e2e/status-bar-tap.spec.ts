@@ -80,16 +80,16 @@ test("a status-bar tap stops the browse grid, glides it to the top and hides its
 	const stops = await captureInvokes(page, "stop_scroll_momentum");
 	await scrollDown(grid);
 	await expect(button).toBeVisible();
+	const boxAtStop = (await grid.boundingBox())!;
 
 	await tapStatusBar(page);
 
 	await expect(button).toHaveCount(0);
 	await expect.poll(() => scrollTop(grid)).toBe(0);
-	const box = (await grid.boundingBox())!;
 	const sent = (await stops()) as { at: { x: number; y: number } }[];
 	expect(sent).toHaveLength(1);
-	expect(sent[0]!.at.x).toBeCloseTo(box.x + box.width / 2, 0);
-	expect(sent[0]!.at.y).toBeCloseTo(box.y + box.height / 2, 0);
+	expect(sent[0]!.at.x).toBeCloseTo(boxAtStop.x + boxAtStop.width / 2, 0);
+	expect(sent[0]!.at.y).toBeCloseTo(boxAtStop.y + boxAtStop.height / 2, 0);
 });
 
 test("a status-bar tap glides a settings subpage to the top", async ({
@@ -212,9 +212,13 @@ test("a status-bar tap does nothing while a drawer is open over the grid", async
 	await installTauriShim(page, { platform: "ios" });
 	await openGrid(page);
 	const grid = page.locator(GRID_SCROLLER);
-	const scrolled = await scrollDown(grid, { top: 2000 });
 	await page.getByRole("button", { name: "All filters" }).click();
 	await expect(page.getByRole("dialog")).toBeVisible();
+	const scrolled = await grid.evaluate((element) => {
+		element.scrollTop = 2000;
+		return element.scrollTop;
+	});
+	expect(scrolled).toBeGreaterThan(16);
 
 	await tapStatusBar(page);
 	await page.waitForTimeout(600);

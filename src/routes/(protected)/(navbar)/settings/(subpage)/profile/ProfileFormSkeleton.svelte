@@ -20,10 +20,17 @@
 	</div>
 {/snippet}
 
+{#snippet inputField()}
+	<div class="flex flex-col gap-1.5">
+		{@render label()}
+		<Skeleton class="h-9 min-h-11 w-full rounded-full" />
+	</div>
+{/snippet}
+
 {#snippet fieldWithHint()}
 	<div class="flex flex-col gap-1.5">
 		{@render label()}
-		<Skeleton class="h-9 w-full rounded-full" />
+		<Skeleton class="h-9 min-h-11 w-full rounded-full" />
 		<Skeleton class="mx-1 h-4 w-14" />
 	</div>
 {/snippet}
@@ -74,8 +81,8 @@
 			{@render field()}
 			{@render switchRow()}
 		</FieldPair>
-		{@render field()}
-		{@render field()}
+		{@render inputField()}
+		{@render inputField()}
 		{@render field()}
 	</ProfileFormSection>
 
@@ -108,15 +115,15 @@
 	<ProfileFormSection>
 		{@render heading()}
 		{@render field()}
-		{@render field()}
+		{@render inputField()}
 		{@render field()}
 		{@render field()}
 	</ProfileFormSection>
 
 	<ProfileFormSection>
 		{@render heading()}
-		{@render field()}
-		{@render field()}
-		{@render field()}
+		{@render inputField()}
+		{@render inputField()}
+		{@render inputField()}
 	</ProfileFormSection>
 </div>

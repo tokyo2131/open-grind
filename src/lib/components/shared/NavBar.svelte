@@ -494,7 +494,7 @@
 		max-width: 30rem;
 		margin-inline: auto;
 		width: calc(100% - 0.75rem);
-		min-height: max(3.9rem, calc(1lh + var(--icon-unit, 4px) * 6 + 8px));
+		min-height: max(4rem, calc(1lh + var(--icon-unit, 4px) * 6 + 8px));
 		padding: 3px;
 		border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
 		border-radius: 2rem;

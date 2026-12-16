@@ -62,8 +62,14 @@ const liveInbox = (page: Page) =>
 	page.locator(`${LIVE_STACK.base}${OUTSIDE_SCREEN_GHOSTS}`);
 const leftEdge = (locator: Locator) =>
 	locator.evaluate((element) => element.getBoundingClientRect().x);
-const writeMessage = (page: Page) =>
-	activeProfilePane(page).getByRole("link", { name: "Message", exact: true });
+const writeMessage = (
+	page: Page,
+	{ platform }: { platform: "ios" | "android" },
+) =>
+	activeProfilePane(page).getByRole("link", {
+		name: platform === "android" ? "Write a message…" : "Message",
+		exact: true,
+	});
 
 async function conversationOpened(page: Page) {
 	await expect(page).toHaveURL(CONVERSATION, {
@@ -80,7 +86,7 @@ async function openChatFromBrowseProfile(
 	const tiles = await openBrowse(page, { platform });
 	await openTile(page, { tiles, nth: 0 });
 	const slid = await watchRendered(page, { selector: SCREEN_DIM });
-	await writeMessage(page).click();
+	await writeMessage(page, { platform }).click();
 	await conversationOpened(page);
 	expect(await slid(), "a screen slid on the tap").toBe(false);
 	return { tiles };

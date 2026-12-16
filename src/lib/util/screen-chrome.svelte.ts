@@ -13,9 +13,15 @@ function contentClearance({
 }): number {
 	const box = element.getBoundingClientRect();
 	const style = getComputedStyle(element);
+	const bottomTab =
+		edge === "bottom" && element.matches('[data-slot="navbar"]')
+			? element.querySelector<HTMLElement>("[data-dock-tab]")
+			: null;
 	return edge === "top"
 		? box.bottom - parseFloat(style.paddingBottom)
-		: window.innerHeight - (box.top + parseFloat(style.paddingTop));
+		: window.innerHeight -
+				(bottomTab?.getBoundingClientRect().top ??
+					box.top + parseFloat(style.paddingTop));
 }
 
 function edgeChrome(edge: Edge) {

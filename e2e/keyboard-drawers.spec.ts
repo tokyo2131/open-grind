@@ -275,6 +275,10 @@ test.describe("the report sheet", () => {
 		await expect(spam).toBeChecked();
 		await page.keyboard.press("Tab");
 		await expect(
+			overlay.getByRole("button", { name: "Cancel" }),
+		).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(
 			overlay.getByRole("button", { name: "Submit report" }),
 		).toBeFocused();
 		await page.keyboard.press("Enter");

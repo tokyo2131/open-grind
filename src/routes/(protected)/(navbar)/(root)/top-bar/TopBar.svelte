@@ -9,6 +9,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
+	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import GridFilters from "../GridFilters.svelte";
 	import QuickFilters from "./QuickFilters.svelte";
 
@@ -17,7 +18,7 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background px-3 pt-2 pb-3">
+	<div class="min-w-0 bg-background px-3 pt-2 pb-3" {@attach topChrome}>
 		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
 			<LocationChange registerChip={false} showLabel />
 			<Button
