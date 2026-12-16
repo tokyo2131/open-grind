@@ -238,7 +238,7 @@
 		},
 		"discreetAppIcon": {
 			"title": "Discreet App Icon",
-			"description": "Change how Open Grind looks on your home screen and in your app list.",
+			"description": "Change how Nightgilt looks on your home screen and in your app list.",
 			"unimplemented": "Discreet App Icon isn’t implemented yet. Follow the progress in {{issueLink}}.",
 			"stillShown": {
 				"android": "The app’s name still shows in notifications and system settings.",
@@ -283,7 +283,7 @@
 			"biometrics": {
 				"title": "Face ID / Touch ID",
 				"description": "Unlock with Face ID or Touch ID on this iPhone.",
-				"permissionReason": "Open Grind uses Face ID or Touch ID to unlock the app.",
+				"permissionReason": "Nightgilt uses Face ID or Touch ID to unlock the app.",
 				"button": "Unlock with Face ID or Touch ID",
 				"failed": "Face ID or Touch ID didn’t unlock the app."
 			},

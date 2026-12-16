@@ -42,11 +42,11 @@
 	<key>MKSellsDigitalGoods</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Open Grind uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.</string>
+	<string>Nightgilt uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Nightgilt uses the camera when you choose to take a photo for a message.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Open Grind uses your microphone to record voice messages you send in a chat.</string>
+	<string>Nightgilt uses your microphone to record voice messages you send in a chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

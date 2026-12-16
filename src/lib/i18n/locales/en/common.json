@@ -168,13 +168,13 @@
 		}
 	},
 	"location": {
-		"permissionReason": "Open Grind uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.",
+		"permissionReason": "Nightgilt uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.",
 		"errors": {
 			"saveFailed": "Couldn’t save location"
 		}
 	},
 	"microphone": {
-		"permissionReason": "Open Grind uses your microphone to record voice messages you send in a chat."
+		"permissionReason": "Nightgilt uses your microphone to record voice messages you send in a chat."
 	},
 	"genders": {
 		"errors": {
