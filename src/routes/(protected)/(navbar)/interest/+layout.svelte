@@ -29,6 +29,29 @@
 		ids: { tab: `${uid}-tab-${index}`, panel: `${uid}-panel-${index}` },
 	}));
 
+	let interestRoot = $state<HTMLElement>();
+	let headerClearance = $state<number>();
+
+	function measureInterestHeader(header: HTMLElement) {
+		const measure = () => {
+			if (!interestRoot) return;
+			headerClearance = Math.max(
+				0,
+				header.getBoundingClientRect().bottom -
+					interestRoot.getBoundingClientRect().top,
+			);
+		};
+		const observer = new ResizeObserver(measure);
+		observer.observe(header);
+		if (interestRoot) observer.observe(interestRoot);
+		window.addEventListener("resize", measure);
+		measure();
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", measure);
+		};
+	}
+
 	let pagerUnsettled = $state(false);
 	let restingTab = $state<number>();
 	let settling = 0;
@@ -67,7 +90,14 @@
 {@render children()}
 <Tabs.Root activationMode="manual" bind:value={() => routed.href, selectTab}>
 	{#snippet child({ props })}
-		<div {...props} class="interest">
+		<div
+			{...props}
+			class="interest"
+			bind:this={interestRoot}
+			style:--interest-header-clearance={headerClearance === undefined
+				? undefined
+				: `calc(${headerClearance}px + var(--bar-content-gap))`}
+		>
 			<ProgressiveBlur
 				direction="topToBottom"
 				tag="nav"
@@ -77,6 +107,7 @@
 				bgClass="bg-linear-to-b from-background to-transparent"
 				contentClass="w-full max-w-120 mx-auto"
 				{@attach topChrome}
+				{@attach measureInterestHeader}
 			>
 				<a
 					class="flex min-h-11 items-center justify-center rounded-lg text-sm"
@@ -131,6 +162,7 @@
 <style>
 	.interest {
 		timeline-scope: --interest-pager;
+		--interest-header-clearance: calc(4rem + var(--bar-content-gap) + var(--control-growth, 0px));
 	}
 	.tab-chip {
 		translate: calc(var(--routed-tab) * 100%);
