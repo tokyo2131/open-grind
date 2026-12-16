@@ -3,10 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import {
 	type Appearance,
 	colorsOf,
-	foregroundFor,
 	isLight,
+	themeTokens,
 } from "#lib/theme/appearance.ts";
-import { readableAccent } from "#lib/theme/contrast.ts";
 
 type DockPayload = {
 	rect: number[];
@@ -75,6 +74,7 @@ export function nativeDockPayload(
 			return null;
 	}
 	const colors = colorsOf(appearance);
+	const tokens = themeTokens(colors);
 	return {
 		rect: [box.x, box.y, box.width, box.height, window.innerWidth],
 		labels: links.map(
@@ -85,8 +85,8 @@ export function nativeDockPayload(
 		),
 		dots: links.map((link) => link.dataset.unread === "true"),
 		active,
-		accent: readableAccent(colors.accent, colors.background),
-		foreground: foregroundFor(colors.background),
+		accent: tokens["--dock-accent"]!,
+		foreground: tokens["--dock-foreground"]!,
 		light: isLight(colors.background),
 		rtl,
 	};
