@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+	isTabSwitch,
 	dockSectionForRoute,
 	dockTabForRoute,
 	resetDockSection,
@@ -47,5 +48,38 @@ describe("dockSectionForRoute", () => {
 
 	it("always selects exactly one tab, defaulting to Browse", () => {
 		expect(dockSectionForRoute(undefined)).toBe("browse");
+	});
+});
+
+describe("isTabSwitch", () => {
+	it("treats any screen of one tab to any screen of another as a tab switch", () => {
+		expect(
+			isTabSwitch("/(protected)/(navbar)/interest/taps", "/(protected)/chat"),
+		).toBe(true);
+		expect(
+			isTabSwitch(
+				"/(protected)/(navbar)/settings/(subpage)/app/display",
+				"/(protected)/(navbar)/(root)",
+			),
+		).toBe(true);
+		expect(
+			isTabSwitch("/(protected)/(navbar)/(root)", "/(protected)/(navbar)/right-now"),
+		).toBe(true);
+	});
+
+	it("leaves pushes within a tab and shared screens to the stack", () => {
+		expect(
+			isTabSwitch(
+				"/(protected)/(navbar)/settings/(me)",
+				"/(protected)/(navbar)/settings/(subpage)/app",
+			),
+		).toBe(false);
+		expect(
+			isTabSwitch(
+				"/(protected)/(navbar)/(root)",
+				"/(protected)/(navbar)/profile/[profileId]",
+			),
+		).toBe(false);
+		expect(isTabSwitch(null, "/(protected)/chat")).toBe(false);
 	});
 });

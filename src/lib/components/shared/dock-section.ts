@@ -41,3 +41,17 @@ export function dockSectionForRoute(routeId: string | null | undefined): DockTab
 export function resetDockSection(): void {
 	lastSection = "browse";
 }
+
+/**
+ * Whether a navigation moves between two primary tabs (from any screen of one
+ * tab to any screen of another), which iOS presents as a tab switch rather
+ * than a push or pop.
+ */
+export function isTabSwitch(
+	fromRouteId: string | null | undefined,
+	toRouteId: string | null | undefined,
+): boolean {
+	const from = dockTabForRoute(fromRouteId);
+	const to = dockTabForRoute(toRouteId);
+	return from !== null && to !== null && from !== to;
+}

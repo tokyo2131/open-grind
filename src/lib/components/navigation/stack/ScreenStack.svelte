@@ -4,6 +4,7 @@
 	import type { Snippet } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 
+	import { isTabSwitch } from "#lib/components/shared/dock-section.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { attachSystemBackGesture } from "#lib/platform/system-back-gesture.svelte.ts";
 	import { navigationPending } from "#lib/util/history.ts";
@@ -16,7 +17,6 @@
 	let { children }: { children: Snippet } = $props();
 
 	const motion = stackMotion();
-	const iosTabs = new Set(["/", "/right-now", "/chat", "/settings"]);
 
 	let host: HTMLElement | null = $state(null);
 	let dim: HTMLElement | null = $state(null);
@@ -69,8 +69,9 @@
 			!from ||
 			!to ||
 			from === to ||
-			!iosTabs.has(from) ||
-			!iosTabs.has(to)
+			// Any screen of one tab to any screen of another, not only tab
+			// roots, so a switch from a nested screen fades like the rest.
+			!isTabSwitch(navigation.from?.route.id, navigation.to?.route.id)
 		)
 			return finishStackNavigation;
 
