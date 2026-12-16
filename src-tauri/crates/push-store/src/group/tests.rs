@@ -233,10 +233,15 @@ fn an_unreadable_push_key_is_unavailable_for_both_the_app_and_the_extension() {
 }
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]
-fn protection_class(path: &Path) -> libc::c_int {
+fn protection_class(path: &Path) -> io::Result<libc::c_int> {
 	use std::os::fd::AsRawFd;
-	let file = File::open(path).unwrap();
-	unsafe { libc::fcntl(file.as_raw_fd(), GET_PROTECTION_CLASS) }
+	let file = File::open(path)?;
+	let class = unsafe { libc::fcntl(file.as_raw_fd(), GET_PROTECTION_CLASS) };
+	if class == -1 {
+		Err(io::Error::last_os_error())
+	} else {
+		Ok(class)
+	}
 }
 
 #[cfg(any(target_os = "ios", target_os = "macos"))]
@@ -255,12 +260,16 @@ fn every_push_file_stays_readable_after_the_first_unlock_whatever_its_folder_def
 	};
 	if set == -1 {
 		let error = io::Error::last_os_error();
+		// The hosted macOS runner rejects the directory class override
+		// with EINVAL. This is a fixture limitation, not permission to
+		// ignore errors on real push files or on iOS.
 		#[cfg(target_os = "macos")]
-		if matches!(error.raw_os_error(), Some(code) if code == libc::ENOTSUP || code == libc::EOPNOTSUPP) {
-			eprintln!("macOS test volume does not support protection classes; device test still required");
-			return;
-		}
-		panic!("cannot set fixture directory protection class: {error}");
+		let fixture_unavailable = classes_unsupported(&error)
+			|| error.raw_os_error() == Some(libc::EINVAL);
+		#[cfg(target_os = "ios")]
+		let fixture_unavailable = false;
+		assert!(fixture_unavailable, "cannot set fixture directory protection class: {error}");
+		eprintln!("macOS directory class override unavailable; still testing actual push files");
 	}
 
 	let backends = Backends::new();
@@ -275,12 +284,19 @@ fn every_push_file_stays_readable_after_the_first_unlock_whatever_its_folder_def
 	.unwrap();
 
 	for name in [PUSH_KEY_FILE, PUSH_LOCK_FILE, PUSH_LEDGER_FILE] {
-		assert_eq!(
-			protection_class(&directory.join(name)),
-			COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION,
-			"{name}"
-		);
+		let path = directory.join(name);
+		assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600, "{name}");
+		match protection_class(&path) {
+			Ok(class) => assert_eq!(class, COMPLETE_UNTIL_FIRST_USER_AUTHENTICATION, "{name}"),
+			#[cfg(target_os = "macos")]
+			Err(error) if classes_unsupported(&error) => {
+				eprintln!("{name}: macOS volume has no protection classes; verified private permissions");
+			}
+			Err(error) => panic!("{name}: cannot read protection class: {error}"),
+		}
 	}
+	assert_eq!(fs::read(directory.join(PUSH_KEY_FILE)).unwrap().len(), 32);
+	assert!(!fs::read(directory.join(PUSH_LEDGER_FILE)).unwrap().is_empty());
 }
 
 #[cfg(target_os = "macos")]
