@@ -2,7 +2,7 @@ name: Open Grind TestFlight
 
 on:
   push:
-    branches: [main, fix/nightgilt-iphone-layout-20261215]
+    branches: [main, fix/nightgilt-iphone-layout-20261215, fix/nightgilt-12019-device-regressions]
     paths:
       - "src/**"
       - "src-tauri/**"
@@ -93,7 +93,7 @@ jobs:
         run: bun run test:unit
       - name: Exercise narrow layouts, theme persistence and navigation
         if: ${{ !cancelled() }}
-        run: bun run test:e2e -- navbar-layout.spec.ts navbar-avatar.spec.ts theme-studio.spec.ts photo-grid-corners.spec.ts nightgilt-iphone-polish.spec.ts
+        run: bun run test:e2e
       - name: Save rendered iPhone-sized test screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -199,6 +199,9 @@ jobs:
             "$root/lib/rustlib/$host/bin/llvm-objcopy" --version
             bun run test:unit scripts/ios
           '
+
+      - name: Run Rust workspace library regressions
+        run: nix develop .#macos --command bun run test:rust
 
       - name: Restore compiled pinned Tauri tool
         id: tauri_cli
