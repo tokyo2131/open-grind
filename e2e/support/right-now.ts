@@ -11,8 +11,12 @@ export async function goToRightNow(page: Page): Promise<void> {
 	await openGrid(page);
 	await page
 		.getByRole("navigation", { name: "Main" })
-		.getByRole("link", { name: "Right Now" })
+		.getByRole("link", { name: "Activity", exact: true })
 		.click();
+	await expect(page).toHaveURL(/\/(right-now|interest(?:\/[^/]+)?)$/);
+	if (!new URL(page.url()).pathname.endsWith("/right-now")) {
+		await page.getByRole("link", { name: "Right Now", exact: true }).click();
+	}
 	await expect(page).toHaveURL(/\/right-now$/);
 }
 
