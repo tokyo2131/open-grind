@@ -9,6 +9,12 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const { platformMock } = vi.hoisted(() => ({ platformMock: vi.fn(() => "linux") }));
+vi.mock("#lib/platform/os.ts", async (importOriginal) => ({
+	...await importOriginal<typeof import("#lib/platform/os.ts")>(),
+	currentPlatform: platformMock,
+}));
+
 const { reportSheetMock, getRightNowPostReportMock } = vi.hoisted(() => ({
 	reportSheetMock: vi.fn(),
 	getRightNowPostReportMock:
@@ -113,6 +119,7 @@ const reportButtonOf = (name: string) =>
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	platformMock.mockReturnValue("linux");
 	getRightNowPostReportMock.mockResolvedValue(null);
 });
 
@@ -242,6 +249,12 @@ describe("the Right Now feed list's room for the Join pill", () => {
 		const { container } = renderList({ items: [standardPost] });
 
 		expect(clearance(container)).not.toBeNull();
+	});
+
+	it("omits redundant clearance on iOS", () => {
+		platformMock.mockReturnValue("ios");
+		const { container } = renderList({ items: [standardPost] });
+		expect(clearance(container)).toBeNull();
 	});
 
 	it("is left out of the empty state so it stays centered", () => {
