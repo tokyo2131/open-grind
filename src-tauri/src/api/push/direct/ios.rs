@@ -164,7 +164,11 @@ impl Device for IosDevice {
 
 	fn device_token(&self) -> impl Future<Output = Option<String>> + Send {
 		let (sender, receiver) = oneshot::channel();
-		locked(&DEVICE_TOKEN_WAITERS).push(sender);
+		{
+			let mut waiters = locked(&DEVICE_TOKEN_WAITERS);
+			waiters.retain(|waiter| !waiter.is_closed());
+			waiters.push(sender);
+		}
 		on_main_thread(&self.app, MAIN_THREAD_TAG, |mtm| {
 			UIApplication::sharedApplication(mtm)
 				.registerForRemoteNotifications();
@@ -469,6 +473,11 @@ impl Completion {
 
 fn remote_notification(notification: RemoteNotification<'_>) {
 	match notification {
+		RemoteNotification::Registered { device_token } if device_token.is_empty() => {
+			for waiter in locked(&DEVICE_TOKEN_WAITERS).drain(..) {
+				waiter.send(None).ok();
+			}
+		}
 		RemoteNotification::Registered { device_token } => {
 			let token: String = device_token
 				.iter()
