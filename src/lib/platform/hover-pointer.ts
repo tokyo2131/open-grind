@@ -11,7 +11,7 @@ export function trackHoverPointer(): () => void {
 	window.addEventListener(
 		"pointermove",
 		(event) => {
-			if (event.isTrusted && event.buttons === 0) {
+			if (event.isTrusted && event.buttons === 0 && event.pointerType !== "touch") {
 				root.toggleAttribute(HOVER_POINTER_ROOT_ATTRIBUTE, true);
 			}
 		},
