@@ -798,3 +798,36 @@ async fn the_official_path_never_trusts_the_e2e_root() {
 	assert_eq!(official.keys().await, Err(Transient::Tls.into()));
 	assert_eq!(server.paths(), ["/v1/keys"]);
 }
+
+
+fn fixture_access_cookie() -> Option<String> {
+	Some("CF_Authorization=synthetic.session.signature; CF_Binding=synthetic".to_owned())
+}
+
+fn absent_access_cookie() -> Option<String> { None }
+
+#[tokio::test]
+async fn a_custom_access_session_is_sent_to_keys_and_enrollment_but_never_official() {
+	let server = MockServer::start(vec![Identity::web_pki()], Arc::new(|seen, _| {
+		if seen.path == "/v1/keys" {
+			json_answer(200, json!({"relayKey": RELAY_KEY, "vapidKey": VAPID_KEY}))
+		} else {
+			api(seen)
+		}
+	})).await;
+	let client = custom_client(&server.url()).with_custom_access_cookie(fixture_access_cookie).unwrap();
+	client.enroll(&subscription()).await.unwrap();
+	assert_eq!(server.paths(), ["/v1/keys", "/v1/enroll"]);
+	for seen in server.seen() {
+		assert_eq!(seen.header("cookie"), Some("CF_Authorization=synthetic.session.signature; CF_Binding=synthetic"));
+	}
+	assert!(official_client(&server.url(), &[DIGEST]).with_custom_access_cookie(fixture_access_cookie).is_none());
+}
+
+#[tokio::test]
+async fn missing_access_session_stops_before_any_request() {
+	let server = MockServer::start(vec![Identity::web_pki()], Arc::new(|seen, _| api(seen))).await;
+	let client = custom_client(&server.url()).with_custom_access_cookie(absent_access_cookie).unwrap();
+	assert_eq!(client.keys().await, Err(Transient::UnexpectedStatus { status: 401 }.into()));
+	assert!(server.seen().is_empty());
+}
