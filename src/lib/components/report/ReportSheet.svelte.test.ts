@@ -133,12 +133,10 @@ const footerButtons = () =>
 const submitButton = () =>
 	within(slot("drawer-footer")).getByRole("button", {
 		name: t("profile.report.submit"),
-		exact: true,
 	});
 const cancelButton = () =>
 	within(slot("drawer-footer")).getByRole("button", {
 		name: t("common.actions.cancel"),
-		exact: true,
 	});
 const toggleGroupLabel = (slotName: string) =>
 	slot(slotName)
