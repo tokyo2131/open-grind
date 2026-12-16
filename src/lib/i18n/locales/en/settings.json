@@ -130,7 +130,8 @@
 			},
 			"notifications": {
 				"android": "Push notifications, categories",
-				"desktop": "Notification categories"
+				"desktop": "Notification categories",
+				"ios": "Notification status"
 			},
 			"privacy": "Online status, message reads, profile views",
 			"security": {

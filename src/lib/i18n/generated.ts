@@ -1109,6 +1109,7 @@ export interface Messages {
 	"settings.app.sectionDescriptions.display.withoutHaptics": undefined;
 	"settings.app.sectionDescriptions.notifications.android": undefined;
 	"settings.app.sectionDescriptions.notifications.desktop": undefined;
+	"settings.app.sectionDescriptions.notifications.ios": undefined;
 	"settings.app.sectionDescriptions.privacy": undefined;
 	"settings.app.sectionDescriptions.security.iconAndName": undefined;
 	"settings.app.sectionDescriptions.security.iconOnly": undefined;
