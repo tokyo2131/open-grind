@@ -1166,9 +1166,11 @@ textarea,
 
 /* Shared iOS grouped settings list: borderless rows with a hairline
    separator and one row height, used by every settings list page so
-   Account and App settings read the same. Unlayered on purpose, so it
+   Account and App settings read the same. Switch rows join the list the
+   same way instead of each drawing its own bordered card. Unlayered on purpose, so it
    wins over the Item outline variant's utility classes. */
-[data-ios-list] > [data-slot="item"] {
+[data-ios-list] > [data-slot="item"],
+[data-ios-list] > [data-switch-field] {
 	min-height: 48px;
 	border-width: 0 0 1px;
 	border-color: var(--border);
