@@ -16,6 +16,10 @@
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
+	import {
+		dockSectionForRoute,
+		dockTabForRoute,
+	} from "#lib/components/shared/dock-section.ts";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
@@ -74,31 +78,17 @@
 	const taps = untrack(() => getTapsState(ourProfileId));
 	const hasUnseenTaps = $derived(taps.hasUnseen);
 
-	const currentTab = $derived.by(() => {
-		const route = page.route.id ?? "";
-		if (route === "/(protected)/(navbar)/(root)") {
-			return "browse";
-		}
-		if (route === "/(protected)/(navbar)/right-now") {
-			return "activity";
-		}
-		if (route.startsWith("/(protected)/(navbar)/interest")) {
-			return "activity";
-		}
-		if (route === "/(protected)/chat") {
-			return "inbox";
-		}
-		if (route === "/(protected)/(navbar)/settings/(me)") {
-			return "you";
-		}
-		return null;
-	});
-
-	const currentSection = $derived(
+	// Data-active highlight. A conversation in the desktop split view keeps
+	// Inbox as the current section without lighting it up.
+	const currentTab = $derived(
 		page.route.id === "/(protected)/chat/[conversationId]"
-			? "inbox"
-			: currentTab,
+			? null
+			: dockTabForRoute(page.route.id),
 	);
+
+	// Exactly one section is always current, including nested settings and
+	// shared screens such as a profile, so the dock never loses its selection.
+	const currentSection = $derived(dockSectionForRoute(page.route.id));
 
 	const referenceTabs = [
 		{
@@ -130,14 +120,14 @@
 		keys: () => referenceTabs.map(({ key }) => key),
 		orientation: "horizontal",
 		wrap: "loop",
-		restingKey: () => currentSection ?? "browse",
+		restingKey: () => currentSection,
 	});
 
 	const tabs = new RovingFocusState({
 		keys: () => TABS,
 		orientation: "horizontal",
 		wrap: "loop",
-		restingKey: () => currentSection ?? TABS[0],
+		restingKey: () => currentSection,
 	});
 
 	function tabNavigation({

@@ -41,6 +41,7 @@ import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { noteSoftKeyboardOpen } from "#lib/platform/soft-keyboard.svelte.ts";
 import { runningOn } from "#lib/test/platform.ts";
+import { resetDockSection } from "./dock-section.ts";
 import NavBar from "./NavBar.svelte";
 
 function medias(...mediaHashes: string[]): Profile["medias"] {
@@ -162,6 +163,46 @@ describe("NavBar", () => {
 					.getAttribute("tabindex"),
 			).toBe("-1");
 		});
+	});
+});
+
+describe("iOS dock selection", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		runningOn("ios");
+		resetDockSection();
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	function selected() {
+		return screen
+			.getAllByRole("link")
+			.filter((link) => link.dataset.active === "true")
+			.map((link) => link.getAttribute("aria-label"));
+	}
+
+	it("keeps You selected on a nested settings screen", () => {
+		page.route.id = "/(protected)/(navbar)/settings/(subpage)/app/display";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+
+		expect(selected()).toEqual(["You"]);
+		expect(
+			screen.getByRole("link", { name: "You" }).getAttribute("aria-current"),
+		).toBe("page");
+	});
+
+	it("keeps the originating tab selected on a profile", async () => {
+		page.route.id = "/(protected)/(navbar)/interest/taps";
+		const { unmount } = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		expect(selected()).toEqual(["Activity"]);
+		unmount();
+
+		page.route.id = "/(protected)/(navbar)/profile/[profileId]";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		expect(selected()).toEqual(["Activity"]);
 	});
 });
 
