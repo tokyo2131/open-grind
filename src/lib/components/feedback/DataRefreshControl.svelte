@@ -25,6 +25,7 @@
 	} from "./refresh/pull-style";
 	import RefreshDisc from "./refresh/RefreshDisc.svelte";
 	import RefreshTicks from "./refresh/RefreshTicks.svelte";
+	import { RestRow } from "./refresh/rest-height.svelte";
 	import { RestingButtonModel } from "./refresh/resting-button.svelte";
 	import { AT_BOUNDARY_PX } from "./refresh/scroll-chain";
 	import { scrollGeometry } from "./refresh/scroll-geometry";
@@ -49,9 +50,6 @@
 		oninsetchange?: () => void;
 	} = $props();
 
-	const BUTTON_HEIGHT_PX = 32;
-	const REST_GAP_PX = 12;
-	const REST_HEIGHT_PX = BUTTON_HEIGHT_PX + REST_GAP_PX * 2;
 	const { source: PULL_SOURCE, armPx: ARM_PX } = pullStyleHere();
 	const BOUNDARY_SETTLE_MS = 50;
 	const MOUSE_PROBE_MS = BOUNDARY_SETTLE_MS + 70;
@@ -67,7 +65,9 @@
 		enabled: () => position === "top",
 	});
 
+	const restRow = new RestRow();
 	const restingButton = new RestingButtonModel({ probeMs: MOUSE_PROBE_MS });
+	restRow.follow(() => restingButton.offered || restingButton.shown);
 
 	const reveal = new Tween(0, REVEAL_TRANSITION);
 	const buttonSpace = new PacingTween(0, REVEAL_TRANSITION);
@@ -78,7 +78,7 @@
 
 	$effect(() => model.setUpdating(updating));
 	model.onTrigger = () => onrefresh?.();
-	model.getBaseline = () => (restingButton.shown ? REST_HEIGHT_PX : 0);
+	model.getBaseline = () => (restingButton.shown ? restRow.height : 0);
 
 	const activeFace = $derived.by((): IndicatorFace | null => {
 		if (busy) return gestureFace(PULL_SOURCE);
@@ -154,7 +154,7 @@
 			);
 		return Math.min(
 			1,
-			Math.max(0, (buttonSpace.current / REST_HEIGHT_PX) * 1.6 - 0.2),
+			Math.max(0, (buttonSpace.current / restRow.height) * 1.6 - 0.2),
 		);
 	});
 	const anchorEdge = $derived({
@@ -181,7 +181,7 @@
 
 	$effect(() => {
 		void buttonSpace.set(
-			restingButton.shown ? REST_HEIGHT_PX : 0,
+			restingButton.shown ? restRow.height : 0,
 			settleMotion(),
 		);
 	});
@@ -190,7 +190,7 @@
 	const roomOpen = $derived(
 		closingRoomClampsScroll ? restingButton.offered : restingButton.shown,
 	);
-	const contentInset = $derived(roomOpen ? REST_HEIGHT_PX : 0);
+	const contentInset = $derived(roomOpen ? restRow.height : 0);
 	const contentInsetProperty = $derived(
 		position === "top" ? "--refresh-inset-top" : "--refresh-inset-bottom",
 	);
@@ -341,8 +341,8 @@
 					class={[
 						"absolute left-1/2 -translate-x-1/2",
 						{
-							"bottom-3": position === "top",
-							"top-3": position === "bottom",
+							"bottom-[12px]": position === "top",
+							"top-[12px]": position === "bottom",
 						},
 					]}
 					style:opacity={buttonShown ? null : 0}
@@ -395,8 +395,8 @@
 	{@const pointerEvents = buttonShown ? "auto" : "none"}
 	<Button
 		size="sm"
-		class="h-(--height) w-25"
-		style="--height: {BUTTON_HEIGHT_PX}px; pointer-events: {pointerEvents};"
+		class="h-(--height) min-w-25"
+		style="--height: {restRow.buttonHeight}px; pointer-events: {pointerEvents};"
 		tabindex={buttonShown ? undefined : -1}
 		aria-disabled={busy || undefined}
 		aria-busy={busy || undefined}
