@@ -1,3 +1,4 @@
+import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Page, test } from "@playwright/test";
 
 import {
@@ -26,7 +27,7 @@ const SCREENS: Screen[] = [
 		name: "Right Now",
 		open: async (page) => {
 			await openGrid(page);
-			await page.locator('nav a[href="/right-now"]').click();
+			await openRightNowFromGrid(page);
 		},
 		ready: '[data-slot="right-now-post"]',
 	},

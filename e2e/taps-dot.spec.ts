@@ -14,7 +14,7 @@ test("the interest tab dot clears once received taps are opened", async ({
 
 	await expect(page.locator(TAPS_DOT)).toBeVisible();
 
-	await page.getByRole("link", { name: "Interest" }).click();
+	await page.getByRole("link", { name: "Activity", exact: true }).click();
 	await expect(page).toHaveURL(/\/interest\/taps$/);
 	await expect(page.locator(TAPS_DOT)).toHaveCount(0);
 

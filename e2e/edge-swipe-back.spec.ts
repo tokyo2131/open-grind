@@ -307,7 +307,7 @@ test("the iOS edge swipe is on in a chat opened from a profile on Browse and let
 	const profile = page.url();
 
 	await activeProfilePane(page)
-		.getByRole("link", { name: "Write a message…" })
+		.getByRole("link", { name: "Message", exact: true })
 		.click();
 	await expect(page).toHaveURL(/\/chat\//);
 	await backToInbox(page).waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });

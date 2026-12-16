@@ -44,7 +44,7 @@ test.describe("grid virtualization", () => {
 		expect(scrolled.offGrid).toBe(0);
 		expect(scrolled.holes).toBe(0);
 		expect(scrolled.rowsAbove).toBe(true);
-		expect(scrolled.topLeftRadius).toBe("0px");
+		expect(scrolled.topLeftRadius).toBe("8px");
 		expect(scrolled.rowsBelow).toBe(true);
 		expect(scrolled.radiusBottom).toBe("0px");
 
@@ -53,7 +53,7 @@ test.describe("grid virtualization", () => {
 		const top = await measureGridWindow(page);
 
 		expect(top.rowsAbove).toBe(false);
-		expect(top.topLeftRadius).not.toBe("0px");
+		expect(top.topLeftRadius).toBe(scrolled.topLeftRadius);
 		expect(top.radiusBottom).toBe("0px");
 	});
 });

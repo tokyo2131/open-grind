@@ -63,7 +63,7 @@ const liveInbox = (page: Page) =>
 const leftEdge = (locator: Locator) =>
 	locator.evaluate((element) => element.getBoundingClientRect().x);
 const writeMessage = (page: Page) =>
-	activeProfilePane(page).getByRole("link", { name: "Write a message…" });
+	activeProfilePane(page).getByRole("link", { name: "Message", exact: true });
 
 async function conversationOpened(page: Page) {
 	await expect(page).toHaveURL(CONVERSATION, {

@@ -175,7 +175,6 @@
 {/snippet}
 
 {#if ios}
-	{#if currentSection !== null}
 		<nav
 			{...attachments}
 			data-slot="navbar"
@@ -185,6 +184,9 @@
 			{@attach bottomChrome}
 		>
 			<div
+				role="toolbar"
+				aria-label={t("shell.navBar.a11y.sections")}
+				data-slot="navbar-dock"
 				class="reference-tabs mx-auto grid max-w-120 grid-cols-4"
 				bind:this={dock}
 				{@attach referenceFocus.container}
@@ -220,7 +222,6 @@
 				{/each}
 			</div>
 		</nav>
-	{/if}
 {:else}
 	<ProgressiveBlur
 		{...attachments}
@@ -241,6 +242,7 @@
 		<div
 			role="toolbar"
 			aria-label={t("shell.navBar.a11y.sections")}
+			data-slot="navbar-dock"
 			class={[
 				"dock flex items-center justify-center",
 				{ "ios-dock": ios },

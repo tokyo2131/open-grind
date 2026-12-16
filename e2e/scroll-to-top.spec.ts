@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { ensureGridLocation, flownIn, installTauriShim } from "./support/app";
 
 const BUTTON = '[aria-label="Scroll to top"]';
-const NAVBAR_PILL = "nav .links";
+const NAVBAR_PILL = '[data-slot="navbar-dock"]';
 const PROFILE_LINK = 'a[href^="/profile/"]';
 const CONVERSATIONS_SCROLLER = '[data-slot="conversations-scroller"]';
 const GAP_ABOVE_NAVBAR_PX = 12;

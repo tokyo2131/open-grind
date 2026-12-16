@@ -90,24 +90,15 @@ test("Privacy holds the online status, read receipt, profile view and GIPHY swit
 	}
 });
 
-test("Security says its rows aren’t built yet without leaving the page", async ({
-	page,
-}) => {
+test("Security links to the PIN screen and explains the unavailable icon", async ({ page }) => {
 	await openAppSubscreen(page, subscreen("Security"));
-
 	await expect(subpageTitle(page)).toHaveText("Security");
-	for (const [name, issue] of [
-		["Discreet App Icon", "#97"],
-		["PIN", "#50"],
-	] as const) {
-		await page.getByRole("link", { name, exact: true }).click();
-
-		await expect(
-			page.locator(TOAST).getByRole("link", { name: issue }),
-		).toBeVisible();
-		expect(await pathname(page)).toBe(`${APP_SETTINGS}/security`);
-		expect(await page.evaluate(() => location.hash)).toBe("");
-	}
+	await page.getByRole("link", { name: "Discreet App Icon", exact: true }).click();
+	await expect(page.locator(TOAST).getByRole("link", { name: "#97" })).toBeVisible();
+	expect(await pathname(page)).toBe(`${APP_SETTINGS}/security`);
+	await page.getByRole("link", { name: "PIN", exact: true }).click();
+	await expect(page).toHaveURL(/\/settings\/app\/pin$/);
+	await expect(subpageTitle(page)).toHaveText("PIN");
 });
 
 test("Notifications opens from its row", async ({ page }) => {

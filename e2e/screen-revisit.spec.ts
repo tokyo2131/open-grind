@@ -64,7 +64,7 @@ test("reopening Interest keeps the taps list and its scroll offset, with no skel
 
 	await countSkeletonsFrom(page);
 
-	await page.getByRole("link", { name: "Interest" }).click();
+	await page.getByRole("link", { name: "Activity", exact: true }).click();
 	await expect(page).toHaveURL(/\/interest\/taps$/);
 	await expect(page.locator(PROFILE_LINK).first()).toBeVisible();
 	await expect
@@ -119,7 +119,7 @@ test("returning to the grid keeps its scroll offset", async ({ page }) => {
 	await scroller.evaluate((el, top) => el.scrollTo({ top }), SCROLL_TARGET);
 	await expect.poll(() => offsetOfMountedScreen(page)).toBe(SCROLL_TARGET);
 
-	await page.getByRole("link", { name: "Interest" }).click();
+	await page.getByRole("link", { name: "Activity", exact: true }).click();
 	await expect(page).toHaveURL(/\/interest\//);
 	await page.locator(PROFILE_LINK).first().waitFor({ timeout: 60_000 });
 

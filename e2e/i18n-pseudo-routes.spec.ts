@@ -1,3 +1,4 @@
+import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Page, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
 import { sep } from "node:path";
@@ -99,7 +100,7 @@ const routes: readonly RouteCase[] = [
 		prepare: async (page) => {
 			await chooseDemoLocation(page);
 			await page.waitForURL(({ pathname }) => pathname === "/");
-			await page.locator(`nav a[href="${RIGHT_NOW}"]`).click();
+			await openRightNowFromGrid(page);
 		},
 	},
 	{
@@ -116,6 +117,21 @@ const routes: readonly RouteCase[] = [
 		route: "/(protected)/(navbar)/settings/(subpage)/account/blocked",
 		path: `${ACCOUNT}/blocked`,
 		shows: SWITCH,
+	},
+	{
+		route: "/(protected)/(navbar)/settings/(subpage)/account/email",
+		path: `${ACCOUNT}/email`,
+		shows: 'input[type="email"]',
+	},
+	{
+		route: "/(protected)/(navbar)/settings/(subpage)/account/password",
+		path: `${ACCOUNT}/password`,
+		shows: 'input[type="password"]',
+	},
+	{
+		route: "/(protected)/(navbar)/settings/(subpage)/app/pin",
+		path: `${APP}/pin`,
+		shows: "main p",
 	},
 	{
 		route: "/(protected)/(navbar)/settings/(subpage)/account/hidden",

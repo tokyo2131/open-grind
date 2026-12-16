@@ -55,18 +55,18 @@ test.describe("screen insets", () => {
 	});
 });
 
-test.describe("keyboard zoom is disabled", () => {
-	test("the viewport forbids user scaling", async ({ page }) => {
+test.describe("accessible zoom remains available", () => {
+	test("the viewport permits user scaling", async ({ page }) => {
 		await installTauriShim(page, { platform: "macos" });
 		await page.goto("/chat");
 		const content = await page
 			.locator('meta[name="viewport"]')
 			.getAttribute("content");
-		expect(content).toContain("user-scalable=no");
-		expect(content).toContain("maximum-scale=1");
+		expect(content).not.toContain("user-scalable=no");
+		expect(content).not.toMatch(/maximum-scale\s*=\s*1(?:\D|$)/);
 	});
 
-	test("ctrl/cmd +, - and 0 are cancelled instead of zooming", async ({
+	test("ctrl/cmd +, - and 0 are not cancelled by the app", async ({
 		page,
 	}) => {
 		await installTauriShim(page, { platform: "macos" });
@@ -88,7 +88,7 @@ test.describe("keyboard zoom is disabled", () => {
 			}),
 		);
 		for (const { key, prevented } of results) {
-			expect(prevented, `ctrl+${key} is blocked`).toBe(true);
+			expect(prevented, `ctrl+${key} remains available`).toBe(false);
 		}
 	});
 });

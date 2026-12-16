@@ -73,6 +73,7 @@ describe("trackHoverPointer", () => {
 		const { deliver } = startTracking();
 		for (const event of [
 			pointer({ buttons: 1, pointerType: "touch" }),
+			pointer({ buttons: 0, pointerType: "touch" }),
 			pointer({ buttons: 1, pointerType: "mouse" }),
 			pointer({ buttons: 32, pointerType: "pen" }),
 		]) {

@@ -64,6 +64,14 @@
 	{t("browse.rightNow.filters.hosting.label")}
 </QuickFilterButton>
 
+<a
+	href="/interest/taps"
+	class="flex min-h-11 shrink-0 items-center rounded-lg bg-secondary px-3 text-sm whitespace-nowrap"
+	{@attach chips?.chip("interest")}
+>
+	{t("common.sections.interest")}
+</a>
+
 <AgeQuickFilter bind:open={openFilters.age} {filters} />
 <PositionQuickFilter bind:open={openFilters.position} {filters} />
 <HostingQuickFilter bind:open={openFilters.hosting} {filters} />

@@ -252,13 +252,15 @@ test.describe("the quick filter bars", () => {
 			.first()
 			.waitFor({ timeout: RIGHT_NOW_FEED_TIMEOUT });
 		const toolbar = quickFilters(page);
-		await expectVisibleArrowLoop({ page, toolbar, count: 5 });
+		await expectVisibleArrowLoop({ page, toolbar, count: 6 });
 		const age = toolbar.getByRole("button", { name: "Age" });
 		await age.focus();
 		await expectOneTabStop({ page, toolbar, stop: age });
 		await age.focus();
 		await page.keyboard.press("End");
-		expect(await focusedName(page)).toBe("Hosting");
+		expect(await focusedName(page)).toBe("Interest");
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/interest\/taps$/);
 	});
 
 	test("a pressed toggle keeps focus and becomes the Tab stop on click", async ({

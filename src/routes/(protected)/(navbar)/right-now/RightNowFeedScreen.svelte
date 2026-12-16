@@ -70,10 +70,6 @@
 	<QuickFiltersBar inline={ios} contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
-		<a
-			class="flex min-h-11 shrink-0 items-center rounded-lg bg-secondary px-3 text-sm whitespace-nowrap"
-			href="/interest/taps">{t("common.sections.interest")}</a
-		>
 	</QuickFiltersBar>
 {/snippet}
 

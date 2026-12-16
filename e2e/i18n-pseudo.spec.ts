@@ -1,3 +1,4 @@
+import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { DEV_SERVER_URL } from "../playwright.config";
@@ -174,7 +175,7 @@ test("the Right Now feed, its quick-filter drawers, the Join confirmation and th
 		.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 	await runPaletteCommand(page, `@${DEMO_GEOHASH}`);
 	await page.waitForURL(({ pathname }) => pathname === "/");
-	await page.locator('nav a[href="/right-now"]').click();
+	await openRightNowFromGrid(page);
 	const topBar = page.locator("[data-fixed-header]");
 	const posts = page.locator('[data-slot="right-now-post"]');
 	await posts.first().waitFor({ timeout: 60_000 });
@@ -637,7 +638,7 @@ test("ar-XB lays the navigation bar out right to left", async ({ page }) => {
 	await page.goto("/right-now?locale=ar-XB");
 	const navBar = page
 		.getByRole("navigation")
-		.filter({ has: page.locator('a[href="/right-now"]') });
+		.filter({ has: page.locator('[data-dock-tab="activity"]') });
 	const browse = navBar.locator('a[href="/"]');
 	const inbox = navBar.locator('a[href="/chat"]');
 	await browse.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });

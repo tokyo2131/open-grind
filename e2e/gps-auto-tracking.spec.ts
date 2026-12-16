@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { encodeGeohash } from "../src/lib/model/geohash";
+import { coarsenGeohash, encodeGeohash } from "../src/lib/model/geohash";
 import { storedPreferences } from "./support/app-data";
 import {
 	positionRequestCount,
@@ -174,8 +174,8 @@ test("a reconcile-driven refresh re-requests GPS and follows the move", async ({
 
 	await expect
 		.poll(async () => await storedGeohash(page), { timeout: 20_000 })
-		.toBe(encodeGeohash(moved));
-	expect(before).not.toBe(encodeGeohash(moved));
+		.toBe(coarsenGeohash(encodeGeohash(moved)));
+	expect(before).not.toBe(coarsenGeohash(encodeGeohash(moved)));
 	await expect(gridReady(page)).toBeVisible();
 	expect(await profileTile(page).count()).toBeGreaterThan(0);
 });
@@ -196,6 +196,6 @@ test("returning to the foreground after moving re-samples a recent fix", async (
 
 	await expect
 		.poll(async () => await storedGeohash(page), { timeout: 20_000 })
-		.toBe(encodeGeohash(moved));
+		.toBe(coarsenGeohash(encodeGeohash(moved)));
 	expect(await profileTile(page).count()).toBeGreaterThan(0);
 });

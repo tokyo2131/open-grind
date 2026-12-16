@@ -193,7 +193,7 @@ test.describe("on an iPhone in landscape", () => {
 			...safeSpan({
 				viewport: IPHONE_LANDSCAPE,
 				insets: IPHONE_LANDSCAPE_INSETS,
-				gutter: GRID_GUTTER,
+				gutter: 12,
 			}),
 		});
 	});
