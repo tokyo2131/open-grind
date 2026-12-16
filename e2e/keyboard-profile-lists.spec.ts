@@ -50,6 +50,23 @@ function focusedCell(page: Page): Promise<FocusedCell | null> {
 	}, ROW);
 }
 
+// The list is windowed, so once it is scrolled to its end the first row can be
+// unmounted. Number rows by their own aria-rowindex, not their DOM position.
+async function focusedListCell(page: Page): Promise<FocusedCell | null> {
+	const cell = await focusedCell(page);
+	if (cell === null) return null;
+	const rowIndex = await page.evaluate(
+		(rowSelector) =>
+			Number(
+				document.activeElement
+					?.closest(rowSelector)
+					?.getAttribute("aria-rowindex"),
+			),
+		ROW,
+	);
+	return { ...cell, row: rowIndex - 1 };
+}
+
 function focusedInsideBand(page: Page): Promise<boolean> {
 	return page.evaluate(() => {
 		const focused = document.activeElement;
@@ -146,20 +163,24 @@ test.describe("the blocked list from the keyboard", () => {
 		await page.locator(ROW).first().getByRole("link").focus();
 
 		await page.keyboard.press("ArrowRight");
-		expect(await focusedCell(page)).toEqual({ row: 0, cell: "control" });
+		expect(await focusedListCell(page)).toEqual({ row: 0, cell: "control" });
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
-		expect(await focusedCell(page)).toEqual({ row: 2, cell: "control" });
+		expect(await focusedListCell(page)).toEqual({ row: 2, cell: "control" });
 		await page.keyboard.press("ArrowLeft");
 		await page.keyboard.press("ArrowUp");
-		expect(await focusedCell(page)).toEqual({ row: 1, cell: "link" });
+		expect(await focusedListCell(page)).toEqual({ row: 1, cell: "link" });
+		// Home can land on a row the window unmounted; the roving state then
+		// reveals it and focuses it a frame or more later.
 		await page.keyboard.press("End");
-		expect(await focusedCell(page)).toEqual({
+		await expect.poll(() => focusedListCell(page)).toEqual({
 			row: BLOCKED_ROWS - 1,
 			cell: "link",
 		});
 		await page.keyboard.press("Home");
-		expect(await focusedCell(page)).toEqual({ row: 0, cell: "link" });
+		await expect
+			.poll(() => focusedListCell(page))
+			.toEqual({ row: 0, cell: "link" });
 	});
 
 	test("pages down to a row that stays fully in view", async ({ page }) => {
