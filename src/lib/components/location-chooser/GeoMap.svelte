@@ -39,11 +39,15 @@
 		locked = false,
 		initialView,
 		describedBy,
+		goTo,
 	}: {
 		pinPos?: { lat: number; lon: number };
 		locked?: boolean;
 		initialView?: { lat: number; lon: number; zoom: number };
 		describedBy?: string;
+		// A new object moves the map and its pin there, as picking a search
+		// result does; saved places use it.
+		goTo?: { lat: number; lon: number; zoom: number };
 	} = $props();
 
 	const initial = untrack(() => initialView);
@@ -135,6 +139,12 @@
 		const { lat, lng } = at.wrap();
 		pinPos = { lat, lon: lng };
 	}
+
+	$effect(() => {
+		const target = goTo;
+		if (!target || !map || locked) return;
+		untrack(() => movePin(target));
+	});
 
 	$effect(() => {
 		if (!locked || !fix || !map) return;
