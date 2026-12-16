@@ -44,7 +44,7 @@ use crate::api::push::{
 };
 use crate::background_task::{background_hold, BackgroundHold};
 use crate::native_strings::NativeText;
-use crate::push_server::active_server;
+use crate::push_server::{active_server, nightgilt_server};
 use crate::state::AppState;
 use crate::uikit::{observe, on_main_thread, Observer};
 
@@ -120,7 +120,7 @@ impl Device for IosDevice {
 	}
 
 	fn server(&self) -> Option<PushClient> {
-		PushClient::new(&active_server()).ok()
+		configured_client()
 	}
 
 	fn spawner(&self) -> TauriSpawner {
@@ -294,6 +294,63 @@ impl Device for IosDevice {
 	fn submit_refresh(&self, due_seconds: i64) {
 		refresh::submit(due_seconds);
 	}
+}
+
+// This cookie is read directly from the device Keychain, never sent to JS.
+fn access_cookie() -> Option<String> {
+	use std::ffi::{c_char, CStr, CString};
+	extern "C" {
+		fn og_relay_access_cookie(origin: *const c_char) -> *mut c_char;
+		fn og_relay_access_free(value: *mut c_char);
+	}
+	let origin = CString::new(nightgilt_server()?.url).ok()?;
+	let value = unsafe { og_relay_access_cookie(origin.as_ptr()) };
+	if value.is_null() { return None; }
+	let result = unsafe { CStr::from_ptr(value) }.to_str().ok().map(str::to_owned);
+	unsafe { og_relay_access_free(value) };
+	result
+}
+
+fn configured_client() -> Option<PushClient> {
+	let client = PushClient::new(&active_server()).ok()?;
+	if nightgilt_server().is_some() {
+		client.with_custom_access_cookie(access_cookie)
+	} else {
+		Some(client)
+	}
+}
+
+async fn ensure_access(app: &AppHandle) -> Result<(), PushError> {
+	use std::ffi::{c_char, c_void, CString};
+	extern "C" {
+		fn og_relay_access_sign_in(web: *mut c_void, origin: *const c_char, context: *mut c_void,
+			callback: extern "C" fn(*mut c_void, bool)) -> bool;
+	}
+	extern "C" fn completed(context: *mut c_void, success: bool) {
+		let sender = unsafe { Box::from_raw(context.cast::<oneshot::Sender<bool>>()) };
+		let _ = (*sender).send(success);
+	}
+	let Some(config) = nightgilt_server() else { return Ok(()); };
+	static AUTH: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+	let _guard = AUTH.lock().await;
+	let client = configured_client().ok_or(PushError::RelayServerUnavailable)?;
+	if client.keys().await.is_ok() { return Ok(()); }
+	let window = app.get_webview_window(crate::MAIN_WINDOW_LABEL).ok_or(PushError::RelayActionRequired)?;
+	let origin = CString::new(config.url).map_err(|_| PushError::RelayServerUnavailable)?;
+	let (sender, receiver) = oneshot::channel();
+	window.with_webview(move |web| {
+		let context = Box::into_raw(Box::new(sender)).cast::<c_void>();
+		let opened = unsafe { og_relay_access_sign_in(web.inner().cast::<c_void>(),
+			origin.as_ptr(), context, completed) };
+		if !opened { completed(context, false); }
+	}).map_err(|_| PushError::RelayActionRequired)?;
+	if !tokio::time::timeout(Duration::from_secs(310), receiver).await.ok()
+		.and_then(Result::ok).unwrap_or(false) {
+		return Err(PushError::RelayActionRequired);
+	}
+	// The user logged in, but trust is established only after both pins match.
+	client.keys().await.map_err(|_| PushError::RelayServerUnavailable)?;
+	Ok(())
 }
 
 fn put_text(defaults: &NSUserDefaults, key: &str, value: Option<&str>) {
@@ -621,10 +678,12 @@ pub async fn relay_enable(
 	app: &AppHandle,
 	profile_id: String,
 ) -> Result<(), PushError> {
+	ensure_access(app).await?;
 	flow::enable(&of(app), &profile_id).await
 }
 
 pub async fn relay_register(app: &AppHandle) -> Result<(), PushError> {
+	ensure_access(app).await?;
 	flow::register(&of(app)).await
 }
 
