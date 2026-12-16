@@ -74,7 +74,7 @@ function renderMenu() {
 function reportSheetProps() {
 	const [, props] = reportSheetMock.mock.lastCall as [
 		unknown,
-		{ onBlock: () => void },
+		{ onBlock: () => void; onCloseAutoFocus: (event: Event) => void },
 	];
 	return props;
 }
@@ -185,6 +185,27 @@ it("shows a block from the report sheet at once and settles it once confirmed", 
 	expect(markBlocked).toHaveBeenCalledOnce();
 	expect(blocking.settle).toHaveBeenCalledOnce();
 	expect(blocking.revert).not.toHaveBeenCalled();
+});
+
+it("returns focus to the menu button when the report sheet closes", () => {
+	const { trigger } = renderMenu();
+	const event = new Event("closeautofocus", { cancelable: true });
+
+	reportSheetProps().onCloseAutoFocus(event);
+
+	expect(event.defaultPrevented).toBe(true);
+	expect(document.activeElement).toBe(trigger);
+});
+
+it("leaves focus to the sheet when the menu button is inert", () => {
+	const { trigger } = renderMenu();
+	trigger.parentElement?.setAttribute("inert", "");
+	const event = new Event("closeautofocus", { cancelable: true });
+
+	reportSheetProps().onCloseAutoFocus(event);
+
+	expect(event.defaultPrevented).toBe(false);
+	expect(document.activeElement).not.toBe(trigger);
 });
 
 it("closes on Back instead of letting Back leave the profile", async () => {
