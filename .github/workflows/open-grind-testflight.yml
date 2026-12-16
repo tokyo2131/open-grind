@@ -196,7 +196,7 @@ jobs:
               exit 1
             fi
             upload=true
-          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12013 ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12022 ]]; then
             # Only auto-upload when this push introduces the candidate build number.
             # Source-only pushes at the same number must not re-upload it.
             previous="$(git show "$BEFORE_SHA:src-tauri/tauri.ios.conf.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["bundle"]["iOS"]["bundleVersion"])')"
@@ -323,10 +323,10 @@ jobs:
 
       - name: Validate independent relay public configuration without login credentials
         env:
-          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_URL || '' }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
-          NIGHTGILT_PUSH_REQUESTED: ${{ inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') }}
+          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_REQUESTED: ${{ inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true') }}
         run: |
           python3 - <<'PY'
           import os, sys
@@ -348,10 +348,10 @@ jobs:
       - name: Build and validate signed TestFlight IPA
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
-          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_URL || '' }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
-          NIGHTGILT_PUSH_REQUIRED: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && '1' || '0' }}
+          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_REQUIRED: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') || (github.event_name == 'push' && steps.release.outputs.upload == 'true')) && '1' || '0' }}
         run: |
           set -euo pipefail
           nix develop .#macos --command env \
