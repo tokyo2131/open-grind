@@ -395,24 +395,31 @@ test.describe("pull to refresh", () => {
 		});
 	}
 
-	test("an open refresh row follows enlarged root text without clipping the button", async ({ page }) => {
+	test("an open refresh row follows enlarged root text without clipping the button", async ({
+		page,
+	}) => {
 		await openInbox(page, { platform: "macos" });
 		const row = page.locator(CONVERSATION_ROW).first();
 		await revealButtonOver(page, { row });
 		const scroller = page.locator(CONVERSATIONS_SCROLLER);
-		const inset = () => scroller.evaluate((el: HTMLElement) =>
-			parseFloat(el.style.getPropertyValue("--refresh-inset-top")),
-		);
+		const inset = () =>
+			scroller.evaluate((el: HTMLElement) =>
+				parseFloat(el.style.getPropertyValue("--refresh-inset-top")),
+			);
 		await expect.poll(inset).toBe(BUTTON_ROW_PX);
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "32px";
 		});
 		await expect.poll(inset).toBe(72);
-		await expect.poll(async () => (await refreshButton(page).boundingBox())?.height).toBe(48);
-		await expect.poll(async () => {
-			const box = await refreshButton(page).boundingBox();
-			return box ? (await topOf(row)) - box.y - box.height : -Infinity;
-		}).toBeGreaterThanOrEqual(11);
+		await expect
+			.poll(async () => (await refreshButton(page).boundingBox())?.height)
+			.toBe(48);
+		await expect
+			.poll(async () => {
+				const box = await refreshButton(page).boundingBox();
+				return box ? (await topOf(row)) - box.y - box.height : -Infinity;
+			})
+			.toBeGreaterThanOrEqual(11);
 	});
 
 	test("on Browse the tiles slide down in step with the button, so the button never covers the first row", async ({
