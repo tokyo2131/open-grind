@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import ChatCircleIcon from "phosphor-svelte/lib/ChatCircleIcon";
 	import LightningIcon from "phosphor-svelte/lib/LightningIcon";
@@ -17,9 +18,15 @@
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import {
+		type DockTab,
 		dockSectionForRoute,
 		dockTabForRoute,
 	} from "#lib/components/shared/dock-section.ts";
+	import {
+		recordTabVisit,
+		replayTabStack,
+		tabRestorePlan,
+	} from "#lib/components/shared/tab-stacks.ts";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
@@ -90,6 +97,23 @@
 	// shared screens such as a profile, so the dock never loses its selection.
 	const currentSection = $derived(dockSectionForRoute(page.route.id));
 
+	// Each tab keeps its own navigation stack (tab-stacks.ts): record every
+	// screen against the section it belongs to, so switching away and back
+	// returns to the screen the tab was left on.
+	const TAB_ROOTS: Record<DockTab, readonly string[]> = {
+		browse: ["/"],
+		activity: ["/right-now", "/interest", "/interest/taps", "/interest/views"],
+		inbox: ["/chat"],
+		you: ["/settings"],
+	};
+	$effect(() => {
+		recordTabVisit({
+			tab: currentSection,
+			href: page.url.pathname + page.url.search,
+			roots: TAB_ROOTS[currentSection],
+		});
+	});
+
 	const referenceTabs = [
 		{
 			key: "browse",
@@ -131,14 +155,29 @@
 	});
 
 	function tabNavigation({
+		tab,
 		href,
 		landsOn = href,
 	}: {
+		tab: DockTab;
 		href: string;
 		landsOn?: string;
 	}) {
 		return (event: MouseEvent) => {
 			if (!isPlainClick(event)) return;
+
+			if (tab !== currentSection) {
+				const plan = tabRestorePlan({ tab, home: landsOn });
+				if (plan) {
+					event.preventDefault();
+					void replayTabStack({
+						plan,
+						go: (target) => goto(target),
+						current: () => page.url.pathname + page.url.search,
+					});
+					return;
+				}
+			}
 
 			const current = page.url.pathname;
 			if (current === landsOn) {
@@ -192,7 +231,7 @@
 						data-unread={(key === "activity" && hasUnseenTaps) ||
 							(key === "inbox" && hasUnread)}
 						aria-label={t(tabLabel)}
-						onclick={tabNavigation({ href })}
+						onclick={tabNavigation({ tab: key, href })}
 						{@attach referenceFocus.item(key)}
 					>
 						<span class="relative">
@@ -250,7 +289,7 @@
 					aria-current={currentSection === "browse"
 						? "page"
 						: undefined}
-					onclick={tabNavigation({ href: "/" })}
+					onclick={tabNavigation({ tab: "browse", href: "/" })}
 					{@attach tabs.item("browse")}
 				>
 					<SquaresFourIcon
@@ -270,6 +309,7 @@
 						? "page"
 						: undefined}
 					onclick={tabNavigation({
+						tab: "activity",
 						href: "/interest",
 						landsOn: "/interest/taps",
 					})}
@@ -299,7 +339,7 @@
 					aria-current={currentSection === "inbox"
 						? "page"
 						: undefined}
-					onclick={tabNavigation({ href: "/chat" })}
+					onclick={tabNavigation({ tab: "inbox", href: "/chat" })}
 					{@attach tabs.item("inbox")}
 				>
 					<span class="relative">
@@ -324,7 +364,7 @@
 				data-active={currentTab === "you"}
 				aria-label={t("shell.navBar.tabs.you")}
 				aria-current={currentSection === "you" ? "page" : undefined}
-				onclick={tabNavigation({ href: "/settings" })}
+				onclick={tabNavigation({ tab: "you", href: "/settings" })}
 				{@attach tabs.item("you")}
 			>
 				{#if ios}

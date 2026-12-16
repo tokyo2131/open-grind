@@ -370,3 +370,62 @@ describe("navbar under the soft keyboard", () => {
 		expect(nav.hidden).toBe(false);
 	});
 });
+
+describe("per-tab navigation stacks", () => {
+	beforeEach(async () => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		runningOn("ios");
+		resetDockSection();
+		const { resetTabStacks } = await import("./tab-stacks.ts");
+		resetTabStacks();
+		const { goto } = await import("$app/navigation");
+		vi.mocked(goto).mockReset();
+		vi.mocked(goto).mockImplementation(async (target) => {
+			page.url = new URL(String(target), "https://app.test");
+		});
+	});
+
+	afterEach(() => {
+		page.url = new URL("https://app.test/settings");
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	it("returns You to the nested screen it was left on, with its parent behind it for Back", async () => {
+		const { recordTabVisit } = await import("./tab-stacks.ts");
+		recordTabVisit({ tab: "you", href: "/settings", roots: ["/settings"] });
+		recordTabVisit({ tab: "you", href: "/settings/app", roots: ["/settings"] });
+
+		page.url = new URL("https://app.test/chat");
+		page.route.id = "/(protected)/chat";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		screen.getByRole("link", { name: "You" }).click();
+
+		const { goto } = await import("$app/navigation");
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(2));
+		expect(vi.mocked(goto).mock.calls.map(([href]) => href)).toEqual([
+			"/settings",
+			"/settings/app",
+		]);
+	});
+
+	it("opens a tab with no remembered screen at its root as before", async () => {
+		page.url = new URL("https://app.test/chat");
+		page.route.id = "/(protected)/chat";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const you = screen.getByRole("link", { name: "You" });
+		let preventedByNavBar: boolean | undefined;
+		const stopJsdomNavigation = (event: Event) => {
+			preventedByNavBar = event.defaultPrevented;
+			event.preventDefault();
+		};
+		window.addEventListener("click", stopJsdomNavigation);
+		you.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true }),
+		);
+		window.removeEventListener("click", stopJsdomNavigation);
+
+		const { goto } = await import("$app/navigation");
+		expect(goto).not.toHaveBeenCalled();
+		expect(preventedByNavBar).toBe(false);
+	});
+});
