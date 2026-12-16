@@ -116,13 +116,15 @@ API_AVAILABLE(ios(26.0))
 }
 - (void)tabBar:(UITabBar *)bar didSelectItem:(UITabBarItem *)item {
     NSUInteger index = [bar.items indexOfObjectIdenticalTo:item];
-    if (index >= 4 || self.hidden) return;
+    if (index >= 4 || self.hidden || !self.paintToken) return;
     NSString *script = [NSString stringWithFormat:
         @"(()=>{if(document.querySelector('[aria-modal=true],dialog[open],.pswp,[data-slot=app-lock]'))return;"
-         "const tab=document.querySelector('[data-native-painted]')?.querySelectorAll('a[data-dock-tab]')[%lu];"
+         "const owner=document.querySelector('[data-native-painted=\"%@\"]');"
+         "if(!owner||owner.closest('[inert],[data-covered],[data-leaving]'))return;"
+         "const tab=owner.querySelectorAll('a[data-dock-tab]')[%lu];"
          "const r=tab?.getBoundingClientRect();"
          "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))tab.click();})()",
-        (unsigned long)index];
+        self.paintToken, (unsigned long)index];
     [self.web evaluateJavaScript:script completionHandler:nil];
 }
 - (void)interrupted:(NSNotification *)notice {
@@ -214,7 +216,12 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             [web addSubview:dock];
         }
         // The system bar includes the home-indicator inset in its frame.
-        // Sizing it to the floating pill alone crowds its stacked item layout.
+        // Let UIKit apply its own horizontal margins on phones, rather than
+        // applying system margins inside the already inset web capsule.
+        if (web.bounds.size.width < 600) {
+            frame.origin.x = CGRectGetMinX(web.bounds);
+            frame.size.width = CGRectGetWidth(web.bounds);
+        }
         frame.size.height = CGRectGetMaxY(web.bounds) - CGRectGetMinY(frame);
         if (!CGRectEqualToRect(dock.frame, frame)) dock.frame = frame;
         UISemanticContentAttribute direction = [p[@"rtl"] boolValue] ? UISemanticContentAttributeForceRightToLeft : UISemanticContentAttributeForceLeftToRight;
