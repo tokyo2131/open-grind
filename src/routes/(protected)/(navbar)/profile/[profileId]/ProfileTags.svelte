@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getTags } from "#lib/api/users/tags.ts";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
-	import { tagTextByKey } from "#lib/model/users/tags.ts";
+	import { tagLabel, tagTextByKey } from "#lib/model/users/tags.ts";
 
 	let { tags }: { tags: string[] | null } = $props();
 
@@ -24,7 +24,7 @@
 	<div class="mt-4 flex flex-wrap items-center gap-1">
 		{#each tags as tag (tag)}
 			<Badge variant="secondary" class="font-normal">
-				{textByKey.get(tag) ?? tag}
+				{tagLabel(textByKey, tag)}
 			</Badge>
 		{/each}
 	</div>

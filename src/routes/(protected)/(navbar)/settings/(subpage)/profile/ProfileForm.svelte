@@ -61,7 +61,10 @@
 		tribeOptions,
 		vaccineOptions,
 	} from "./options";
-	import { saveProfilePhotoOrder } from "./profile-photo-order";
+	import {
+		saveProfilePhotoOrder,
+		settledProfileBaseline,
+	} from "./profile-photo-order";
 	import ProfileFormSection from "./ProfileFormSection.svelte";
 	import ProfilePicturesUpload from "./ProfilePicturesUpload.svelte";
 
@@ -187,7 +190,7 @@
 			(media) => !removedPhotos.has(media.mediaHash),
 		);
 		try {
-			await Promise.all([
+			const [profileResult, photosResult] = await Promise.allSettled([
 				updateOwnProfile({
 					cacheProfileId: ourProfileId,
 					profile: body,
@@ -198,11 +201,22 @@
 					kept: keptPhotos.map((media) => media.mediaHash),
 				}),
 			]);
-			form.medias = form.medias.filter(
-				(media) => !removedPhotos.has(media.mediaHash),
-			);
-			form.removedPhotos = [];
-			savedForm = { ...sent, medias: keptPhotos, removedPhotos: [] };
+			const photosSaved = photosResult.status === "fulfilled";
+			if (photosSaved) {
+				form.medias = form.medias.filter(
+					(media) => !removedPhotos.has(media.mediaHash),
+				);
+				form.removedPhotos = [];
+			}
+			savedForm = settledProfileBaseline({
+				saved: savedForm,
+				sent,
+				keptPhotos,
+				profileSaved: profileResult.status === "fulfilled",
+				photosSaved,
+			});
+			if (profileResult.status === "rejected") throw profileResult.reason;
+			if (photosResult.status === "rejected") throw photosResult.reason;
 			toast.success(t("settings.profile.saved"));
 		} catch (error) {
 			if (error instanceof ProfileModerationError) {

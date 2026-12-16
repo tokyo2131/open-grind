@@ -20,3 +20,23 @@ describe("isTagKeyOffered", () => {
 		);
 	});
 });
+
+describe("readableTagKey", () => {
+	it.each([
+		["pits", "Pits"],
+		["safer_sex", "Safer sex"],
+		["open-relationship", "Open relationship"],
+		["ftm", "FTM"],
+		["  ", "  "],
+	])("turns %j into %j", async (key, expected) => {
+		const { readableTagKey } = await import("#lib/model/users/tags.ts");
+		expect(readableTagKey(key)).toBe(expected);
+	});
+
+	it("prefers Grindr’s own text when it has one", async () => {
+		const { tagLabel } = await import("#lib/model/users/tags.ts");
+		expect(tagLabel(new Map([["pits", "aisselles"]]), "pits")).toBe(
+			"aisselles",
+		);
+	});
+});

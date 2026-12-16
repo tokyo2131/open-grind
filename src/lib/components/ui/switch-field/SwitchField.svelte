@@ -29,6 +29,7 @@
 
 <Label
 	{id}
+	data-switch-field=""
 	class={cn(
 		"flex items-center space-x-2 rounded-xl border p-4 transition-all hover:bg-muted aria-disabled:opacity-60",
 		className,

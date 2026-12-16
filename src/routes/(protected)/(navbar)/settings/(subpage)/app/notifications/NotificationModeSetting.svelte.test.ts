@@ -22,6 +22,15 @@ vi.mock("#lib/push/delivery.svelte.ts", () => ({
 	continueToAddon: vi.fn(),
 	dismissAddonDialog: vi.fn(),
 }));
+const { registerRelay, relayStatus } = vi.hoisted(() => ({
+	registerRelay: vi.fn<() => Promise<void>>(),
+	relayStatus: vi.fn(() => Promise.resolve(null)),
+}));
+vi.mock("#lib/push/index.ts", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#lib/push/index.ts")>()),
+	registerRelay,
+	relayStatus,
+}));
 vi.mock("#lib/push/ios-delivery.svelte.ts", () => ({
 	deliversDirectlyOnIos,
 	hydrateIosDelivery: vi.fn(),
@@ -233,5 +242,66 @@ describe("the delivery options of an iOS build that delivers directly", () => {
 		expect(await screen.findByText(/processes your Grindr notifications in readable form/)).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("https://push.example.net/privacy");
 		expect(screen.queryByText("Free, secure, private service by Open Grind.")).toBeNull();
+	});
+});
+
+describe("reconnecting an independent iOS relay", () => {
+	beforeEach(() => {
+		runningOn("ios");
+		deliversDirectlyOnIos.mockReturnValue(true);
+		notificationState.mode = "fast";
+		notificationState.fastSource = "relay";
+		notificationState.pushServer = {
+			host: "relay.example.net",
+			privacyPolicy: "https://relay.example.net/privacy",
+		};
+	});
+
+	it("says the relay refused the sign-in when reconnecting hits an authentication error", async () => {
+		registerRelay.mockRejectedValueOnce({
+			kind: "Push",
+			message: { reason: "relayAccountChanged", detail: null },
+		});
+		render(NotificationModeSetting);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: /Reconnect private relay/ }),
+		);
+
+		expect(
+			(await screen.findByRole("status")).textContent,
+		).toMatch(/didn’t accept this account’s sign-in/);
+	});
+
+	it("shows the relay enrolment the native layer reports, separate from delivery", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: null,
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-enrolment"]')
+					?.textContent,
+			).toMatch(/Enrolled with the relay.*not that a notification arrived/),
+		);
+	});
+
+	it("shows a rejected credential as an authentication problem", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: "credential-rejected",
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-enrolment"]')
+					?.textContent,
+			).toMatch(/rejected this account’s credentials/),
+		);
 	});
 });

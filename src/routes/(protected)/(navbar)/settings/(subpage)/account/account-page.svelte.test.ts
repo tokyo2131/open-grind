@@ -19,6 +19,7 @@ vi.mock("#lib/api/settings/account.ts", () => ({ deleteAccount }));
 vi.mock("#lib/api/sign-out.ts", () => ({ signOut }));
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast }));
 
+import { runningOn } from "#lib/test/platform.ts";
 import AccountPage from "./+page.svelte";
 
 const deleteRow = () => screen.getByRole("button", { name: "Delete account" });
@@ -32,6 +33,7 @@ async function confirmDelete() {
 }
 
 beforeEach(() => {
+	runningOn("android");
 	vi.clearAllMocks();
 	deleteAccount.mockResolvedValue(undefined);
 	signOut.mockResolvedValue(undefined);

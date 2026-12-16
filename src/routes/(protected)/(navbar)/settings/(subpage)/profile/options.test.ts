@@ -132,6 +132,12 @@ describe("buildTagOptions", () => {
 		expect(resolveLabel("ftm")).toBe("FTM");
 	});
 
+	it("labels a key the tag list doesn’t carry readably, not as its raw key", () => {
+		const { resolveLabel } = buildTagOptions({ tags, isOffered: () => true });
+
+		expect(resolveLabel("open_relationship")).toBe("Open relationship");
+	});
+
 	it("sorts the offered tags by their text", () => {
 		const { options } = buildTagOptions({ tags, isOffered: () => true });
 

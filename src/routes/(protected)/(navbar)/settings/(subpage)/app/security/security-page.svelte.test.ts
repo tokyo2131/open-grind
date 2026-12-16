@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
 const disguise = vi.hoisted(() => ({ available: false }));
@@ -12,7 +12,10 @@ vi.mock("#lib/platform/disguise.svelte.ts", () => ({
 }));
 
 import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
+import { runningOn } from "#lib/test/platform.ts";
 import SecurityPage from "./+page.svelte";
+
+beforeEach(() => runningOn("android"));
 
 afterEach(() => {
 	cleanup();
