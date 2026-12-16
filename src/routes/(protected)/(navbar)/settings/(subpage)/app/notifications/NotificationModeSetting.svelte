@@ -18,6 +18,7 @@
 	import RelayConsentSheet from "./RelayConsentSheet.svelte";
 
 	const host = $derived(notificationSettings.pushServer?.host ?? "");
+	const independent = $derived(currentPlatform() === "ios" && host !== "" && host !== "push.opengrind.org");
 
 	const platformCopy = $derived.by(
 		(): { relayTitle: string; relayDescription: PlainMessageKey } => {
@@ -120,7 +121,11 @@
 					{/if}
 				</Item.Title>
 				<Item.Description class="line-clamp-none text-wrap">
-					{t(descriptionKeys[option])}
+					{#if independent && option === "relay"}
+						Nightgilt’s independent relay delivers messages and taps through Apple Push Notifications.
+					{:else}
+						{t(descriptionKeys[option])}
+					{/if}
 				</Item.Description>
 			</Item.Content>
 			<Item.Actions class="self-start pt-0.5">
