@@ -4,6 +4,7 @@ import os
 import plistlib
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 apple, cli = map(Path, sys.argv[1:3])
@@ -31,6 +32,21 @@ assert project.count("bun tauri ios xcode-script ") == 1
 assert project.count('shellScript = "bun \\"') == 1
 path = '/opt/homebrew/opt/rustup/bin:/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:$HOME/.cargo/bin:$PATH'
 env = f"export PATH={path} RUSTUP_TOOLCHAIN={toolchain} CMAKE_GENERATOR=Ninja"
+# Build variables contain only a URL and public P-256 verification keys.
+# Never propagate APNs private signing material to the app archive.
+relay_names = ("NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGILT_PUSH_VAPID_KEY")
+relay = {name: os.environ.get(name, "") for name in relay_names}
+if any(relay.values()):
+    if not all(relay.values()):
+        raise SystemExit("Incomplete Nightgilt public relay configuration")
+    url = urllib.parse.urlsplit(relay["NIGHTGILT_PUSH_URL"])
+    if (not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::443)?/?", relay["NIGHTGILT_PUSH_URL"])
+            or not url.hostname or url.hostname.lower().rstrip(".") == "push.opengrind.org"
+            or not re.fullmatch(r"04[0-9a-fA-F]{128}", relay["NIGHTGILT_PUSH_RELAY_KEY"])
+            or not re.fullmatch(r"[A-Za-z0-9_-]{87}", relay["NIGHTGILT_PUSH_VAPID_KEY"])):
+        raise SystemExit("Invalid Nightgilt public relay configuration")
+    env += " " + " ".join(f"{name}={relay[name]}" for name in relay_names)
+
 if (
     os.environ.get("CI_XCODE_CLOUD", "").upper() == "TRUE"
     and os.environ.get("CI_BRANCH") == "fix/nightgilt-regression-20261215"
