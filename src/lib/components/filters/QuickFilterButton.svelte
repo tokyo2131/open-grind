@@ -34,7 +34,7 @@
 	data-active={active || undefined}
 	{onclick}
 	class={{
-		"min-h-11 rounded-xl": true,
+		"h-auto min-h-11 py-1 rounded-xl": true,
 		"bg-popover-foreground text-popover hover:bg-popover-foreground/85 aria-expanded:bg-popover-foreground aria-expanded:text-popover":
 			active,
 		"active:translate-y-px": opensDrawer,
