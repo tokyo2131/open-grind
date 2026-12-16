@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-import { DEFAULT_APPEARANCE } from "#lib/theme/appearance.ts";
-import { startNativeGlassDock } from "./native-glass-dock.ts";
+import { DEFAULT_APPEARANCE, themeTokens, colorsOf } from "#lib/theme/appearance.ts";
+import { nativeDockPayload, startNativeGlassDock } from "./native-glass-dock.ts";
 
 const marker = "data-native-painted";
 let dock: HTMLDivElement;
@@ -205,5 +205,37 @@ describe("native dock paint handoff", () => {
 		await vi.waitFor(() => expect(showStarted).toBe(true));
 		confirmShow(false);
 		await vi.waitFor(() => expect(dock.hasAttribute(marker)).toBe(false));
+	});
+});
+
+describe("native dock eligibility", () => {
+	it("rejects a covered or leaving stack screen", () => {
+		const host = document.createElement("div");
+		document.body.append(host);
+		host.append(dock);
+		try {
+			expect(nativeDockPayload(dock, DEFAULT_APPEARANCE)).not.toBeNull();
+			for (const attribute of ["data-covered", "data-leaving", "inert"]) {
+				host.setAttribute(attribute, "");
+				expect(nativeDockPayload(dock, DEFAULT_APPEARANCE)).toBeNull();
+				host.removeAttribute(attribute);
+			}
+		} finally {
+			document.body.append(dock);
+			host.remove();
+		}
+	});
+
+	it("rejects multiple selected tabs rather than painting an ambiguous route", () => {
+		dock.querySelectorAll("a")[1]!.dataset.active = "true";
+		expect(nativeDockPayload(dock, DEFAULT_APPEARANCE)).toBeNull();
+	});
+
+	it("uses the identical accent and foreground tokens as the fallback dock", () => {
+		const tokens = themeTokens(colorsOf(DEFAULT_APPEARANCE));
+		expect(nativeDockPayload(dock, DEFAULT_APPEARANCE)).toMatchObject({
+			accent: tokens["--dock-accent"],
+			foreground: tokens["--dock-foreground"],
+		});
 	});
 });
