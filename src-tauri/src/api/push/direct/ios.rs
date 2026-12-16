@@ -44,7 +44,7 @@ use crate::api::push::{
 };
 use crate::background_task::{background_hold, BackgroundHold};
 use crate::native_strings::NativeText;
-use crate::push_server::PUSH_SERVER;
+use crate::push_server::active_server;
 use crate::state::AppState;
 use crate::uikit::{observe, on_main_thread, Observer};
 
@@ -120,7 +120,7 @@ impl Device for IosDevice {
 	}
 
 	fn server(&self) -> Option<PushClient> {
-		PushClient::new(&PUSH_SERVER).ok()
+		PushClient::new(&active_server()).ok()
 	}
 
 	fn spawner(&self) -> TauriSpawner {
