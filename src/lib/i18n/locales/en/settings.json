@@ -292,7 +292,9 @@
 				"digit": "Digit {{digit}}",
 				"delete": "Delete",
 				"lock": "App locked",
-				"entered": "PIN digits entered"
+				"enteredNone": "No PIN digits entered",
+				"enteredCount_one": "{{count}} PIN digit entered",
+				"enteredCount_other": "{{count}} PIN digits entered"
 			}
 		},
 		"privacyPolicy": "Privacy policy"

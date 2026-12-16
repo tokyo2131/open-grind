@@ -49,10 +49,14 @@
 	});
 
 	onMount(() => {
-		void readAppLockStatus().then((next) => {
-			status = next;
-			ready = true;
-		}).catch(() => { message = t("settings.app.pin.statusUnavailable"); });
+		void readAppLockStatus()
+			.then((next) => {
+				status = next;
+				ready = true;
+			})
+			.catch(() => {
+				message = t("settings.app.pin.statusUnavailable");
+			});
 	});
 
 	function begin(next: Exclude<Mode, "idle">) {
@@ -75,6 +79,27 @@
 		status = next;
 		noteAppLockChanged(next);
 		idle();
+	}
+
+	// Same hardware-keyboard entry as the lock screen (AppLock.svelte).
+	function onKeydown(event: KeyboardEvent) {
+		if (mode === "idle" || busy || event.defaultPrevented) return;
+		if (event.altKey || event.ctrlKey || event.metaKey) return;
+		const target = event.target;
+		if (
+			target instanceof HTMLElement &&
+			(target.isContentEditable ||
+				target instanceof HTMLInputElement ||
+				target instanceof HTMLTextAreaElement)
+		)
+			return;
+		if (/^[0-9]$/.test(event.key)) {
+			event.preventDefault();
+			void onDigit(event.key);
+		} else if (event.key === "Backspace") {
+			event.preventDefault();
+			draft = deleteDigit(draft);
+		}
 	}
 
 	async function onDigit(digit: string) {
@@ -111,6 +136,8 @@
 		}
 	}
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <p class="text-sm text-muted-foreground">{t("settings.app.pin.description")}</p>
 {#if ready && mode === "idle"}
@@ -177,7 +204,9 @@
 	</div>
 {:else if mode !== "idle"}
 	<div class="flex flex-col items-center gap-6" data-slot="pin-entry">
-		<p class="text-center text-base font-medium">{prompt}</p>
+		<p class="text-center text-base font-medium" aria-live="polite">
+			{prompt}
+		</p>
 		<PinKeypad
 			entry={draft.entry}
 			disabled={busy}

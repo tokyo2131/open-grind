@@ -37,7 +37,7 @@
 	<Button
 		variant="ghost"
 		size="icon-xs"
-		class="rounded-full text-muted-foreground"
+		class="relative rounded-full text-muted-foreground after:absolute after:-inset-2.5"
 		aria-label={t("chat.composer.replyPreview.a11y.cancel")}
 		onclick={onCancel}
 	>

@@ -98,14 +98,25 @@
 />
 
 {#if appLockStatusFailed()}
-	<div class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-4 bg-background p-6" data-slot="app-lock">
+	<div
+		class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-4 bg-background p-6"
+		data-slot="app-lock"
+	>
 		<p role="alert">{t("settings.app.pin.statusUnavailable")}</p>
-		<button class="min-h-11 rounded-md border px-4" onclick={() => void refreshAppLock({ lock: true }).catch(() => {})}>
+		<button
+			class="min-h-11 rounded-md border px-4"
+			onclick={() => void refreshAppLock({ lock: true }).catch(() => {})}
+		>
 			{t("settings.app.pin.retry")}
 		</button>
 	</div>
 {:else if !appLockCanShowContent() && !locked}
-	<div class="fixed inset-0 z-[160000] bg-background" role="status" aria-label={t("settings.app.pin.loading")} data-slot="app-lock"></div>
+	<div
+		class="fixed inset-0 z-[160000] bg-background"
+		role="status"
+		aria-label={t("settings.app.pin.loading")}
+		data-slot="app-lock"
+	></div>
 {:else if locked}
 	<div
 		class="fixed inset-0 z-[160000] flex flex-col items-center justify-center gap-8 bg-background px-6"

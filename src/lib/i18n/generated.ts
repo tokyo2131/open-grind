@@ -1073,7 +1073,8 @@ export interface Messages {
 	"settings.app.language.helpTranslate": undefined;
 	"settings.app.pin.a11y.delete": undefined;
 	"settings.app.pin.a11y.digit": { digit: string };
-	"settings.app.pin.a11y.entered": undefined;
+	"settings.app.pin.a11y.enteredCount": { count: number };
+	"settings.app.pin.a11y.enteredNone": undefined;
 	"settings.app.pin.a11y.keypad": undefined;
 	"settings.app.pin.a11y.lock": undefined;
 	"settings.app.pin.biometrics.button": undefined;

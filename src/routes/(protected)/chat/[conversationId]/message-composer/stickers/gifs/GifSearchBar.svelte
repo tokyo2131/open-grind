@@ -107,6 +107,7 @@
 				<InputGroup.Addon align="inline-end">
 					<InputGroup.Button
 						size="icon-xs"
+						class="relative after:absolute after:-inset-2.5"
 						aria-label={t(
 							"chat.composer.stickers.gifs.a11y.clearSearch",
 						)}

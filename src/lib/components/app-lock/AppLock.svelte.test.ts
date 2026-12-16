@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ipc);
+
+const LOCKED = { enabled: true, biometrics: false, biometricsAvailable: false };
+const WITH_BIOMETRICS = {
+	enabled: true,
+	biometrics: true,
+	biometricsAvailable: true,
+};
+
+type Handler = (args?: Record<string, unknown>) => unknown;
+
+function answer(handlers: Record<string, Handler>) {
+	ipc.invoke.mockImplementation(
+		async (command: string, args?: Record<string, unknown>) => {
+			const handler = handlers[command];
+			if (handler === undefined) throw new Error(`unexpected ${command}`);
+			return handler(args);
+		},
+	);
+}
+
+// The lock state lives at module level, so every test loads a fresh copy of
+// the component, its state and the Svelte runtime they share.
+let tl: typeof import("@testing-library/svelte");
+let screen: typeof import("@testing-library/svelte").screen;
+let fireEvent: typeof import("@testing-library/svelte").fireEvent;
+
+async function mountLock() {
+	tl = await import("@testing-library/svelte");
+	({ screen, fireEvent } = tl);
+	const { default: AppLock } = await import("./AppLock.svelte");
+	const state = await import("#lib/platform/app-lock.svelte.ts");
+	tl.render(AppLock);
+	return state;
+}
+
+const lockDialog = () =>
+	screen.findByRole("dialog", { name: "Enter your PIN" });
+const progress = () => screen.getByRole("img", { name: /PIN digit/ });
+const digit = (value: string) =>
+	screen.getByRole("button", { name: `Digit ${value}` });
+
+async function press(...keys: string[]) {
+	for (const key of keys) await fireEvent.keyDown(window, { key });
+}
+
+beforeEach(() => {
+	vi.resetModules();
+	ipc.invoke.mockReset();
+	vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+});
+
+afterEach(() => {
+	tl?.cleanup();
+	vi.restoreAllMocks();
+});
+
+describe("AppLock", () => {
+	it("covers the app while the lock status is still loading", async () => {
+		ipc.invoke.mockImplementation(() => new Promise(() => {}));
+		const state = await mountLock();
+
+		expect(screen.getByRole("status")).toBeTruthy();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(state.appLockCanShowContent()).toBe(false);
+	});
+
+	it("keeps the app covered and offers a retry when the lock status can't be read", async () => {
+		let reads = 0;
+		answer({
+			app_lock_status: () => {
+				reads += 1;
+				if (reads === 1) throw new Error("Keychain read failed");
+				return LOCKED;
+			},
+		});
+		const state = await mountLock();
+
+		expect((await screen.findByRole("alert")).textContent).not.toBe("");
+		expect(state.appLockCanShowContent()).toBe(false);
+		await fireEvent.click(screen.getByRole("button"));
+
+		await lockDialog();
+		expect(state.appLockCanShowContent()).toBe(false);
+	});
+
+	it("shows nothing and reveals content when no PIN is set", async () => {
+		answer({ app_lock_status: () => ({ ...LOCKED, enabled: false }) });
+		const state = await mountLock();
+
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("announces how many digits have been entered", async () => {
+		answer({ app_lock_status: () => LOCKED });
+		await mountLock();
+		await lockDialog();
+
+		expect(progress().getAttribute("aria-label")).toBe(
+			"No PIN digits entered",
+		);
+		await fireEvent.click(digit("1"));
+		expect(progress().getAttribute("aria-label")).toBe(
+			"1 PIN digit entered",
+		);
+		await fireEvent.click(digit("2"));
+		expect(progress().getAttribute("aria-label")).toBe(
+			"2 PIN digits entered",
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		expect(progress().getAttribute("aria-label")).toBe(
+			"1 PIN digit entered",
+		);
+	});
+
+	it("unlocks with the right PIN typed on a hardware keyboard", async () => {
+		const verify = vi.fn();
+		answer({ app_lock_status: () => LOCKED, app_lock_verify: verify });
+		const state = await mountLock();
+		await lockDialog();
+
+		await press("1", "9", "Backspace", "2", "3", "4");
+
+		await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(verify).toHaveBeenCalledExactlyOnceWith({ pin: "1234" });
+		expect(state.appLockCanShowContent()).toBe(true);
+	});
+
+	it("says the PIN was wrong, clears the entry and stays locked", async () => {
+		answer({
+			app_lock_status: () => LOCKED,
+			app_lock_verify: () => {
+				throw { reason: "wrongPin" };
+			},
+		});
+		const state = await mountLock();
+		await lockDialog();
+
+		for (const value of ["0", "0", "0", "0"])
+			await fireEvent.click(digit(value));
+
+		expect((await screen.findByRole("alert")).textContent).toBe(
+			"That PIN is incorrect.",
+		);
+		expect(progress().getAttribute("aria-label")).toBe(
+			"No PIN digits entered",
+		);
+		expect(await lockDialog()).toBeTruthy();
+		expect(state.appLockCanShowContent()).toBe(false);
+	});
+
+	it("tells a keystore failure apart from a wrong PIN", async () => {
+		answer({
+			app_lock_status: () => LOCKED,
+			app_lock_verify: () => {
+				throw { reason: "store" };
+			},
+		});
+		await mountLock();
+		await lockDialog();
+
+		await press("1", "2", "3", "4");
+
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).not.toBe("That PIN is incorrect.");
+		expect(alert.textContent).not.toBe("");
+	});
+
+	it("locks again when the app goes to the background after unlocking", async () => {
+		answer({ app_lock_status: () => LOCKED, app_lock_verify: () => {} });
+		const state = await mountLock();
+		await lockDialog();
+		await press("1", "2", "3", "4");
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+
+		const visibility = vi.spyOn(document, "visibilityState", "get");
+		visibility.mockReturnValue("hidden");
+		document.dispatchEvent(new Event("visibilitychange"));
+
+		expect(state.appLockCanShowContent()).toBe(false);
+		expect(await lockDialog()).toBeTruthy();
+	});
+
+	it("ignores digits typed while the app is unlocked", async () => {
+		const verify = vi.fn();
+		answer({ app_lock_status: () => LOCKED, app_lock_verify: verify });
+		const state = await mountLock();
+		await lockDialog();
+		await press("1", "2", "3", "4");
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+
+		await press("5", "6", "7", "8");
+
+		expect(verify).toHaveBeenCalledOnce();
+	});
+
+	it("offers Face ID or Touch ID when enabled and unlocks with it", async () => {
+		let allow = false;
+		const biometric = vi.fn(() => {
+			if (!allow) throw { reason: "biometricsFailed" };
+		});
+		answer({
+			app_lock_status: () => WITH_BIOMETRICS,
+			app_lock_unlock_biometrics: biometric,
+		});
+		const state = await mountLock();
+		await lockDialog();
+		await vi.waitFor(() => expect(biometric).toHaveBeenCalledOnce());
+		expect(screen.queryByRole("alert")).toBeNull();
+
+		allow = true;
+		await fireEvent.click(
+			screen.getByRole("button", {
+				name: "Unlock with Face ID or Touch ID",
+			}),
+		);
+
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(biometric).toHaveBeenCalledTimes(2);
+	});
+
+	it("explains a failed Face ID or Touch ID attempt the user asked for", async () => {
+		answer({
+			app_lock_status: () => WITH_BIOMETRICS,
+			app_lock_unlock_biometrics: () => {
+				throw { reason: "biometricsFailed" };
+			},
+		});
+		await mountLock();
+		await lockDialog();
+		await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledTimes(2));
+
+		await fireEvent.click(
+			screen.getByRole("button", {
+				name: "Unlock with Face ID or Touch ID",
+			}),
+		);
+
+		expect((await screen.findByRole("alert")).textContent).toBe(
+			"Face ID or Touch ID didn’t unlock the app.",
+		);
+	});
+});

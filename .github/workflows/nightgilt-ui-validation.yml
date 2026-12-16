@@ -2,7 +2,8 @@ name: Nightgilt UI validation
 
 on:
   push:
-    branches: [design/nightgilt-native-glass]
+    branches: [main, design/nightgilt-native-glass]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -19,6 +20,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.13.1
@@ -33,6 +35,13 @@ jobs:
           node --version
           bun ci
           bunx playwright install --with-deps chromium
+      - name: Require a reason for removed or rewritten tests
+        if: github.event_name == 'pull_request'
+        env:
+          TEST_CHANGE_BASE: origin/${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=200 origin "${{ github.base_ref }}"
+          bun scripts/check-test-justification.ts
       - name: Compile the production frontend
         run: bun run check && bun run build
       - name: Run the frontend regression suite
