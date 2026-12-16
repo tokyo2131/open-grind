@@ -46,6 +46,7 @@ export default defineConfig({
 	use: {
 		baseURL: `http://localhost:${BUILD_PORT}`,
 		trace: process.env.CI ? "off" : "retain-on-failure",
+		screenshot: "only-on-failure",
 		...devices["Desktop Chrome"],
 		locale: "en-US",
 		actionTimeout: 30_000,
