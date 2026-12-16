@@ -207,11 +207,11 @@
 							<Icon
 								aria-hidden="true"
 								weight="regular"
-								class="size-5"
+								class="size-6"
 							/>
 							{#if (key === "activity" && hasUnseenTaps) || (key === "inbox" && hasUnread)}
 								<Badge
-									class="absolute -end-1.5 -top-0.5 size-1.5 rounded-full p-0"
+									class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
 								/>
 							{/if}
 						</span>
@@ -419,7 +419,7 @@
 
 	.reference-rail {
 		padding-inline: max(
-			0.75rem,
+			1rem,
 			var(--safe-area-left),
 			var(--safe-area-right)
 		);
@@ -459,7 +459,7 @@
 	}
 	.reference-rail a {
 		display: flex;
-		min-height: 3rem;
+		min-height: 3.25rem;
 		min-width: 0;
 		position: relative;
 		flex-direction: column;
@@ -468,6 +468,7 @@
 		gap: 0.125rem;
 		font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 		font-size: 0.6875rem;
+		color: var(--dock-foreground, var(--foreground));
 		border-radius: 9999px;
 	}
 	@media (hover: hover) and (pointer: fine) {
@@ -479,9 +480,9 @@
 		background: var(--secondary);
 	}
 	.reference-rail a[aria-current="page"] {
-		color: var(--accent-text, var(--primary));
+		color: var(--dock-accent, var(--primary));
 		font-weight: 600;
-		background: color-mix(in srgb, var(--foreground) 9%, transparent);
+		background: var(--dock-active, var(--secondary));
 	}
 	.reference-rail a:focus-visible {
 		outline: 2px solid var(--focus-ring);
