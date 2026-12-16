@@ -113,7 +113,7 @@
 					class="flex min-h-11 items-center justify-center rounded-lg text-sm"
 					href="/right-now">{t("shell.navBar.tabs.rightNow")}</a
 				>
-				<Tabs.List class="flex w-full items-center *:flex-1">
+				<Tabs.List class="relative flex w-full items-center *:flex-1">
 					<span
 						data-slot="interest-tab-chip"
 						aria-hidden="true"
