@@ -1,0 +1,103 @@
+name: Prepare Nightgilt Apple Cloud fallback
+on:
+  push:
+    branches: [ci/nightgilt-xcode-cloud-setup]
+    paths: [.github/workflows/nightgilt-cloud-fallback-setup.yml]
+permissions:
+  contents: read
+concurrency:
+  group: nightgilt-cloud-fallback-setup
+  cancel-in-progress: false
+jobs:
+  setup:
+    if: github.repository == 'tokyo2131/open-grind' && github.ref == 'refs/heads/ci/nightgilt-xcode-cloud-setup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Prepare manual internal-only workflow without consuming Apple compute
+        run: |
+          node --input-type=module <<'JS'
+          import { sign } from 'node:crypto';
+          const {KEY_ID, ISSUER, PRIVATE_KEY} = process.env;
+          if (!KEY_ID || !ISSUER || !PRIVATE_KEY) throw new Error('Apple team credentials unavailable');
+          const sha = '0485f1bce6ab5d228120e8f068b645e92d10b6cb';
+          const branch = 'ci/nightgilt-xcode-cloud-fallback';
+          const product = 'EFAA9722-918E-4348-86AA-794ECCF7DEF4';
+          const priorId = '704a4aac-d99b-43c4-ae22-be410bd8059f';
+          const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
+          function signNow(){
+          const now = Math.floor(Date.now()/1000);
+          const jwt = [enc({alg:'ES256',kid:KEY_ID,typ:'JWT'}),enc({iss:ISSUER,iat:now,exp:now+180,aud:'appstoreconnect-v1'})].join('.');
+          const sig = sign('sha256',Buffer.from(jwt),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+          return jwt+'.'+sig; }
+          async function apple(path, query={}, data) {
+            const url = new URL('https://api.appstoreconnect.apple.com/v1/'+path);
+            url.search = new URLSearchParams(query);
+            let response;
+            for(let attempt=0;attempt<(data?1:3);attempt++){
+              try {
+                response=await fetch(url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+signNow(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,redirect:'error',signal:AbortSignal.timeout(20000)});
+                if(data || ![429,500,502,503,504].includes(response.status) || attempt===2) break;
+              } catch(error) {
+                if(data || attempt===2) throw new Error(path+' request interrupted: '+error.name);
+              }
+              await new Promise(r=>setTimeout(r,2000*(attempt+1)));
+            }
+            if(response.status===404 && /^builds\/[0-9a-f-]+\/buildBetaDetail$/i.test(path)) return {data:null};
+            if (!response.ok) {
+              const info = await response.json().catch(()=>({}));
+              throw new Error(path+' HTTP '+response.status+' '+(info.errors??[]).map(e=>[e.code,e.source?.pointer,e.detail].filter(Boolean).join(' ')).join('; ').slice(0,1200));
+            }
+            return response.json();
+          }
+          const gh = await fetch('https://api.github.com/repos/tokyo2131/open-grind/git/ref/heads/'+branch,{redirect:'error',signal:AbortSignal.timeout(10000)});
+          if (!gh.ok || (await gh.json()).object?.sha!==sha) throw new Error('Fallback branch changed');
+          const prior = (await apple('ciBuildRuns/'+priorId,{include:'workflow,product'})).data;
+          const wf = prior.relationships?.workflow?.data?.id;
+          if (!wf || prior.relationships?.product?.data?.id?.toLowerCase()!==product.toLowerCase() || prior.attributes?.completionStatus!=='SUCCEEDED') throw new Error('Prior successful archive workflow could not be verified');
+          const workflow = (await apple('ciWorkflows/'+wf,{include:'repository,xcodeVersion,macOsVersion'})).data;
+          const attrs = workflow.attributes ?? {};
+          const actions = attrs.actions ?? [];
+          console.log('Archive workflow:', attrs.name, 'manual branch conditions:', JSON.stringify(attrs.manualBranchStartCondition ?? null));
+          if (attrs.isEnabled!==true || !attrs.lastModifiedDate || !prior.attributes?.createdDate || !actions.some(a=>a.actionType==='ARCHIVE' && a.platform==='IOS')) throw new Error('Archive-only workflow is disabled, changed, or could not be verified');
+          const repo = (await apple('ciWorkflows/'+wf+'/repository')).data;
+          if (repo.attributes?.ownerName!=='tokyo2131' || repo.attributes?.repositoryName!=='open-grind') throw new Error('Wrong Apple source repository');
+          const path = 'scmRepositories/'+repo.id+'/gitReferences';
+          let params = {limit:'100'}, ref;
+          for (let page=0; page<10 && !ref; page++) {
+            const refs = await apple(path,params);
+            ref = refs.data.find(x=>x.attributes?.canonicalName==='refs/heads/'+branch && !x.attributes?.isDeleted);
+            if (!refs.links?.next) break;
+            const next = new URL(refs.links.next);
+            if (next.origin !== 'https://api.appstoreconnect.apple.com' || next.pathname !== '/v1/'+path) throw new Error('Unexpected Apple pagination URL');
+            params = Object.fromEntries(next.searchParams);
+          }
+          if (!ref) throw new Error('Fix branch unavailable in Apple');
+          const archiveActions = actions.filter(a=>a.actionType==='ARCHIVE' && a.platform==='IOS' && a.buildDistributionAudience==='INTERNAL_ONLY');
+          if (archiveActions.length!==1 || !attrs.containerFilePath || !workflow.relationships?.xcodeVersion?.data || !workflow.relationships?.macOsVersion?.data) throw new Error('Cannot verify archive action and Xcode environment');
+          const name = 'Nightgilt | Xcode Cloud fallback';
+          const source = {isAllMatch:false,patterns:[{pattern:branch,isPrefix:false}]};
+          const workflows = await apple('ciProducts/'+product+'/workflows',{limit:'100'});
+          let candidate = workflows.data.find(x=>x.attributes?.name===name);
+          if (!candidate) {
+            const archive = {...archiveActions[0]};
+            if(archive.buildDistributionAudience!=='INTERNAL_ONLY')throw new Error('Refusing non-internal distribution');
+            candidate = (await apple('ciWorkflows',{}, {data:{type:'ciWorkflows',attributes:{
+              name,description:'Manual internal TestFlight fallback. Configure independent relay public variables and next build number >=12025 before starting. No automatic start conditions.',
+              isEnabled:true,clean:attrs.clean??true,containerFilePath:attrs.containerFilePath,actions:[archive],
+              manualBranchStartCondition:{source}
+            },relationships:{product:{data:{type:'ciProducts',id:product}},repository:{data:{type:'scmRepositories',id:repo.id}},
+              xcodeVersion:{data:workflow.relationships.xcodeVersion.data},macOsVersion:{data:workflow.relationships.macOsVersion.data}
+            }}})).data;
+          }
+          const cw = candidate.attributes ?? {};
+          if (!candidate.id || cw.isEnabled!==true || cw.actions?.length!==1 || cw.actions[0].actionType!=='ARCHIVE' || cw.actions[0].platform!=='IOS' || cw.actions[0].buildDistributionAudience!=='INTERNAL_ONLY' ||
+              cw.manualBranchStartCondition?.source?.patterns?.length!==1 || cw.manualBranchStartCondition.source.patterns[0].pattern!==branch ||
+              cw.branchStartCondition || cw.tagStartCondition || cw.pullRequestStartCondition || cw.scheduledStartCondition) throw new Error('Isolated archive workflow cannot be verified');
+          console.log('Internal-only workflow ready:',candidate.id);
+          console.log('Setup only: no Xcode Cloud build started. Configure relay variables and available included compute in App Store Connect first.');
+          JS
