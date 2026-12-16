@@ -32,6 +32,27 @@ fn main() {
 		build_webkit_extension();
 	}
 	if target_os == "ios" {
+		for name in [
+			"TAURI_NIGHTGILT_PUSH_REQUIRED",
+			"TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN",
+			"TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT",
+			"TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT",
+		] {
+			println!("cargo:rerun-if-env-changed={name}");
+		}
+		if std::env::var("TAURI_NIGHTGILT_PUSH_REQUIRED").as_deref() == Ok("1") {
+			for name in [
+				"TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN",
+				"TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT",
+				"TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT",
+			] {
+				assert!(
+					std::env::var(name).is_ok_and(|value| !value.is_empty()),
+					"Independent relay public configuration missing in native build: {name}"
+				);
+			}
+			println!("cargo:warning=Independent relay public configuration reached the iOS Rust build");
+		}
 		println!("cargo:rerun-if-changed=native/glass_dock.m");
 		println!("cargo:rerun-if-changed=native/relay_access.m");
 		cc::Build::new()

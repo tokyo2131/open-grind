@@ -92,9 +92,9 @@ pub fn nightgilt_server() -> Option<ServerConfig<'static>> {
 			return None;
 		}
 		*CONFIG.get_or_init(|| independent_config(
-			option_env!("NIGHTGILT_PUSH_URL"),
-			option_env!("NIGHTGILT_PUSH_RELAY_KEY"),
-			option_env!("NIGHTGILT_PUSH_VAPID_KEY"),
+			option_env!("TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN").or(option_env!("NIGHTGILT_PUSH_URL")),
+			option_env!("TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT").or(option_env!("NIGHTGILT_PUSH_RELAY_KEY")),
+			option_env!("TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT").or(option_env!("NIGHTGILT_PUSH_VAPID_KEY")),
 		))
 	}
 }

@@ -121,6 +121,24 @@ const relayValues = ["NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGIL
 const independent = environment.NIGHTGILT_PUSH_REQUIRED === "1" || relayValues.some(Boolean);
 if (independent && !relayValues.every(Boolean))
 	fail("Independent relay build is missing public configuration");
+if (independent) {
+	// Validate public points before passing them across Tauri's IDE environment
+	// boundary. Never forward an APNs signing key or an Access session.
+	const validate = [
+		"import os, sys",
+		"sys.path.insert(0, 'deploy/nightgilt-push')",
+		"from relay import origin, pins",
+		"origin(os.environ['NIGHTGILT_PUSH_URL'])",
+		"pins({'relayKey': os.environ['NIGHTGILT_PUSH_RELAY_KEY'], 'vapidKey': os.environ['NIGHTGILT_PUSH_VAPID_KEY']})",
+	].join("\n");
+	await $`/usr/bin/python3 -c ${validate}`.cwd(root).env(environment);
+}
+// Tauri 2.12.4 forwards TAURI-prefixed non-secret variables to xcode-script.
+// Explicitly allow only the public configuration, never arbitrary credentials.
+environment.TAURI_NIGHTGILT_PUSH_REQUIRED = independent ? "1" : "0";
+environment.TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN = independent ? relayValues[0]! : "";
+environment.TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT = independent ? relayValues[1]! : "";
+environment.TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT = independent ? relayValues[2]! : "";
 console.log(`PASS: export will preserve declared build ${bundleVersion}`);
 const licenseSource = `${root}/LICENSE`;
 const licenseTarget = `${root}/src-tauri/gen/apple/assets/Open-Grind-LICENSE.txt`;
