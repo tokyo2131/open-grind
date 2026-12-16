@@ -8,7 +8,7 @@ use boring2::sha::sha256;
 use boring2::x509::{X509Ref, X509};
 use bytes::Bytes;
 use http::header::{CACHE_CONTROL, CONTENT_TYPE, HOST, RETRY_AFTER};
-use http::{HeaderMap, Method, Request, StatusCode};
+use http::{HeaderMap, HeaderValue, Method, Request, StatusCode};
 use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
 use hyper::client::conn::http1::{self, SendRequest};
 use hyper_util::rt::TokioIo;
@@ -51,6 +51,7 @@ pub(crate) struct Connection {
 	authority: String,
 	spki_sha256: [u8; 32],
 	valid: RangeInclusive<i64>,
+	access_cookie: Option<HeaderValue>,
 	limits: Limits,
 }
 
@@ -128,6 +129,7 @@ async fn over(
 		authority: endpoint.authority.clone(),
 		spki_sha256,
 		valid,
+		access_cookie: None,
 		limits,
 	})
 }
@@ -158,6 +160,10 @@ fn retry_after(headers: &HeaderMap) -> Option<Duration> {
 }
 
 impl Connection {
+	pub(crate) fn set_access_cookie(&mut self, cookie: Option<HeaderValue>) {
+		self.access_cookie = cookie;
+	}
+
 	pub(crate) fn spki_sha256(&self) -> &[u8; 32] {
 		&self.spki_sha256
 	}
@@ -193,6 +199,9 @@ impl Connection {
 			.uri(path)
 			.header(HOST, &self.authority)
 			.header(CACHE_CONTROL, NO_STORE);
+		if let Some(cookie) = &self.access_cookie {
+			request = request.header(http::header::COOKIE, cookie.clone());
+		}
 		if body.is_some() {
 			request = request.header(CONTENT_TYPE, JSON);
 		}
@@ -215,6 +224,14 @@ impl Connection {
 			.await
 			.map_err(|_| Transient::Network)?;
 		let status = response.status();
+		// An Access login or refusal is not a relay credential rejection.
+		// Preserve the enrollment rather than treating an expired session as a revoked record.
+		if self.access_cookie.is_some() && (status.is_redirection()
+			|| ((status == StatusCode::FORBIDDEN || status == StatusCode::UNAUTHORIZED)
+				&& !response.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())
+					.is_some_and(|v| v.starts_with(JSON)))) {
+			return Err(Transient::UnexpectedStatus { status: status.as_u16() });
+		}
 		let retry_after = retry_after(response.headers());
 		let body = Limited::new(response.into_body(), MAX_RESPONSE_BYTES)
 			.collect()
