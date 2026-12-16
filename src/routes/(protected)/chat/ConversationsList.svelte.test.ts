@@ -8,7 +8,8 @@ import { Drafts } from "#lib/chat/drafts.svelte.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import type { Conversation } from "#lib/model/messaging/conversations.ts";
 
-const { fakeConversations } = vi.hoisted(() => ({
+const { fakeConversations, scrollTopClasses } = vi.hoisted(() => ({
+	scrollTopClasses: [] as unknown[],
 	fakeConversations: {
 		entries: [] as Conversation[],
 		loading: false,
@@ -43,7 +44,9 @@ vi.mock("#lib/components/feedback/DataRefreshControl.svelte", () => ({
 	default: () => {},
 }));
 vi.mock("#lib/components/shared/ScrollToTopButton.svelte", () => ({
-	default: () => {},
+	default: (_anchor: unknown, props: { class?: unknown }) => {
+		scrollTopClasses.push(props.class);
+	},
 }));
 vi.mock("./filters/ConversationsFilters.svelte", () => ({ default: () => {} }));
 vi.mock("./ConversationsPagingTail.svelte", () => ({ default: () => {} }));
@@ -157,6 +160,19 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	resetPlatform();
+});
+
+describe("the inbox scroll-to-top button", () => {
+	it.each(["ios", "android", "linux"] as const)(
+		"sits clear of the dock on %s",
+		async (platform) => {
+			runningOn(platform);
+			useWidth("phone");
+			scrollTopClasses.length = 0;
+			await mountInbox();
+			expect(scrollTopClasses).toEqual(["bottom-nav-clear"]);
+		},
+	);
 });
 
 describe.each(["wide", "phone"] as const)("the inbox grid, %s", (layout) => {
