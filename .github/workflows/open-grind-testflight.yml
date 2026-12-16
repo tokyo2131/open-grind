@@ -36,12 +36,12 @@ permissions:
 
 concurrency:
   group: testflight-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   web:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     env:
       NODE_OPTIONS: --no-experimental-webstorage
     steps:
@@ -81,6 +81,55 @@ jobs:
           path: ~/.bun/install/cache
           key: ${{ steps.web_bun_cache.outputs.cache-primary-key }}
         continue-on-error: true
+      - name: Compile the production frontend
+        run: bun run check && bun run build
+      - name: Run the frontend regression suite
+        run: bun run test:unit
+  e2e:
+    name: e2e-${{ matrix.shard }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      NODE_OPTIONS: --no-experimental-webstorage
+      PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/shard-report.json
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.13.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.13
+      - name: Restore Bun dependency downloads
+        id: web_bun_cache
+        uses: actions/cache/restore@d4323d4df104b026a6aa633fdb11d772146be0bf
+        with:
+          path: ~/.bun/install/cache
+          key: bun-1.3.13-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json', 'patches/**') }}
+          restore-keys: |
+            bun-1.3.13-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install pinned toolchain and dependencies
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup override set 1.95.0
+          node --version
+          bun ci
+      - name: Checkpoint Bun downloads
+        if: steps.web_bun_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@d4323d4df104b026a6aa633fdb11d772146be0bf
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ steps.web_bun_cache.outputs.cache-primary-key }}
+        continue-on-error: true
       - name: Restore Playwright browser downloads
         id: playwright_cache
         uses: actions/cache/restore@d4323d4df104b026a6aa633fdb11d772146be0bf
@@ -96,20 +145,23 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright_cache.outputs.cache-primary-key }}
         continue-on-error: true
-      - name: Compile the production frontend
-        run: bun run check && bun run build
-      - name: Run the frontend regression suite
-        run: bun run test:unit
-      - name: Exercise narrow layouts, theme persistence and navigation
-        if: ${{ !cancelled() }}
-        run: bun run test:e2e
-      - name: Save rendered iPhone-sized test screenshots
-        if: ${{ !cancelled() }}
+      - name: Run browser regression shard
+        run: |
+          mkdir -p test-results
+          bun run test:e2e --shard=${{ matrix.shard }}/8 --reporter=list,json
+      - name: Summarise failures and retain regression evidence
+        if: always()
+        run: python3 scripts/ci/summarise-e2e.py test-results/shard-report.json
+      - name: Retain synthetic browser failure reports and screenshots
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nightgilt-iphone-rendered-screens
-          path: test-results/nightgilt-iphone-polish-*/**/*.png
-          if-no-files-found: ignore
+          name: nightgilt-e2e-${{ matrix.shard }}
+          path: |
+            test-results/shard-report.json
+            test-results/**/error-context.md
+            test-results/**/*.png
+          if-no-files-found: warn
           retention-days: 7
   ios:
     permissions:
@@ -267,10 +319,10 @@ jobs:
 
       - name: Validate independent relay public configuration without login credentials
         env:
-          NIGHTGILT_PUSH_URL: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_URL || '' }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
-          NIGHTGILT_PUSH_REQUESTED: ${{ inputs.independent_push || false }}
+          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_REQUESTED: ${{ inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push') }}
         run: |
           python3 - <<'PY'
           import os, sys
@@ -292,9 +344,9 @@ jobs:
       - name: Build and validate signed TestFlight IPA
         env:
           DEVELOPER_DIR: /Applications/Xcode_27.0.0.app/Contents/Developer
-          NIGHTGILT_PUSH_URL: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_URL || '' }}
-          NIGHTGILT_PUSH_RELAY_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
-          NIGHTGILT_PUSH_VAPID_KEY: ${{ inputs.independent_push && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_URL || '' }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
         run: |
           set -euo pipefail
           nix develop .#macos --command env \
@@ -305,19 +357,19 @@ jobs:
             bun run package:ios -- --testflight
 
       # Keep the signed IPA on the existing Mac runner, not in public Actions artifacts.
-      - name: Gate TestFlight upload on parallel frontend validation
+      - name: Gate TestFlight upload on all frontend and browser shards
         if: steps.release.outputs.upload == 'true'
-        timeout-minutes: 35
+        timeout-minutes: 60
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for ((attempt=0; attempt<120; attempt++)); do
+          for ((attempt=0; attempt<220; attempt++)); do
             result="$(curl --fail --silent --show-error --max-time 20 --retry 2 \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H 'Accept: application/vnd.github+json' \
               "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100")"
-            state="$(printf '%s' "$result" | /usr/bin/python3 -c 'import json,sys; jobs=[j for j in json.load(sys.stdin)["jobs"] if j["name"]=="web"]; job=max(jobs,key=lambda j:j["id"],default={}); print((job.get("conclusion") or "pending") if job.get("status")=="completed" else "pending")')"
+            state="$(printf '%s' "$result" | /usr/bin/python3 scripts/ci/release-gate.py)"
             case "$state" in
               success) exit 0 ;;
               pending) sleep 15 ;;
