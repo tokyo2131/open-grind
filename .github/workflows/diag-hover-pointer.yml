@@ -33,4 +33,4 @@ jobs:
       - name: Install browser
         run: bunx playwright install --with-deps chromium
       - name: Run diagnostic
-        run: bun run test:e2e e2e/zz-diag-hover.spec.ts e2e/hover-pointer.spec.ts --retries 0 --reporter=list
+        run: bun run test:e2e e2e/hover-pointer.spec.ts --repeat-each 4 --retries 0 --reporter=list
