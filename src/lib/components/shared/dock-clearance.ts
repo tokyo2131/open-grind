@@ -7,7 +7,9 @@ export function dockClearance(chip: HTMLElement): () => void {
 	let dock: HTMLElement | null = null;
 	let parent: HTMLElement | null = null;
 	const oldBottom = chip.style.bottom;
-	const observer = new ResizeObserver(schedule);
+	const observer = typeof ResizeObserver === "undefined"
+		? undefined
+		: new ResizeObserver(schedule);
 
 	function visibleDock(): HTMLElement | null {
 		return [...document.querySelectorAll<HTMLElement>(DOCK)].find(
@@ -23,11 +25,11 @@ export function dockClearance(chip: HTMLElement): () => void {
 		const nextDock = visibleDock();
 		const nextParent = chip.offsetParent as HTMLElement | null;
 		if (nextDock !== dock || nextParent !== parent) {
-			observer.disconnect();
+			observer?.disconnect();
 			dock = nextDock;
 			parent = nextParent;
-			if (dock) observer.observe(dock);
-			if (parent) observer.observe(parent);
+			if (dock) observer?.observe(dock);
+			if (parent) observer?.observe(parent);
 		}
 		if (!dock) {
 			chip.style.bottom = oldBottom;
@@ -58,7 +60,7 @@ export function dockClearance(chip: HTMLElement): () => void {
 	measure();
 	return () => {
 		if (frame) cancelAnimationFrame(frame);
-		observer.disconnect();
+		observer?.disconnect();
 		changes.disconnect();
 		window.removeEventListener("resize", schedule);
 		document.removeEventListener("introend", schedule, true);
