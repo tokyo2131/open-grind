@@ -63,7 +63,7 @@
 		{@attach chips.container}
 	>
 		<div
-			class={{ contents: inline, "flex h-9 w-fit items-center": !inline }}
+			class={{ contents: inline, "flex w-fit items-center": !inline }}
 		>
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}
@@ -77,7 +77,7 @@
 			</QuickFilterToggle>
 		</div>
 		<div
-			class={{ contents: inline, "flex h-9 w-fit items-center": !inline }}
+			class={{ contents: inline, "flex w-fit items-center": !inline }}
 		>
 			<QuickFilterToggle
 				bind:pressed={

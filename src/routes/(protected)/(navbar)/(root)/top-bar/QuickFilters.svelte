@@ -56,7 +56,7 @@
 >
 	{t("common.filters.position.label")}
 </QuickFilterButton>
-<div class={["flex w-fit items-center", { "gap-1.5": ios, "h-9": !ios }]}>
+<div class={["flex w-fit items-center", { "gap-1.5": ios }]}>
 	<QuickFilterToggle
 		class={{ "rounded-full!": ios }}
 		bind:pressed={
