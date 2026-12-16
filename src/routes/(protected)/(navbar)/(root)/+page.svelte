@@ -18,6 +18,7 @@
 	} from "#lib/util/scroll.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
 	import Grid from "./Grid.svelte";
+	import { nextHeaderDirection } from "./header-direction.ts";
 	import TopBar from "./top-bar/TopBar.svelte";
 
 	const ios = currentPlatform() === "ios";
@@ -31,9 +32,9 @@
 		0,
 		untrack(() => gridState.scrollY),
 	);
+	let settleUntil = 0;
 	let scrollReady = false;
 	let leaving = false;
-	const DIRECTION_THRESHOLD = 20;
 
 	function measureBrowseHeader(main: HTMLElement) {
 		if (ios) return;
@@ -79,30 +80,19 @@
 		);
 		gridState.scrollY = top;
 		if (!ios) return;
-		if (top <= TOP_SLOP_PX) {
-			headerHidden = false;
-			directionAnchor = top;
-			return;
-		}
-		if (glidingToTop(scroller)) {
-			directionAnchor = top;
-			return;
-		}
-		if (headerHidden) {
-			directionAnchor = Math.max(directionAnchor, top);
-			if (directionAnchor - top < DIRECTION_THRESHOLD) return;
-			headerHidden = false;
-		} else {
-			directionAnchor = Math.min(directionAnchor, top);
-			if (
-				top - directionAnchor < DIRECTION_THRESHOLD ||
-				(header?.contains(document.activeElement) &&
-					document.activeElement?.matches(":focus-visible"))
-			)
-				return;
-			headerHidden = true;
-		}
-		directionAnchor = top;
+		const next = nextHeaderDirection({
+			state: { hidden: headerHidden, anchor: directionAnchor, settleUntil },
+			top,
+			maxTop: Math.max(0, scroller.scrollHeight - scroller.clientHeight),
+			now: performance.now(),
+			gliding: glidingToTop(scroller),
+			headerFocused:
+				!!header?.contains(document.activeElement) &&
+				!!document.activeElement?.matches(":focus-visible"),
+		});
+		directionAnchor = next.anchor;
+		settleUntil = next.settleUntil;
+		if (headerHidden !== next.hidden) headerHidden = next.hidden;
 	}
 
 	function returnToTop() {
