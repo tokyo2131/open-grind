@@ -2,12 +2,13 @@ name: Open Grind TestFlight
 
 on:
   push:
-    branches: [main, fix/nightgilt-iphone-layout-20261215, fix/nightgilt-12019-device-regressions]
+    branches: [main, fix/nightgilt-iphone-layout-20261215, fix/nightgilt-12019-device-regressions, fix/nightgilt-independent-push]
     paths:
       - "src/**"
       - "src-tauri/**"
       - "scripts/**"
       - "e2e/**"
+      - "deploy/nightgilt-push/**"
       - "patches/**"
       - "package.json"
       - "bun.lock*"
@@ -58,6 +59,8 @@ jobs:
           key: bun-1.3.13-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json', 'patches/**') }}
           restore-keys: |
             bun-1.3.13-${{ runner.os }}-${{ runner.arch }}-
+      - name: Test private relay configuration and deployment guards
+        run: python3 -m unittest discover -s deploy/nightgilt-push -v
       - name: Install pinned toolchain and dependencies
         run: |
           set -euo pipefail
@@ -255,6 +258,20 @@ jobs:
           } >> "$GITHUB_ENV"
 
           unset APP_STORE_CONNECT_PRIVATE_KEY
+
+      - name: Verify independent relay before using its public pins
+        env:
+          NIGHTGILT_PUSH_URL: ${{ vars.NIGHTGILT_PUSH_URL }}
+          NIGHTGILT_PUSH_RELAY_KEY: ${{ vars.NIGHTGILT_PUSH_RELAY_KEY }}
+          NIGHTGILT_PUSH_VAPID_KEY: ${{ vars.NIGHTGILT_PUSH_VAPID_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${NIGHTGILT_PUSH_URL}${NIGHTGILT_PUSH_RELAY_KEY}${NIGHTGILT_PUSH_VAPID_KEY}" ]]; then
+            test -n "$NIGHTGILT_PUSH_URL" && test -n "$NIGHTGILT_PUSH_RELAY_KEY" && test -n "$NIGHTGILT_PUSH_VAPID_KEY"
+            python3 deploy/nightgilt-push/relay.py verify "$NIGHTGILT_PUSH_URL"
+          else
+            echo "Independent relay not configured; APNs enrollment remains disabled."
+          fi
 
       - name: Build and validate signed TestFlight IPA
         env:
