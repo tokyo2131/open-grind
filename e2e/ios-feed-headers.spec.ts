@@ -107,3 +107,23 @@ for (const route of ["/chat", "/right-now"] as const) {
 		await expect(control).not.toBeFocused();
 	});
 }
+
+test("iOS Activity keeps its action shelf and final feed item above the dock", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await installTauriShim(page, { platform: "ios" });
+	await openGrid(page);
+	const nav = page.getByRole("navigation", { name: "Main" });
+	await nav.getByRole("link", { name: "Activity" }).click();
+	const shelf = page.locator('[data-slot="right-now-action-shelf"]');
+	const list = page.locator('[data-slot="right-now-scroller"]');
+	await expect(shelf).toBeVisible();
+	await expect(list.locator("article").first()).toBeVisible();
+	await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+	await expect.poll(async () => {
+		const a = await list.boundingBox();
+		const b = await shelf.boundingBox();
+		const c = await nav.boundingBox();
+		return Boolean(a && b && c && a.y + a.height <= b.y + 1 && b.y + b.height <= c.y + 1);
+	}).toBe(true);
+	await expect(page.locator('[data-slot="right-now-join-clearance"]')).toHaveCount(0);
+});
