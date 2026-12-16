@@ -50,3 +50,31 @@ describe("relay reconnect failures", () => {
 		expect(status).not.toContain("relay.local");
 	});
 });
+
+describe("relay enrolment", () => {
+	it.each([
+		[null, "unknown"],
+		[{ paired: true, broken: null, stopped: null }, "enrolled"],
+		[{ paired: false, broken: null, stopped: null }, "notEnrolled"],
+		[
+			{ paired: true, broken: "credential-rejected", stopped: null },
+			"authenticationRejected",
+		],
+		[
+			{ paired: true, broken: "account-changed", stopped: null },
+			"authenticationRejected",
+		],
+		[{ paired: true, broken: "endpoint-changed", stopped: null }, "broken"],
+		[{ paired: true, broken: null, stopped: "outdated" }, "stopped"],
+	] as const)("reads %j as %s", async (status, expected) => {
+		const { relayEnrolment } = await import("./relay-reconnect");
+		expect(relayEnrolment(status)).toBe(expected);
+	});
+
+	it("never presents enrolment as proof of delivery", async () => {
+		const { relayEnrolmentText } = await import("./relay-reconnect");
+		expect(
+			relayEnrolmentText({ paired: true, broken: null, stopped: null }),
+		).toMatch(/not that a notification arrived/);
+	});
+});

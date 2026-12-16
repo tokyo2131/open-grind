@@ -6,9 +6,14 @@
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { selectDelivery } from "#lib/push/delivery.svelte.ts";
-	import { fastModeOptions, registerRelay } from "#lib/push/index.ts";
+	import {
+		fastModeOptions,
+		registerRelay,
+		relayStatus,
+	} from "#lib/push/index.ts";
 	import {
 		RELAY_RECONNECTED,
+		relayEnrolmentText,
 		relayReconnectStatus,
 	} from "#lib/push/relay-reconnect.ts";
 	import {
@@ -81,6 +86,18 @@
 		notificationSettings.busy || !notificationSettings.enabled,
 	);
 
+	let enrolment = $state("");
+	let enrolmentRead = 0;
+	async function readEnrolment(): Promise<void> {
+		const attempt = ++enrolmentRead;
+		const status = await relayStatus().catch(() => null);
+		if (attempt === enrolmentRead) enrolment = relayEnrolmentText(status);
+	}
+	$effect(() => {
+		if (independent && notificationSettings.delivery === "relay")
+			void readEnrolment();
+	});
+
 	let reauthenticating = $state(false);
 	let relayAuthStatus = $state("");
 	async function reauthenticate(): Promise<void> {
@@ -94,6 +111,7 @@
 			relayAuthStatus = relayReconnectStatus(error);
 		} finally {
 			reauthenticating = false;
+			void readEnrolment();
 		}
 	}
 
@@ -165,6 +183,7 @@
 		Reconnect private relay
 	</button>
 	{#if relayAuthStatus}<p role="status" class="px-3 text-sm text-muted-foreground">{relayAuthStatus}</p>{/if}
+	{#if enrolment}<p data-slot="relay-enrolment" class="px-3 pt-1 text-sm text-muted-foreground">{enrolment}</p>{/if}
 {/if}
 <PushAddonAlert onCloseAutoFocus={focusSelectedOption} />
 <RelayConsentSheet onCloseAutoFocus={focusSelectedOption} />

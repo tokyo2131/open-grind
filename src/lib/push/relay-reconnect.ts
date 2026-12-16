@@ -1,5 +1,5 @@
 import { pushErrorReason } from "./index";
-import type { PushErrorReason } from "./types";
+import type { PushErrorReason, RelayStatus } from "./types";
 
 /**
  * Why reconnecting the private relay failed, told apart so the settings can
@@ -48,4 +48,41 @@ export const RELAY_RECONNECTED = "Relay connection restored.";
 
 export function relayReconnectStatus(error: unknown): string {
 	return STATUS[relayReconnectFailure(error)];
+}
+
+export type RelayEnrolment =
+	| "enrolled"
+	| "notEnrolled"
+	| "authenticationRejected"
+	| "broken"
+	| "stopped"
+	| "unknown";
+
+/**
+ * The relay's enrolment as the native layer last reported it. This is the
+ * relay registration only: it does not prove a notification was delivered.
+ */
+export function relayEnrolment(status: RelayStatus | null): RelayEnrolment {
+	if (status === null) return "unknown";
+	if (status.stopped !== null) return "stopped";
+	if (status.broken === "credential-rejected" || status.broken === "account-changed")
+		return "authenticationRejected";
+	if (status.broken !== null) return "broken";
+	return status.paired ? "enrolled" : "notEnrolled";
+}
+
+const ENROLMENT: Record<RelayEnrolment, string> = {
+	enrolled:
+		"Enrolled with the relay. This shows registration, not that a notification arrived.",
+	notEnrolled: "Not enrolled with the relay yet.",
+	authenticationRejected:
+		"The relay rejected this account’s credentials. Reconnect to sign in again.",
+	broken: "The relay enrolment broke. Reconnect to set it up again.",
+	stopped:
+		"The relay is stopped because it failed its security check or is out of date.",
+	unknown: "Couldn’t read the relay status.",
+};
+
+export function relayEnrolmentText(status: RelayStatus | null): string {
+	return ENROLMENT[relayEnrolment(status)];
 }
