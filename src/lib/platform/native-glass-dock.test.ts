@@ -208,6 +208,127 @@ describe("native dock paint handoff", () => {
 	});
 });
 
+describe("native dock handoff between NavBar instances", () => {
+	function cloneDock(): HTMLDivElement {
+		const next = dock.cloneNode(true) as HTMLDivElement;
+		next.removeAttribute(marker);
+		next.getBoundingClientRect = dock.getBoundingClientRect;
+		const oldTabs = dock.querySelectorAll("a");
+		const tabs = [...next.querySelectorAll("a")];
+		tabs.forEach((tab, i) => {
+			tab.getBoundingClientRect = oldTabs[i]!.getBoundingClientRect;
+		});
+		Object.defineProperty(document, "elementFromPoint", {
+			configurable: true,
+			value: (x: number) => tabs[Math.floor((x - 30) / 90)] ?? null,
+		});
+		return next;
+	}
+
+	it("hands the native paint to the next dock instead of hiding and repainting", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		const owner = dock.getAttribute(marker);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const next = cloneDock();
+		stop?.();
+		dock.remove();
+		document.body.append(next);
+		const stopNext = startNativeGlassDock(
+			next,
+			() => DEFAULT_APPEARANCE,
+			() => true,
+		);
+		try {
+			// The web pill stays hidden under the native bar from the first frame.
+			expect(next.getAttribute(marker)).toBe(owner);
+			await new Promise((resolve) => setTimeout(resolve, 450));
+			expect(hideStarted).toBe(false);
+			const shows = invoke.mock.calls.filter(
+				([command, args]) =>
+					command === "set_native_glass_dock" &&
+					args?.payload?.paintToken,
+			);
+			expect(shows.at(-1)?.[1]?.payload?.paintToken).toBe(owner);
+		} finally {
+			stopNext();
+			next.remove();
+			document.body.append(dock);
+		}
+	});
+
+	it("hides an unclaimed handoff promptly", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		stop?.();
+		stop = undefined;
+		expect(hideStarted).toBe(false);
+		await vi.waitFor(() => expect(hideStarted).toBe(true), {
+			timeout: 1000,
+		});
+	});
+
+	it("hides at once when the dock stops because native glass was disabled", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		enabled = false;
+		stop?.();
+		stop = undefined;
+		await vi.waitFor(() => expect(hideStarted).toBe(true), { timeout: 50 });
+	});
+
+	it("hides at once when the app lock appears", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const lock = document.createElement("div");
+		lock.dataset.slot = "app-lock";
+		document.body.append(lock);
+		try {
+			stop?.();
+			stop = undefined;
+			await vi.waitFor(() => expect(hideStarted).toBe(true), {
+				timeout: 50,
+			});
+		} finally {
+			lock.remove();
+		}
+	});
+
+	it("restores the adopted web dock if the lock check reports a lock", async () => {
+		await vi.waitFor(() => expect(showStarted).toBe(true));
+		confirmShow(true);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const next = cloneDock();
+		stop?.();
+		stop = undefined;
+		dock.remove();
+		document.body.append(next);
+		const base = invoke.getMockImplementation()!;
+		invoke.mockImplementation((command, args) =>
+			command === "app_lock_status"
+				? Promise.resolve({ enabled: true })
+				: base(command, args),
+		);
+		const stopNext = startNativeGlassDock(
+			next,
+			() => DEFAULT_APPEARANCE,
+			() => true,
+		);
+		try {
+			await vi.waitFor(() => expect(hideStarted).toBe(true));
+			confirmHide(false);
+			await vi.waitFor(() => expect(next.hasAttribute(marker)).toBe(false));
+		} finally {
+			stopNext();
+			next.remove();
+			document.body.append(dock);
+		}
+	});
+});
+
 describe("native dock eligibility", () => {
 	it("rejects a covered or leaving stack screen", () => {
 		const host = document.createElement("div");

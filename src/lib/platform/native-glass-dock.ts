@@ -98,6 +98,25 @@ let nextPaintToken = 0;
 const paintAttribute = "data-native-painted";
 const paintLeaseMs = 1500;
 const fallbackDeadlineMs = 1850;
+const handoffMs = 350;
+const blockingSelector =
+	'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]';
+
+// When one NavBar unmounts and another mounts (Browse -> Inbox swaps the
+// layout that owns the dock), the outgoing dock leaves its native paint
+// claim here briefly instead of hiding it. The incoming dock adopts it, so
+// UIKit keeps drawing one bar rather than hiding, showing the HTML pill and
+// repainting. Unclaimed, it is hidden after handoffMs; UIKit's own lease
+// still expires it regardless.
+let handoff: { token: string; timer: number } | null = null;
+
+function takeHandoff(): string | undefined {
+	if (!handoff) return undefined;
+	window.clearTimeout(handoff.timer);
+	const { token } = handoff;
+	handoff = null;
+	return token;
+}
 
 /** Paint and forward native tab taps only while the underlying links are usable. */
 export function startNativeGlassDock(
@@ -112,7 +131,9 @@ export function startNativeGlassDock(
 	let epoch = 0;
 	let token: string | undefined;
 	let privacyVerified = false;
+	let privacyKnown = false;
 	let bridgeStalled = false;
+	let adoptWatchdog: number | undefined;
 
 	function releasePaint(owner: string): void {
 		if (dock.getAttribute(paintAttribute) === owner)
@@ -154,7 +175,8 @@ export function startNativeGlassDock(
 	}
 	async function sync(): Promise<void> {
 		if (stopped) return;
-		if (running || hiding) {
+		if (running || hiding || (token && !privacyKnown)) {
+			// An adopted claim waits for this dock's own lock check.
 			pending = true;
 			return;
 		}
@@ -215,9 +237,7 @@ export function startNativeGlassDock(
 	const timer = window.setInterval(check, 500);
 	const observer = new MutationObserver((records) => {
 		if (
-			document.querySelector(
-				'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',
-			)
+			document.querySelector(blockingSelector)
 		) {
 			hide();
 		} else if (
@@ -255,15 +275,60 @@ export function startNativeGlassDock(
 	window.addEventListener("resize", check);
 	window.addEventListener("pagehide", hide);
 	// A failed or not-yet-hydrated lock read must never enable a native overlay.
+	const adopted = takeHandoff();
+	if (adopted) {
+		token = adopted;
+		dock.setAttribute(paintAttribute, adopted);
+		// Never leave an adopted claim hiding the web dock without a verdict.
+		adoptWatchdog = window.setTimeout(() => {
+			if (privacyKnown) return;
+			privacyKnown = true;
+			hide();
+		}, fallbackDeadlineMs);
+	}
 	void invoke<{ enabled?: boolean }>("app_lock_status")
 		.then((status) => {
 			privacyVerified = status?.enabled === false;
-			if (!stopped && privacyVerified) void sync();
 		})
-		.catch(() => {});
+		.catch(() => {})
+		.finally(() => {
+			window.clearTimeout(adoptWatchdog);
+			privacyKnown = true;
+			if (stopped) return;
+			pending = false;
+			if (privacyVerified) void sync();
+			else hide();
+		});
 	return () => {
 		stopped = true;
-		hide();
+		window.clearTimeout(adoptWatchdog);
+		const owner = token;
+		if (
+			owner &&
+			!running &&
+			!hiding &&
+			!bridgeStalled &&
+			enabled() &&
+			!document.querySelector(blockingSelector)
+		) {
+			// Navigation, not a block: let the next dock take over the paint.
+			token = undefined;
+			epoch++;
+			pending = false;
+			takeHandoff();
+			handoff = {
+				token: owner,
+				timer: window.setTimeout(() => {
+					if (handoff?.token !== owner) return;
+					handoff = null;
+					void invoke("set_native_glass_dock", {
+						payload: { hideToken: owner },
+					}).catch(() => {});
+				}, handoffMs),
+			};
+		} else {
+			hide();
+		}
 		window.clearInterval(timer);
 		observer.disconnect();
 		resize.disconnect();
