@@ -58,6 +58,52 @@ describe("the PIN settings", () => {
 		});
 	});
 
+	it("announces each new step of choosing a PIN", async () => {
+		status(off);
+		render(PinPage);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Set a PIN" }),
+		);
+		const prompt = screen.getByText("Choose a 4-digit PIN");
+		expect(prompt.getAttribute("aria-live")).toBe("polite");
+
+		await typePin("1234");
+
+		expect(prompt.textContent.trim()).toBe("Enter the PIN again");
+	});
+
+	it("takes the PIN from a hardware keyboard, Backspace included", async () => {
+		status(off);
+		render(PinPage);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Set a PIN" }),
+		);
+
+		for (const key of ["1", "2", "9", "Backspace", "3", "4"])
+			await fireEvent.keyDown(window, { key });
+		for (const key of "1234") await fireEvent.keyDown(window, { key });
+
+		await vi.waitFor(() =>
+			expect(tauri.invoke).toHaveBeenCalledWith("app_lock_set_pin", {
+				pin: "1234",
+				current: null,
+			}),
+		);
+	});
+
+	it("leaves keystrokes alone until a PIN step is open", async () => {
+		status(off);
+		render(PinPage);
+		await screen.findByRole("button", { name: "Set a PIN" });
+
+		for (const key of "12341234") await fireEvent.keyDown(window, { key });
+
+		expect(tauri.invoke).not.toHaveBeenCalledWith(
+			"app_lock_set_pin",
+			expect.anything(),
+		);
+	});
+
 	it("offers Face ID only when this device can use it", async () => {
 		status({ enabled: true, biometrics: false, biometricsAvailable: true });
 		render(PinPage);
