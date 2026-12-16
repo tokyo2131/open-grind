@@ -261,19 +261,26 @@ jobs:
 
           unset APP_STORE_CONNECT_PRIVATE_KEY
 
-      - name: Verify independent relay before using its public pins
+      - name: Validate independent relay public configuration without login credentials
         env:
           NIGHTGILT_PUSH_URL: ${{ vars.NIGHTGILT_PUSH_URL }}
           NIGHTGILT_PUSH_RELAY_KEY: ${{ vars.NIGHTGILT_PUSH_RELAY_KEY }}
           NIGHTGILT_PUSH_VAPID_KEY: ${{ vars.NIGHTGILT_PUSH_VAPID_KEY }}
         run: |
-          set -euo pipefail
-          if [[ -n "${NIGHTGILT_PUSH_URL}${NIGHTGILT_PUSH_RELAY_KEY}${NIGHTGILT_PUSH_VAPID_KEY}" ]]; then
-            test -n "$NIGHTGILT_PUSH_URL" && test -n "$NIGHTGILT_PUSH_RELAY_KEY" && test -n "$NIGHTGILT_PUSH_VAPID_KEY"
-            python3 deploy/nightgilt-push/relay.py verify "$NIGHTGILT_PUSH_URL"
-          else
-            echo "Independent relay not configured; APNs enrollment remains disabled."
-          fi
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "deploy/nightgilt-push")
+          from relay import origin, pins
+          url = os.environ["NIGHTGILT_PUSH_URL"]
+          relay = os.environ["NIGHTGILT_PUSH_RELAY_KEY"]
+          vapid = os.environ["NIGHTGILT_PUSH_VAPID_KEY"]
+          if any((url, relay, vapid)):
+              origin(url)
+              pins({"relayKey": relay, "vapidKey": vapid})
+              print("PASS: public configuration validated. Runtime login and relay pin match required on device.")
+          else:
+              print("Independent relay not configured; fork retains helper mode.")
+          PY
 
       - name: Build and validate signed TestFlight IPA
         env:
@@ -285,6 +292,9 @@ jobs:
           set -euo pipefail
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
+            NIGHTGILT_PUSH_URL="$NIGHTGILT_PUSH_URL" \
+            NIGHTGILT_PUSH_RELAY_KEY="$NIGHTGILT_PUSH_RELAY_KEY" \
+            NIGHTGILT_PUSH_VAPID_KEY="$NIGHTGILT_PUSH_VAPID_KEY" \
             bun run package:ios -- --testflight
 
       # Keep the signed IPA on the existing Mac runner, not in public Actions artifacts.
