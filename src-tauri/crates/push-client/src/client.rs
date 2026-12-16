@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(test)]
 use boring2::x509::X509;
 use bytes::Bytes;
-use http::StatusCode;
+use http::{HeaderValue, StatusCode};
 use tokio::sync::Mutex;
 
 use crate::attestation::{self, Gate};
@@ -36,6 +36,7 @@ pub struct PushClient {
 	trust: Trust,
 	clock: fn() -> i64,
 	limits: Limits,
+	access_cookie: Option<fn() -> Option<String>>,
 	connection: Mutex<Option<Connection>>,
 }
 
@@ -67,8 +68,28 @@ impl PushClient {
 			trust: Trust::parse(&config.anchors)?,
 			clock: unix_now,
 			limits: Limits::DEFAULT,
+			access_cookie: None,
 			connection: Mutex::new(None),
 		})
+	}
+
+	/// The supplier is called for each verified transaction, not at startup.
+	/// Never attach an Access session to the official attested origin.
+	pub fn with_custom_access_cookie(mut self, supplier: fn() -> Option<String>) -> Option<Self> {
+		if !matches!(self.trust, Trust::Custom(_)) || self.endpoint.is_official() {
+			return None;
+		}
+		self.access_cookie = Some(supplier);
+		Some(self)
+	}
+
+	fn access_header(&self) -> Result<Option<HeaderValue>, Transient> {
+		match self.access_cookie {
+			None => Ok(None),
+			Some(supplier) => access_header(supplier().as_deref())
+				.map(Some)
+				.ok_or(Transient::UnexpectedStatus { status: 401 }),
+		}
 	}
 
 	pub async fn keys(&self) -> Result<ServerKeys, PushError> {
@@ -153,10 +174,13 @@ impl PushClient {
 		then: impl AsyncFnOnce(&mut Connection, ServerKeys) -> Result<T, PushError>,
 	) -> Result<T, PushError> {
 		let mut slot = self.connection.lock().await;
+		let access = self.access_header()?;
 		let mut connection = self.open(slot.take()).await?;
+		connection.set_access_cookie(access.clone());
 		let mut checked = self.verify(&mut connection).await;
 		if checked == Err(VerificationFailure::KeysBinding.into()) {
 			connection = self.connect().await?;
+			connection.set_access_cookie(access);
 			checked = self.verify(&mut connection).await;
 		}
 		let outcome = match checked {
@@ -285,6 +309,38 @@ impl PushClient {
 	pub(crate) fn at(mut self, clock: fn() -> i64) -> Self {
 		self.clock = clock;
 		self
+	}
+}
+
+fn access_header(cookie: Option<&str>) -> Option<HeaderValue> {
+	let cookie = cookie?;
+	if cookie.len() > 16_384 { return None; }
+	let mut authorization = false;
+	let mut binding = false;
+	for part in cookie.split("; ") {
+		let (name, value) = part.split_once('=')?;
+		if value.is_empty() || !value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'=')) {
+			return None;
+		}
+		match name {
+			"CF_Authorization" if !authorization => authorization = true,
+			"CF_Binding" if !binding => binding = true,
+			_ => return None,
+		}
+	}
+	if !authorization { return None; }
+	let mut header = HeaderValue::from_str(cookie).ok()?;
+	header.set_sensitive(true);
+	Some(header)
+}
+
+#[cfg(test)]
+#[test]
+fn access_cookie_is_sensitive_and_rejects_unrelated_or_injected_values() {
+	let header = access_header(Some("CF_Authorization=a.b.c; CF_Binding=d_e-f")).unwrap();
+	assert!(header.is_sensitive());
+	for bad in [None, Some(""), Some("CF_Binding=only"), Some("CF_Authorization=x; other=y"), Some("CF_Authorization=x\r\nHost: other"), Some("CF_Authorization=x; CF_Authorization=y")] {
+		assert!(access_header(bad).is_none());
 	}
 }
 
