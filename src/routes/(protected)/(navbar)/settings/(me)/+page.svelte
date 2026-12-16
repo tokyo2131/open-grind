@@ -8,6 +8,7 @@
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
+	import { scrollMemory } from "#lib/util/scroll-memory.ts";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
@@ -53,6 +54,7 @@
 		data-slot="me-scroller"
 		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-none"
 		{@attach scrollsToTopOnStatusBarTap}
+		{@attach scrollMemory("/settings")}
 	>
 		<div class="flex w-full p-4 pb-nav-clear">
 			<div
