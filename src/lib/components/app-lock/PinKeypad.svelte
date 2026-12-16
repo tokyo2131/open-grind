@@ -43,7 +43,9 @@
 	<div
 		class="flex gap-3"
 		role="img"
-		aria-label={t("settings.app.pin.a11y.entered")}
+		aria-label={entry.length === 0
+			? t("settings.app.pin.a11y.enteredNone")
+			: t("settings.app.pin.a11y.enteredCount", { count: entry.length })}
 	>
 		{#each marks as mark (mark.index)}
 			<span
@@ -78,7 +80,7 @@
 			{:else}
 				<button
 					type="button"
-					class="grid size-16 min-h-11 min-w-11 cursor-pointer place-items-center rounded-2xl border border-border bg-muted text-2xl font-medium tabular-nums text-foreground hover:bg-muted/80 active:bg-muted/60 disabled:opacity-40"
+					class="grid size-16 min-h-11 min-w-11 cursor-pointer place-items-center rounded-2xl border border-border bg-muted text-2xl font-medium text-foreground tabular-nums hover:bg-muted/80 active:bg-muted/60 disabled:opacity-40"
 					aria-label={t("settings.app.pin.a11y.digit", {
 						digit: key,
 					})}
