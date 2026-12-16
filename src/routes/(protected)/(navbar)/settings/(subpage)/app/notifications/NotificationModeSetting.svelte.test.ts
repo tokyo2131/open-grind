@@ -22,6 +22,13 @@ vi.mock("#lib/push/delivery.svelte.ts", () => ({
 	continueToAddon: vi.fn(),
 	dismissAddonDialog: vi.fn(),
 }));
+const { registerRelay } = vi.hoisted(() => ({
+	registerRelay: vi.fn<() => Promise<void>>(),
+}));
+vi.mock("#lib/push/index.ts", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#lib/push/index.ts")>()),
+	registerRelay,
+}));
 vi.mock("#lib/push/ios-delivery.svelte.ts", () => ({
 	deliversDirectlyOnIos,
 	hydrateIosDelivery: vi.fn(),
@@ -233,5 +240,34 @@ describe("the delivery options of an iOS build that delivers directly", () => {
 		expect(await screen.findByText(/processes your Grindr notifications in readable form/)).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("https://push.example.net/privacy");
 		expect(screen.queryByText("Free, secure, private service by Open Grind.")).toBeNull();
+	});
+});
+
+describe("reconnecting an independent iOS relay", () => {
+	beforeEach(() => {
+		runningOn("ios");
+		deliversDirectlyOnIos.mockReturnValue(true);
+		notificationState.mode = "fast";
+		notificationState.fastSource = "relay";
+		notificationState.pushServer = {
+			host: "relay.example.net",
+			privacyPolicy: "https://relay.example.net/privacy",
+		};
+	});
+
+	it("says the relay refused the sign-in when reconnecting hits an authentication error", async () => {
+		registerRelay.mockRejectedValueOnce({
+			kind: "Push",
+			message: { reason: "relayAccountChanged", detail: null },
+		});
+		render(NotificationModeSetting);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: /Reconnect private relay/ }),
+		);
+
+		expect(
+			(await screen.findByRole("status")).textContent,
+		).toMatch(/didn’t accept this account’s sign-in/);
 	});
 });

@@ -8,6 +8,10 @@
 	import { selectDelivery } from "#lib/push/delivery.svelte.ts";
 	import { fastModeOptions, registerRelay } from "#lib/push/index.ts";
 	import {
+		RELAY_RECONNECTED,
+		relayReconnectStatus,
+	} from "#lib/push/relay-reconnect.ts";
+	import {
 		notificationSettings,
 		offersSlowMode,
 	} from "#lib/push/notification-state.svelte.ts";
@@ -85,9 +89,9 @@
 		relayAuthStatus = "";
 		try {
 			await registerRelay();
-			relayAuthStatus = "Relay connection restored.";
-		} catch {
-			relayAuthStatus = "Relay sign-in or registration failed. Retry when your Mac relay is online.";
+			relayAuthStatus = RELAY_RECONNECTED;
+		} catch (error) {
+			relayAuthStatus = relayReconnectStatus(error);
 		} finally {
 			reauthenticating = false;
 		}
