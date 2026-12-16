@@ -13,6 +13,29 @@ function background(element: Locator): Promise<string> {
 	return element.evaluate((node) => getComputedStyle(node).backgroundColor);
 }
 
+// A colour read straight after a hover can catch a transition that has not
+// been registered yet. Read it once two frames pass with no animation running
+// and the colour unchanged.
+async function settledBackground(element: Locator): Promise<string> {
+	let previous: string | null = null;
+	await expect
+		.poll(async () => {
+			await element.page().evaluate(
+				() =>
+					new Promise((resolve) =>
+						requestAnimationFrame(() => requestAnimationFrame(resolve)),
+					),
+			);
+			await animationsFinished(element);
+			const current = await background(element);
+			const settled = current === previous;
+			previous = current;
+			return settled;
+		})
+		.toBe(true);
+	return previous!;
+}
+
 async function openBrowseTab(page: Page): Promise<Locator> {
 	await installTauriShim(page, { platform: "macos" });
 	await page.goto("/");
@@ -46,13 +69,12 @@ test("hover styles follow a hovering pointer and stay off after a tap", async ({
 	page,
 }) => {
 	const browse = await openBrowseTab(page);
-	const resting = await background(browse);
+	const resting = await settledBackground(browse);
 
 	await browse.hover();
 	await expect(page.locator("html")).toHaveAttribute("data-hover-pointer", "");
 	await expect(browse).not.toHaveCSS("background-color", resting);
-	await animationsFinished(browse);
-	const hover = await background(browse);
+	const hover = await settledBackground(browse);
 
 	await browse.tap();
 	expect(
