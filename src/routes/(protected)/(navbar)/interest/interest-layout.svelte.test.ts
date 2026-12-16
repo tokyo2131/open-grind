@@ -116,3 +116,27 @@ describe("Interest layout", () => {
 		expect(clicksPrevented).toEqual([true, false]);
 	});
 });
+
+describe("Interest tab highlight", () => {
+	it("is positioned against the tab row, not the whole header with the Right Now link", () => {
+		renderLayout();
+		const chip = document.querySelector<HTMLElement>(
+			'[data-slot="interest-tab-chip"]',
+		);
+		expect(chip).not.toBeNull();
+		let containing = chip?.parentElement ?? null;
+		while (
+			containing &&
+			!/(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(
+				containing.className,
+			)
+		)
+			containing = containing.parentElement;
+		expect(containing?.getAttribute("role")).toBe("tablist");
+		expect(
+			containing?.contains(
+				screen.getByRole("link", { name: "Right Now" }),
+			),
+		).toBe(false);
+	});
+});

@@ -150,14 +150,20 @@
 />
 
 <style>
-	/* Avoid interpolating stale fill colours when appearance loads or a drawer applies. */
-	.conversation-filter-toolbar :global(button[data-slot="button"]) {
+	/* Avoid interpolating stale fill colours when appearance loads or a drawer
+	   applies. The toggles (Favourites, Unread, Online, Right Now) render
+	   data-slot="toggle", the drawer chips data-slot="button"; both need it or
+	   the two kinds of chip animate and fill differently side by side. */
+	.conversation-filter-toolbar :global(button[data-slot="button"]),
+	.conversation-filter-toolbar :global(button[data-slot="toggle"]) {
 		transition-property:
 			color, border-color, box-shadow, opacity, transform, translate;
 	}
 	/* Keep the idle fill stable when the pointer moves to the drawer. */
 	.conversation-filter-toolbar
-		:global(button[data-slot="button"]:not([data-active])) {
+		:global(button[data-slot="button"]:not([data-active])),
+	.conversation-filter-toolbar
+		:global(button[data-slot="toggle"]:not([data-state="on"])) {
 		background-color: var(--secondary);
 	}
 	.conversation-filter-toolbar :global(button[data-active="true"]),

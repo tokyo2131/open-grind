@@ -27,6 +27,10 @@
 	import ConversationsPagingTail from "./ConversationsPagingTail.svelte";
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
+	import {
+		foldSearchText,
+		matchesConversationSearch,
+	} from "#lib/chat/conversation-search.ts";
 	import ConversationsFilters from "./filters/ConversationsFilters.svelte";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
@@ -51,16 +55,12 @@
 	const mobile = below("split");
 	const ios = currentPlatform() === "ios";
 	let search = $state("");
-	const searchText = $derived(search.trim().toLocaleLowerCase());
+	const searchText = $derived(foldSearchText(search));
 	const visibleEntries = $derived(
 		!searchText
 			? conversations.entries
-			: conversations.entries.filter(
-					({ data }) =>
-						data.name.toLocaleLowerCase().includes(searchText) ||
-						data.preview?.text
-							?.toLocaleLowerCase()
-							.includes(searchText),
+			: conversations.entries.filter(({ data }) =>
+					matchesConversationSearch(data, searchText),
 				),
 	);
 
