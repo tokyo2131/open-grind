@@ -454,6 +454,13 @@
 			--nightgilt-dock-backdrop: var(--bd-rail);
 		}
 	}
+	/* WebKit can paint backdrop-filter as the element's square box on a
+	   transformed or composited ancestor. Clip the pill so only the rounded
+	   capsule is ever frosted, never a rectangle behind it. */
+	.reference-tabs,
+	.ios-dock {
+		clip-path: inset(0 round 9999px);
+	}
 	.reference-tabs:global([data-native-painted]) {
 		/* Leave the routing links and hit targets in place, but paint no fallback. */
 		opacity: 0;

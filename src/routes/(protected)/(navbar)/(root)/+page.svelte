@@ -268,7 +268,7 @@
 				</div>
 				<ScrollToTopButton
 					container={gridContainer}
-					class={{ "bottom-3": ios, "bottom-nav-clear": !ios }}
+					class="bottom-nav-clear"
 					onjump={({ keyboardFocused }) => {
 						if (keyboardFocused) grid?.focusFirstCard();
 					}}
