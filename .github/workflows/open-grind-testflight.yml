@@ -60,7 +60,9 @@ jobs:
           restore-keys: |
             bun-1.3.13-${{ runner.os }}-${{ runner.arch }}-
       - name: Test private relay configuration and deployment guards
-        run: python3 -m unittest discover -s deploy/nightgilt-push -v
+        run: |
+          bash -n deploy/nightgilt-push/mac-bootstrap.sh
+          python3 -m unittest discover -s deploy/nightgilt-push -v
       - name: Install pinned toolchain and dependencies
         run: |
           set -euo pipefail
