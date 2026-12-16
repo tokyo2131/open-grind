@@ -30,9 +30,11 @@
 
 	let atTop = $state(true);
 	const avoidDock = $derived(
-		cn(className).split(/\s+/).some((name) =>
-			name === "bottom-nav-clear" || name === "bottom-(--nav-clear)",
-		),
+		cn(className)
+			.split(/\s+/)
+			.some(
+				(name) => name === "bottom-nav-clear" || name === "bottom-(--nav-clear)",
+			),
 	);
 
 	function settle() {
