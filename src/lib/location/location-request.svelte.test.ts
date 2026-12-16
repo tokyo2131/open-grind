@@ -17,7 +17,9 @@ vi.mock("@tauri-apps/plugin-geolocation", () => ({
 	requestPermissions: requestPermissionsMock,
 }));
 
-const { locationRequest } = await import("./location-request.svelte");
+const { FIX_TIMED_OUT, locationRequest } = await import(
+	"./location-request.svelte"
+);
 
 const BERLIN = {
 	timestamp: 0,
@@ -333,5 +335,40 @@ describe("abortStale", () => {
 		second.resolve(BERLIN);
 		await expect(stale).resolves.toEqual({ status: "aborted" });
 		await expect(fresh).resolves.toMatchObject({ status: "ok" });
+	});
+
+	it("gives up on a fix that never arrives instead of staying pending", async () => {
+		vi.useFakeTimers();
+		try {
+			getCurrentPositionMock.mockReturnValue(new Promise(() => {}));
+			const outcome = locationRequest.run({ fixTimeoutMs: 1000 });
+			await vi.advanceTimersByTimeAsync(999);
+			expect(locationRequest.pending).toBe(true);
+			await vi.advanceTimersByTimeAsync(1);
+			await expect(outcome).resolves.toEqual({
+				status: "error",
+				error: FIX_TIMED_OUT,
+				reason: "failed",
+			});
+			expect(locationRequest.pending).toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("never times out the permission prompt itself", async () => {
+		vi.useFakeTimers();
+		try {
+			checkPermissionsMock.mockResolvedValue({ location: "prompt" });
+			const answer = deferred<{ location: string }>();
+			requestPermissionsMock.mockReturnValue(answer.promise);
+			const outcome = locationRequest.run({ fixTimeoutMs: 1000 });
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(locationRequest.pending).toBe(true);
+			answer.resolve({ location: "granted" });
+			await expect(outcome).resolves.toMatchObject({ status: "ok" });
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

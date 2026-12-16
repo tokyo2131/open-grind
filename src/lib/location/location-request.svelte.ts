@@ -25,6 +25,25 @@ export type LocationOutcome =
 
 const PLUGIN_ERROR_CODE = /^\[(\w+)\]/;
 
+/**
+ * How long a run waits for the fix itself once permission is settled. The
+ * plugin is called with no native timeout, so a fix that never arrives would
+ * otherwise leave every "locate me" control disabled for good. The permission
+ * prompt is not timed: the person may take as long as they like to answer it.
+ */
+export const LOCATION_FIX_TIMEOUT_MS = 15_000;
+export const FIX_TIMED_OUT = "[timeout] - No location fix arrived in time.";
+
+function fixWithin<T>(fix: Promise<T>, ms: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	return Promise.race([
+		fix,
+		new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(FIX_TIMED_OUT), ms);
+		}),
+	]).finally(() => clearTimeout(timer));
+}
+
 // A negative accuracy is Apple's signal that the coordinates are invalid.
 // Longitude is wrapped so a world-copy reading stays on the same meridian.
 function acceptedFix({
@@ -88,7 +107,8 @@ class LocationRequest {
 
 	async run({
 		prompt = true,
-	}: { prompt?: boolean } = {}): Promise<LocationOutcome> {
+		fixTimeoutMs = LOCATION_FIX_TIMEOUT_MS,
+	}: { prompt?: boolean; fixTimeoutMs?: number } = {}): Promise<LocationOutcome> {
 		if (!isMobilePlatform()) return { status: "unsupported" };
 		const generation = this.#generation.next();
 		this.pending = true;
@@ -114,11 +134,14 @@ class LocationRequest {
 				};
 			const {
 				coords: { latitude, longitude, accuracy },
-			} = await getCurrentPosition({
-				enableHighAccuracy: true,
-				timeout: 0,
-				maximumAge: 0,
-			});
+			} = await fixWithin(
+				getCurrentPosition({
+					enableHighAccuracy: true,
+					timeout: 0,
+					maximumAge: 0,
+				}),
+				fixTimeoutMs,
+			);
 			if (superseded()) return { status: "aborted" };
 			const fix = acceptedFix({ latitude, longitude, accuracy });
 			if (fix === null) {
