@@ -286,6 +286,9 @@
 		display: grid;
 		grid-template-rows: 1fr;
 		flex: none;
+		/* Run the bar under the cutouts; TopBar pads its controls clear of them. */
+		margin-inline: calc(var(--safe-area-left) * -1)
+			calc(var(--safe-area-right) * -1);
 		transition: grid-template-rows 220ms ease-out;
 	}
 	.browse-header.collapsed {

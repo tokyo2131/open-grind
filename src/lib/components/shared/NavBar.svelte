@@ -548,6 +548,15 @@
 		color: var(--dock-accent, var(--foreground));
 	}
 
+	/* The active pill would otherwise swallow the hover tint. */
+	:global([data-hover-pointer]) .dock a[data-active="true"]:hover {
+		background: color-mix(
+			in srgb,
+			var(--dock-active, var(--secondary)) 88%,
+			var(--foreground)
+		);
+	}
+
 	.dock a:focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: -2px;

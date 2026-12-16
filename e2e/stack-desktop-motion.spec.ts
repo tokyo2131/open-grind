@@ -98,20 +98,18 @@ function recordTransition(
 					});
 					if (midway.length === 0) midway = opacitiesAcrossFade();
 				};
-				// Svelte's async-mode tick() can commit after our frame callback;
-				// defer the read through another frame before inspecting styles.
+				// Svelte's async-mode tick() resolves in a later rAF callback than
+				// ours, so read each frame once all of its callbacks have run.
 				let begunAt: number | undefined;
 				const frame = (now: number) => {
 					const begunBeforeFrame =
 						document.querySelector(dim) !== null;
 					if (begunBeforeFrame) begunAt ??= now;
 					const last = begunAt !== undefined && now - begunAt >= 1500;
-					requestAnimationFrame(() =>
-						requestAnimationFrame(() => {
-							if (begunBeforeFrame) sample();
-							if (last) resolve({ frames, midway });
-						}),
-					);
+					setTimeout(() => {
+						if (begunBeforeFrame) sample();
+						if (last) resolve({ frames, midway });
+					});
 					if (!last) requestAnimationFrame(frame);
 				};
 				requestAnimationFrame(frame);

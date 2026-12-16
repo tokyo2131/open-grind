@@ -238,7 +238,7 @@
 </script>
 
 <div
-	class="nightgilt-map relative h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:rounded-[inherit]"
+	class="nightgilt-map relative h-full w-full map-focus-ring rounded-[inherit] [&_.leaflet-container]:isolate [&_.leaflet-container]:rounded-[inherit]"
 >
 	<Map
 		options={{
@@ -302,7 +302,7 @@
 	{#if covering}
 		<div
 			data-slot="map-cover"
-			class="absolute inset-0 z-1000 flex items-center justify-center bg-black/50"
+			class="absolute inset-0 z-10 flex items-center justify-center bg-black/50"
 			transition:fade={FADE}
 		>
 			<Spinner class="size-12 text-white" />
