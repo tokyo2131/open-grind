@@ -334,7 +334,12 @@ async fn ensure_access(app: &AppHandle) -> Result<(), PushError> {
 	static AUTH: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 	let _guard = AUTH.lock().await;
 	let client = configured_client().ok_or(PushError::RelayServerUnavailable)?;
-	if client.keys().await.is_ok() { return Ok(()); }
+	match client.keys().await {
+		Ok(_) => return Ok(()),
+		Err(push_client::PushError::Verification(_)) => return Err(PushError::RelayServerUnverified),
+		Err(push_client::PushError::Transient(push_client::Transient::UnexpectedStatus { status: 302 | 303 | 307 | 308 | 401 | 403 })) => {},
+		Err(_) => return Err(PushError::RelayServerUnavailable),
+	}
 	let window = app.get_webview_window(crate::MAIN_WINDOW_LABEL).ok_or(PushError::RelayActionRequired)?;
 	let origin = CString::new(config.url).map_err(|_| PushError::RelayServerUnavailable)?;
 	let (sender, receiver) = oneshot::channel();
@@ -349,7 +354,10 @@ async fn ensure_access(app: &AppHandle) -> Result<(), PushError> {
 		return Err(PushError::RelayActionRequired);
 	}
 	// The user logged in, but trust is established only after both pins match.
-	client.keys().await.map_err(|_| PushError::RelayServerUnavailable)?;
+	client.keys().await.map_err(|error| match error {
+		push_client::PushError::Verification(_) => PushError::RelayServerUnverified,
+		_ => PushError::RelayServerUnavailable,
+	})?;
 	Ok(())
 }
 
