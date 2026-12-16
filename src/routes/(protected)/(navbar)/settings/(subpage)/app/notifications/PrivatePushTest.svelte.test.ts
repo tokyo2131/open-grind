@@ -38,3 +38,13 @@ it("prepares the diagnostic only after a tap", async () => {
 	button.click();
 	await waitFor(() => expect(prepare).toHaveBeenCalledOnce());
 });
+
+it("reports that preparing the native prompt does not verify delivery", async () => {
+	runningOn("ios");
+	available.mockResolvedValue(true);
+	render(PrivatePushTest);
+	const button = await screen.findByRole("button", { name: "Prepare Apple push test" });
+	button.click();
+	await screen.findByText("The native prompt was opened. Apple delivery remains unverified until a test notification arrives.");
+	expect(prepare).toHaveBeenCalledOnce();
+});
