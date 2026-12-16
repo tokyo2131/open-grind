@@ -10,6 +10,7 @@
 	let privateTestAvailable = $state(false);
 	let privateTestBusy = $state(false);
 	let privateTestError = $state("");
+	let privateTestPrepared = $state(false);
 
 	onMount(() => {
 		if (currentPlatform() !== "ios") return;
@@ -28,8 +29,10 @@
 		if (!privateTestAvailable || privateTestBusy) return;
 		privateTestBusy = true;
 		privateTestError = "";
+		privateTestPrepared = false;
 		try {
 			await preparePrivatePushTest();
+			privateTestPrepared = true;
 		} catch (error) {
 			privateTestError =
 				typeof error === "string"
@@ -43,16 +46,17 @@
 
 {#if privateTestAvailable}
 	<section
-		class="mx-4 my-3 grid gap-2 rounded-lg border p-3"
+		class="my-3 grid gap-3 rounded-xl bg-card p-4"
 		aria-label="Private Apple push test"
 	>
+		<h2 class="font-semibold">Apple push diagnostic</h2>
 		<p class="text-sm text-muted-foreground">
-			Tests Apple delivery to this iPhone only. Your normal notification
-			setup won’t change.
+			Internal test only. This prepares a device token for Apple’s console.
+			It does not enable message or tap notifications.
 		</p>
 		<button
 			type="button"
-			class="min-h-11 w-fit rounded-lg bg-secondary px-4 text-sm font-medium disabled:opacity-50"
+			class="min-h-11 w-full rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground disabled:opacity-50"
 			disabled={privateTestBusy}
 			onclick={() => void startPrivateTest()}
 		>
@@ -60,6 +64,9 @@
 				? "Requesting permission…"
 				: "Prepare Apple push test"}
 		</button>
+		{#if privateTestPrepared}
+			<p role="status" class="text-sm text-muted-foreground">The native prompt was opened. Apple delivery remains unverified until a test notification arrives.</p>
+		{/if}
 		{#if privateTestError}
 			<p role="alert" class="text-sm">{privateTestError}</p>
 		{/if}
