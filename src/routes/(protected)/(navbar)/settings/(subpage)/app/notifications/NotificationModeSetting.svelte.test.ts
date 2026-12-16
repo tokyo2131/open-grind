@@ -219,4 +219,19 @@ describe("the delivery options of an iOS build that delivers directly", () => {
 			),
 		).toBeTruthy();
 	});
+
+	it("names the custom iOS relay without attributing it to Open Grind", async () => {
+		notificationState.pushServer = {
+			host: "push.example.net",
+			privacyPolicy: "https://push.example.net/privacy",
+		};
+		notificationState.relayConsentOpen = true;
+		render(NotificationModeSetting);
+		await tick();
+
+		expect(option(/^push\.example\.net/).textContent).toContain("Nightgilt’s independent relay");
+		expect(await screen.findByText(/processes your Grindr notifications in readable form/)).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("https://push.example.net/privacy");
+		expect(screen.queryByText("Free, secure, private service by Open Grind.")).toBeNull();
+	});
 });
