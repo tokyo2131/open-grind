@@ -108,7 +108,7 @@
 			class={[
 				"relative pull-scroller [scrollbar-gutter:stable_both-edges]",
 				{
-					"h-full min-h-0": ios,
+					"h-full min-h-0 [overflow-anchor:none]": ios,
 					"scroll-pt-header-clear-17 scroll-pb-nav-clear": !ios,
 				},
 			]}
@@ -137,8 +137,9 @@
 		</div>
 	</div>
 	<div
+		data-slot="right-now-action-shelf"
 		class={{
-			"mx-auto flex min-h-14 w-full max-w-160 shrink-0 flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-1":
+			"mx-auto flex min-h-14 w-full max-w-160 shrink-0 flex-wrap items-center gap-2 bg-background px-3 py-1":
 				ios,
 			contents: !ios,
 		}}
