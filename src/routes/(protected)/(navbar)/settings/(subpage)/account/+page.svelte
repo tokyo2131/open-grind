@@ -11,7 +11,7 @@
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { currentPlatform } from "#lib/platform/os.ts";
+	import { looksLikeIos } from "#lib/platform/os.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { cn } from "#lib/util/utils.ts";
@@ -98,7 +98,7 @@
 {/snippet}
 <div
 	class="contents"
-	data-ios-list={currentPlatform() === "ios" || undefined}
+	data-ios-list={looksLikeIos() || undefined}
 	{@attach rows.container}
 >
 	{@render linkItem({

@@ -33,6 +33,19 @@ export function currentPlatform(): SupportedPlatform {
 	}
 }
 
+/**
+ * Whether this is iOS, for presentation-only choices such as the grouped
+ * settings list. A platform that can't be read is treated as not iOS, so a
+ * styling hint never takes a screen down.
+ */
+export function looksLikeIos(): boolean {
+	try {
+		return currentPlatform() === "ios";
+	} catch {
+		return false;
+	}
+}
+
 export function isMobilePlatform(): boolean {
 	switch (currentPlatform()) {
 		case "android":
