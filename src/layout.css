@@ -569,11 +569,12 @@ textarea,
 }
 
 /* 1px past full height keeps a scroll container technically scrollable, so
-   a native rubber band (and with it pull-to-refresh) works on short content */
+   a native rubber band (and with it pull-to-refresh) works on short content.
+   A folded CollapsingFeedHeader adds its height so folding never clamps. */
 @utility min-h-overscrollable {
 	min-height: calc(
-		100% + 1px - var(--refresh-inset-top, 0px) -
-			var(--refresh-inset-bottom, 0px)
+		100% + 1px + var(--collapsed-header-height, 0px) -
+			var(--refresh-inset-top, 0px) - var(--refresh-inset-bottom, 0px)
 	);
 	margin-top: var(--refresh-inset-top, 0px);
 	margin-bottom: var(--refresh-inset-bottom, 0px);

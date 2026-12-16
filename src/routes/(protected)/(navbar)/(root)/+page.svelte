@@ -212,7 +212,7 @@
 						"pull-scroller",
 						{
 							"[overflow-anchor:none]": ios,
-							"scroll-pt-header-clear-17 scroll-pb-nav-clear":
+							"scroll-pt-header-clear-19 scroll-pb-nav-clear":
 								!ios,
 						},
 					]}
@@ -226,7 +226,7 @@
 							"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3",
 							{
 								"pb-2": ios,
-								"pt-header-clear-17 pb-nav-clear": !ios,
+								"pt-header-clear-19 pb-nav-clear": !ios,
 							},
 						]}
 					>
@@ -250,6 +250,9 @@
 		display: grid;
 		grid-template-rows: 1fr;
 		flex: none;
+		/* Run the bar under the cutouts; TopBar pads its controls clear of them. */
+		margin-inline: calc(var(--safe-area-left) * -1)
+			calc(var(--safe-area-right) * -1);
 		transition: grid-template-rows 220ms ease-out;
 	}
 	.browse-header.collapsed {

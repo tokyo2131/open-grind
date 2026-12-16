@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import {
+	animationsFinished,
 	captureInvokes,
 	FIRST_ROUTE_COMPILE_MS,
 	GRID_SCROLLER,
@@ -50,6 +51,22 @@ async function scrollDown(
 		)
 		.toBeGreaterThan(beyond);
 	return scrollTop(scroller);
+}
+
+// Scrolling the inbox folds its header away; let the fold finish so the inbox
+// is at rest before anything is opened over it.
+async function scrollInboxToRest(inbox: Locator): Promise<number> {
+	await scrollDown(inbox, { beyond: 0 });
+	await inbox.page().evaluate(
+		() =>
+			new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			),
+	);
+	await animationsFinished(
+		inbox.page().locator('[data-slot="collapsing-feed-header"]'),
+	);
+	return scrollTop(inbox);
 }
 
 const centerUncovered = (scroller: Locator) =>
@@ -165,7 +182,7 @@ test("a status-bar tap scrolls the conversation opened over the inbox and leaves
 }) => {
 	await openInbox(page, { platform: "ios" });
 	const inbox = listScroller(page);
-	const inboxTop = await scrollDown(inbox, { beyond: 0 });
+	const inboxTop = await scrollInboxToRest(inbox);
 	await openConversation(page, { href: LONG_CONVERSATION });
 	await backlogLoaded(page);
 	const thread = page.locator(MESSAGES);
@@ -183,7 +200,7 @@ test("a status-bar tap leaves the inbox be under a conversation resting at its t
 }) => {
 	await openInbox(page, { platform: "ios" });
 	const inbox = listScroller(page);
-	const inboxTop = await scrollDown(inbox, { beyond: 0 });
+	const inboxTop = await scrollInboxToRest(inbox);
 	await openConversation(page, { href: SHORT_CONVERSATION });
 	const thread = page.locator(MESSAGES);
 	await page.locator(MESSAGE).first().waitFor();

@@ -16,6 +16,21 @@
 	let header = $state<HTMLElement>();
 	let collapsed = $state(false);
 
+	// Folding the header away grows the list's viewport by the header's height.
+	// A short list would be clamped back to its top, which unfolds the header
+	// again and loops forever, so while folded the list gets that height back
+	// as extra scroll room (see min-h-overscrollable).
+	$effect(() => {
+		const element = scroller;
+		const content = header?.firstElementChild;
+		if (!element || !collapsed || !(content instanceof HTMLElement)) return;
+		element.style.setProperty(
+			"--collapsed-header-height",
+			`${content.scrollHeight}px`,
+		);
+		return () => element.style.removeProperty("--collapsed-header-height");
+	});
+
 	$effect(() => {
 		const element = scroller;
 		if (!element || pinned) {
