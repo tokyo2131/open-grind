@@ -2,6 +2,20 @@
 # Xcode Cloud bootstraps the native archive, not Tauri's interactive build command.
 # Distribution remains disabled while validating the native archive.
 set -euo pipefail
+# This fallback may be distributed internally only with the independent relay
+# configuration and a build number above the outstanding GitHub candidates.
+if [[ "${CI_XCODE_CLOUD:-}" == "TRUE" || "${CI_XCODE_CLOUD:-}" == "true" ]]; then
+  for name in NIGHTGILT_PUSH_URL NIGHTGILT_PUSH_RELAY_KEY NIGHTGILT_PUSH_VAPID_KEY; do
+    if [[ -z "${!name:-}" ]]; then
+      echo "Missing required Xcode Cloud relay variable: $name" >&2
+      exit 1
+    fi
+  done
+  if [[ ! "${CI_BUILD_NUMBER:-}" =~ ^[1-9][0-9]*$ ]] || (( CI_BUILD_NUMBER < 12025 )); then
+    echo "Set the next Xcode Cloud build number to at least 12025 before archiving." >&2
+    exit 1
+  fi
+fi
 apple="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$apple/../../.." && pwd)"
 toolchain="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$root/rust-toolchain.toml")"
