@@ -29,6 +29,11 @@
 	} = $props();
 
 	let atTop = $state(true);
+	const avoidDock = $derived(
+		cn(className).split(/\s+/).some((name) =>
+			name === "bottom-nav-clear" || name === "bottom-(--nav-clear)",
+		),
+	);
 
 	function settle() {
 		atTop = (container?.scrollTop ?? 0) <= TOP_SLOP_PX;
@@ -86,6 +91,7 @@
 			},
 			className,
 		)}
+		{avoidDock}
 		onclick={scrollToTop}
 		onoutroend={() => (labeled = false)}
 	>
