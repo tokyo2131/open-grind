@@ -35,6 +35,38 @@
 	let leaving = false;
 	const DIRECTION_THRESHOLD = 20;
 
+	function measureBrowseHeader(main: HTMLElement) {
+		if (ios) return;
+		let stopped = false;
+		let fixed: HTMLElement | null = null;
+		const measure = () => {
+			if (stopped || !fixed) return;
+			const height = Math.max(
+				0,
+				fixed.getBoundingClientRect().bottom - main.getBoundingClientRect().top,
+			);
+			main.style.setProperty(
+				"--browse-header-clearance",
+				`calc(${height}px + var(--bar-content-gap))`,
+			);
+		};
+		const observer = new ResizeObserver(measure);
+		void tick().then(() => {
+			if (stopped) return;
+			fixed = main.querySelector("[data-fixed-header]");
+			if (fixed) observer.observe(fixed);
+			observer.observe(main);
+			measure();
+		});
+		window.addEventListener("resize", measure);
+		return () => {
+			stopped = true;
+			observer.disconnect();
+			window.removeEventListener("resize", measure);
+			main.style.removeProperty("--browse-header-clearance");
+		};
+	}
+
 	function onScroll() {
 		const scroller = gridContainer;
 		if (!scroller || (ios && (!scrollReady || leaving))) return;
@@ -176,12 +208,13 @@
 	{#snippet children({ geohash })}
 		<main
 			class={[
-				"screen-nav-host",
+				"screen-nav-host browse-main",
 				{
 					"flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]":
 						ios,
 				},
 			]}
+			{@attach measureBrowseHeader}
 		>
 			{#if ios}
 				<header
@@ -212,7 +245,7 @@
 						"pull-scroller",
 						{
 							"[overflow-anchor:none]": ios,
-							"scroll-pt-header-clear-17 scroll-pb-nav-clear":
+							"scroll-pt-(--browse-header-clearance) scroll-pb-nav-clear":
 								!ios,
 						},
 					]}
@@ -226,7 +259,7 @@
 							"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3",
 							{
 								"pb-2": ios,
-								"pt-header-clear-17 pb-nav-clear": !ios,
+								"pt-(--browse-header-clearance) pb-nav-clear": !ios,
 							},
 						]}
 					>
@@ -246,6 +279,9 @@
 </LocationGate>
 
 <style>
+	.browse-main {
+		--browse-header-clearance: calc(4.25rem + var(--bar-content-gap) + var(--control-growth, 0px));
+	}
 	.browse-header {
 		display: grid;
 		grid-template-rows: 1fr;
