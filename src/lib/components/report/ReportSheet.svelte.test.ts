@@ -41,7 +41,7 @@ vi.mock("#lib/platform/link-opener.ts", () => ({
 
 import { slot } from "#lib/i18n/fixtures/dom.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
-import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
+import { setLocale, SOURCE_LOCALE, t } from "#lib/i18n/index.ts";
 import {
 	type ReportLocation,
 	reportLocationSchema,
@@ -130,7 +130,16 @@ const locationToggles = () =>
 	within(slot("report-locations")).getAllByRole("button");
 const footerButtons = () =>
 	within(slot("drawer-footer")).queryAllByRole("button");
-const submitButton = () => within(slot("drawer-footer")).getByRole("button");
+const submitButton = () =>
+	within(slot("drawer-footer")).getByRole("button", {
+		name: t("profile.report.submit"),
+		exact: true,
+	});
+const cancelButton = () =>
+	within(slot("drawer-footer")).getByRole("button", {
+		name: t("common.actions.cancel"),
+		exact: true,
+	});
 const toggleGroupLabel = (slotName: string) =>
 	slot(slotName)
 		.querySelector('[data-slot="toggle-group"]')
@@ -201,6 +210,19 @@ describe("ReportSheet", () => {
 		);
 		expect(submitButton().textContent.trim()).toBe("Submit report");
 		expect(submitButton()).toHaveProperty("disabled", true);
+	});
+
+	it("cancels a report without submitting or blocking and restores focus", async () => {
+		const onCloseAutoFocus = vi.fn();
+		renderSheet({ onCloseAutoFocus });
+		await fireEvent.click(reasonToggle("SPAM"));
+		expect(submitButton()).toHaveProperty("disabled", false);
+		await fireEvent.click(cancelButton());
+		await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await vi.waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledOnce());
+		expect(reportProfileMock).not.toHaveBeenCalled();
+		expect(reportRightNowPostMock).not.toHaveBeenCalled();
+		expect(blockUserMock).not.toHaveBeenCalled();
 	});
 
 	it("asks where it happened and for details once a reason is chosen", async () => {
@@ -383,8 +405,9 @@ describe("ReportSheet", () => {
 				details.getAttribute("aria-label"),
 				details.getAttribute("placeholder"),
 				submitButton().textContent.trim(),
+				cancelButton().textContent.trim(),
 			];
-			expect(labels).toHaveLength(reportReasonSchema.options.length + 4);
+			expect(labels).toHaveLength(reportReasonSchema.options.length + 5);
 			for (const label of labels) expect(label).toMatch(PSEUDO_MESSAGE);
 		},
 	);
