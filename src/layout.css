@@ -207,7 +207,10 @@ body {
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 	--nav-height: 4rem;
-	--chat-header-height: max(4.75rem, calc(var(--text-rem, 1rem) * 2.75 + 0.5rem));
+	--chat-header-height: max(
+		4.75rem,
+		calc(var(--text-rem, 1rem) * 2.75 + 0.5rem)
+	);
 	--slider-thumb-size: 1.5rem;
 	--selection-bar-height: 4.75rem;
 	--content-pb: calc(var(--nav-height) + var(--safe-area-bottom));
