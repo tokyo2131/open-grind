@@ -20,6 +20,25 @@ async function openBrowseTab(page: Page): Promise<Locator> {
 		.getByRole("navigation", { name: "Main" })
 		.getByRole("link", { name: "Browse" });
 	await browse.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
+	// Appearance hydration can transition the active pill from the fallback
+	// palette. Compare settled colours, not an arbitrary animation frame.
+	await expect.poll(() =>
+		browse.evaluate((node) => {
+			const color = getComputedStyle(node).getPropertyValue("--dock-active").trim();
+			if (!color) return false;
+			const probe = document.createElement("span");
+			probe.style.backgroundColor = color;
+			probe.hidden = true;
+			node.append(probe);
+			try {
+				return getComputedStyle(node).backgroundColor ===
+					getComputedStyle(probe).backgroundColor;
+			} finally {
+				probe.remove();
+			}
+		}),
+	).toBe(true);
+	await animationsFinished(browse);
 	return browse;
 }
 
@@ -30,6 +49,7 @@ test("hover styles follow a hovering pointer and stay off after a tap", async ({
 	const resting = await background(browse);
 
 	await browse.hover();
+	await expect(page.locator("html")).toHaveAttribute("data-hover-pointer", "");
 	await expect(browse).not.toHaveCSS("background-color", resting);
 	await animationsFinished(browse);
 	const hover = await background(browse);
@@ -39,11 +59,13 @@ test("hover styles follow a hovering pointer and stay off after a tap", async ({
 		await browse.evaluate((element) => element.matches(":hover")),
 		"the tap leaves :hover on the tab",
 	).toBe(true);
+	await expect(page.locator("html")).not.toHaveAttribute("data-hover-pointer", "");
 	await expect(browse).toHaveCSS("background-color", resting);
 
 	const box = await browse.boundingBox();
 	if (box === null) throw new Error("The Browse tab has no box");
 	await page.mouse.move(box.x + box.width / 2 + 4, box.y + box.height / 2);
+	await expect(page.locator("html")).toHaveAttribute("data-hover-pointer", "");
 	await expect(browse).toHaveCSS("background-color", hover);
 });
 
