@@ -336,6 +336,32 @@ describe("holding the floor through a composer resize", () => {
 	});
 });
 
+describe("keeping a reader's place through a composer resize", () => {
+	afterEach(() => {
+		cleanup();
+	});
+
+	it("keeps the messages above the composer where they were for a reader up in the history", async () => {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const layOut = layOutLikeAnEngine(conversation.scroller);
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		conversation.scroller.scrollTop = 100;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		layOut({ scrollHeight: 1040, clientHeight: 400, trueFloor: 640 });
+		await conversation.resizeComposer(40);
+		expect(conversation.scroller.scrollTop).toBe(140);
+
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		await conversation.resizeComposer(0);
+		expect(conversation.scroller.scrollTop).toBe(100);
+	});
+});
+
 describe("landing back on a conversation", () => {
 	afterEach(cleanup);
 

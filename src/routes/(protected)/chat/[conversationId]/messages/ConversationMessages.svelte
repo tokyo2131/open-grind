@@ -275,13 +275,25 @@
 
 	$effect(keepFloorOnComposerResize);
 
+	let lastComposerHeight: number | null = null;
+
+	// The composer floats over the bottom of the scroller and is cleared with
+	// padding, so its growth does not resize the scroller. A reader up in the
+	// history keeps the same messages just above the composer, as a scroller
+	// resize does in keepBottomEdge, rather than having them slide under it.
 	function keepFloorOnComposerResize(): void {
-		void composerHeight;
+		const height = composerHeight;
 		const el = container;
 		if (!el) return;
 		untrack(() => {
+			const change =
+				lastComposerHeight === null ? 0 : height - lastComposerHeight;
+			lastComposerHeight = height;
 			if (atFloor || scrollingToRest) holdFloor(el);
-			else if (!scrollerResizePending()) recordRestingPlace();
+			else if (scrollerResizePending()) return;
+			else if (change !== 0)
+				keepBottomEdge({ scroller: el, heightChange: -change });
+			else recordRestingPlace();
 		});
 	}
 </script>
