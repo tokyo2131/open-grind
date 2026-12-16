@@ -67,6 +67,7 @@ jobs:
         run: |
           bash -n deploy/nightgilt-push/mac-bootstrap.sh
           python3 -m unittest discover -s deploy/nightgilt-push -v
+          python3 scripts/ci/test-release-gate.py
       - name: Install pinned toolchain and dependencies
         run: |
           set -euo pipefail
