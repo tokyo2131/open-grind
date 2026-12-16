@@ -115,10 +115,33 @@ pub fn release_asset_suffix() -> Option<String> {
 	suffix_for(std::env::consts::OS, std::env::consts::ARCH)
 }
 
+/// Nightgilt is a fork: the inherited updater pulls the *app* component from
+/// upstream Open Grind (`client::origin()`), so installing it would replace
+/// Nightgilt with upstream Open Grind on Android and desktop. App self-updates
+/// stay off unless the build opts in with the `upstream-updater` Cargo feature
+/// (see docs/audit/updater.md). Add-on components are separate packages and
+/// keep their existing behaviour.
+pub const UPSTREAM_APP_UPDATER_ENABLED: bool =
+	cfg!(feature = "upstream-updater");
+
+/// The installer name reported when Nightgilt manages its own app updates.
+pub const NIGHTGILT_INSTALLER: &str = "nightgilt";
+
+pub fn fork_gate(component: &Component, enabled: bool) -> Option<Unsupported> {
+	(component.key == super::component::APP_KEY && !enabled).then(|| {
+		Unsupported::ExternallyManaged {
+			installer: NIGHTGILT_INSTALLER.to_owned(),
+		}
+	})
+}
+
 pub fn capability_for(
 	app: &tauri::AppHandle,
 	component: &Component,
 ) -> Capability {
+	if let Some(reason) = fork_gate(component, UPSTREAM_APP_UPDATER_ENABLED) {
+		return Capability::Unsupported(reason);
+	}
 	let can_install_now = match platform::verdict(app, component) {
 		Ok(can_install_now) => can_install_now,
 		Err(reason) => return Capability::Unsupported(reason),
@@ -1234,5 +1257,32 @@ mod pins {
 				"the Play overlay keeps the updater's <{tag}> {name}"
 			);
 		}
+	}
+}
+
+#[cfg(test)]
+mod fork_gate_tests {
+	use super::super::component;
+	use super::{fork_gate, Unsupported, NIGHTGILT_INSTALLER};
+
+	#[test]
+	fn nightgilt_never_self_updates_the_app_from_upstream_by_default() {
+		assert_eq!(
+			fork_gate(&component::APP, false),
+			Some(Unsupported::ExternallyManaged {
+				installer: NIGHTGILT_INSTALLER.to_owned(),
+			})
+		);
+	}
+
+	#[test]
+	fn the_opt_in_feature_restores_the_inherited_app_updater() {
+		assert_eq!(fork_gate(&component::APP, true), None);
+	}
+
+	#[test]
+	fn add_on_components_are_not_gated() {
+		assert_eq!(fork_gate(&component::GOOGLE_OAUTH, false), None);
+		assert_eq!(fork_gate(&component::FCM, false), None);
 	}
 }
