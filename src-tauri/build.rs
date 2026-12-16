@@ -16,6 +16,9 @@ const EXTENSION_LIBRARIES: [&str; 4] = [
 fn main() {
 	declare_demo_build();
 	println!("cargo:rerun-if-env-changed=NIGHTGILT_PRIVATE_PUSH_TEST");
+	for name in ["NIGHTGILT_PUSH_REQUIRED", "NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGILT_PUSH_VAPID_KEY"] {
+		println!("cargo:rerun-if-env-changed={name}");
+	}
 	let target_os =
 		std::env::var("CARGO_CFG_TARGET_OS").expect("cargo sets the target OS");
 	disguise::generate(

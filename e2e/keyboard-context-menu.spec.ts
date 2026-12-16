@@ -266,7 +266,7 @@ test.describe("keyboard access to context menus", () => {
 			await expect(sheet).toBeVisible();
 
 			if (dismiss === "escape") await page.keyboard.press("Escape");
-			else await sheet.getByRole("button", { name: "Close", exact: true }).click();
+			else await sheet.getByRole("button", { name: "Cancel", exact: true }).click();
 
 			await expect(sheet).toBeHidden();
 			await expect(button).toBeFocused();

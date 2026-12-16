@@ -27,7 +27,7 @@ export const CLASSIC_SCROLLBARS: Parameters<typeof test.use>[0] = {
 export const backLink = (page: Page) =>
 	page.getByRole("link", { name: "Back", exact: true });
 export const meTab = (page: Page) =>
-	page.getByRole("link", { name: "Me", exact: true });
+	page.getByRole("link", { name: "You", exact: true });
 
 export const pathname = (page: Page) => page.evaluate(() => location.pathname);
 export const historyDepth = (page: Page) => page.evaluate(() => history.length);

@@ -305,11 +305,13 @@ export async function verifyIpa({
 	bundleVersion,
 	distribution,
 	identity,
+	relayValues,
 }: {
 	ipa: string;
 	bundleVersion: string;
 	distribution: IpaDistribution;
 	identity?: TestFlightIdentity;
+	relayValues?: readonly string[];
 }): Promise<void> {
 	const unpacked = (await $`mktemp -d`.text()).trim();
 	try {
@@ -347,6 +349,15 @@ export async function verifyIpa({
 					`${ipa} has CFBundleShortVersionString ${marketingVersion}, expected ${identity.marketingVersion}`,
 				);
 			}
+		}
+		if (relayValues !== undefined) {
+			const executable = await infoPlistValue({ bundle: app, key: "CFBundleExecutable" });
+			if (!executable || executable.includes("/") || executable === "." || executable === "..")
+				throw new Error("Invalid signed app executable name");
+			const bytes = Buffer.from(await Bun.file(`${app}/${executable}`).arrayBuffer());
+			if (relayValues.length !== 3 || relayValues.some((value) => !value || !bytes.includes(Buffer.from(value))))
+				throw new Error("Signed app is missing the requested independent relay configuration");
+			console.log("PASS: signed app contains all three requested public relay values");
 		}
 		await requireDeclaredReasons({ unpacked, bundle: APP });
 		await requireDistribution({ unpacked, distribution, identity });

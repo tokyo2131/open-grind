@@ -244,7 +244,7 @@ test.describe("on an iPhone in landscape", () => {
 			label: "the nav bar",
 		});
 		const navigationLinks = mainNavigation.getByRole("link");
-		await expect(navigationLinks).toHaveCount(5);
+		await expect(navigationLinks).toHaveCount(4);
 		for (const link of await navigationLinks.all()) {
 			await expectInside(link, { safe, label: "a nav bar link" });
 		}

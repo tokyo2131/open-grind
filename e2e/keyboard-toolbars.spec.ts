@@ -161,12 +161,12 @@ test.describe("the navigation bar", () => {
 		await expectVisibleArrowLoop({
 			page,
 			toolbar: navTabs(page),
-			count: 5,
+			count: 4,
 		});
 		const browse = navTabs(page).getByRole("link", { name: "Browse" });
 		await browse.focus();
 		await page.keyboard.press("End");
-		expect(await focusedName(page)).toBe("Me");
+		expect(await focusedName(page)).toBe("You");
 		await page.keyboard.press("Home");
 		expect(await isFocused(browse)).toBe(true);
 	});
@@ -189,10 +189,10 @@ test.describe("the navigation bar", () => {
 		};
 		await browse.focus();
 		await page.keyboard.press("ArrowLeft");
-		await expectPagerUnmoved("Me");
+		await expectPagerUnmoved("You");
 		await page.keyboard.press("ArrowRight");
 		await page.keyboard.press("ArrowRight");
-		await expectPagerUnmoved("Right Now");
+		await expectPagerUnmoved("Activity");
 		await page.keyboard.press("Shift+Tab");
 		expect(await focusInside(navTabs(page))).toBe(false);
 		await page.keyboard.press("Tab");

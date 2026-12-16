@@ -292,6 +292,9 @@
 					{/if}
 				</ResponsiveDialog.Body>
 				<ResponsiveDialog.Footer>
+					<Button variant="outline" onclick={() => (open = false)}>
+						{t("common.actions.cancel")}
+					</Button>
 					{#if isInPersonIncident}
 						<Link
 							href={grindrHelpUrl("inPersonIncidentForm")}

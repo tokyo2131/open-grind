@@ -36,7 +36,7 @@ permissions:
 
 concurrency:
   group: testflight-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/fix/nightgilt-independent-push' }}
 
 jobs:
   web:
@@ -75,6 +75,9 @@ jobs:
           rustup override set 1.95.0
           node --version
           bun ci
+      - name: Parse iOS packaging scripts before native compilation
+        run: |
+          bun -e 'for (const path of ["scripts/package-ios.ts", "scripts/ios/ipa.ts"]) new Bun.Transpiler({loader:"ts"}).transformSync(await Bun.file(path).text())'
       - name: Checkpoint Bun downloads
         if: steps.web_bun_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@d4323d4df104b026a6aa633fdb11d772146be0bf
@@ -348,10 +351,12 @@ jobs:
           NIGHTGILT_PUSH_URL: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_URL || '' }}
           NIGHTGILT_PUSH_RELAY_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_RELAY_KEY || '' }}
           NIGHTGILT_PUSH_VAPID_KEY: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && secrets.NIGHTGILT_PUSH_VAPID_KEY || '' }}
+          NIGHTGILT_PUSH_REQUIRED: ${{ (inputs.independent_push || (github.event_name == 'push' && github.ref == 'refs/heads/fix/nightgilt-independent-push')) && '1' || '0' }}
         run: |
           set -euo pipefail
           nix develop .#macos --command env \
             DEVELOPER_DIR="$DEVELOPER_DIR" \
+            NIGHTGILT_PUSH_REQUIRED="$NIGHTGILT_PUSH_REQUIRED" \
             NIGHTGILT_PUSH_URL="$NIGHTGILT_PUSH_URL" \
             NIGHTGILT_PUSH_RELAY_KEY="$NIGHTGILT_PUSH_RELAY_KEY" \
             NIGHTGILT_PUSH_VAPID_KEY="$NIGHTGILT_PUSH_VAPID_KEY" \

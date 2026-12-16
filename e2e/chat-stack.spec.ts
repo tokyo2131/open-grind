@@ -101,7 +101,7 @@ test.describe("the chat stack on a phone", () => {
 		await expect(base(page)).toHaveAttribute("inert", "");
 		await expect(
 			base(page).getByRole("link", {
-				name: "Me",
+				name: "You",
 				exact: true,
 				includeHidden: true,
 			}),
