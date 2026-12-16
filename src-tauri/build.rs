@@ -30,13 +30,16 @@ fn main() {
 	}
 	if target_os == "ios" {
 		println!("cargo:rerun-if-changed=native/glass_dock.m");
+		println!("cargo:rerun-if-changed=native/relay_access.m");
 		cc::Build::new()
 			.file("native/glass_dock.m")
+			.file("native/relay_access.m")
 			.flag("-fobjc-arc")
 			.compile("og_glass_dock");
 		println!("cargo:rustc-link-lib=framework=CoreGraphics");
 		println!("cargo:rustc-link-lib=framework=UIKit");
 		println!("cargo:rustc-link-lib=framework=WebKit");
+		println!("cargo:rustc-link-lib=framework=Security");
 	}
 	tauri_build::build()
 }
