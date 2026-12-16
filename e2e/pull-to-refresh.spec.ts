@@ -395,6 +395,29 @@ test.describe("pull to refresh", () => {
 		});
 	}
 
+	test("an open refresh row follows enlarged text without clipping the button", async ({
+		page,
+	}) => {
+		await openInbox(page, { platform: "macos" });
+		const row = page.locator(CONVERSATION_ROW).first();
+		await revealButtonOver(page, { row });
+		const scroller = page.locator(CONVERSATIONS_SCROLLER);
+		const inset = () =>
+			scroller.evaluate((el) =>
+				parseFloat(el.style.getPropertyValue("--refresh-inset-top")),
+			);
+		await expect.poll(inset).toBe(BUTTON_ROW_PX);
+		await page.evaluate(() => {
+			document.body.style.setProperty("--text-rem", "32px");
+		});
+		await expect.poll(inset).toBe(72);
+		await expect
+			.poll(async () => (await refreshButton(page).boundingBox())?.height)
+			.toBe(48);
+		await page.evaluate(() => document.body.style.removeProperty("--text-rem"));
+		await expect.poll(inset).toBe(BUTTON_ROW_PX);
+	});
+
 	test("on Browse the tiles slide down in step with the button, so the button never covers the first row", async ({
 		page,
 	}) => {
