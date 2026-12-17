@@ -202,11 +202,11 @@ describe("the Right Now feed list", () => {
 		expect(supported.queryAllByRole("link")).toHaveLength(0);
 		expect(locked.queryAllByRole("link")).toHaveLength(0);
 		expect(supported.getAllByRole("button")).toEqual([
-			supported.getByRole("button", { name: "Report post", exact: true }),
-			supported.getByRole("button", { name: "Ask to chat", exact: true }),
+			supported.getByRole("button", { name: /^Report post$/ }),
+			supported.getByRole("button", { name: /^Ask to chat$/ }),
 		]);
 		expect(locked.getAllByRole("button")).toEqual([
-			locked.getByRole("button", { name: "Report post", exact: true }),
+			locked.getByRole("button", { name: /^Report post$/ }),
 		]);
 	});
 
