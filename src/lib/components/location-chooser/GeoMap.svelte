@@ -391,6 +391,17 @@
 	.nightgilt-map :global(.leaflet-control-zoom a:hover) {
 		background: var(--muted);
 	}
+	/* The pill clips its children, so keep keyboard focus inside its edge. */
+	.nightgilt-map :global(.leaflet-control-zoom a:focus-visible) {
+		outline: 2px solid var(--popover-foreground);
+		outline-offset: -3px;
+	}
+	.nightgilt-map :global(.leaflet-control-zoom-in:focus-visible) {
+		border-radius: 9999px 9999px 0 0;
+	}
+	.nightgilt-map :global(.leaflet-control-zoom-out:focus-visible) {
+		border-radius: 0 0 9999px 9999px;
+	}
 	.nightgilt-map :global(.leaflet-control-zoom a.leaflet-disabled) {
 		background: var(--popover);
 		opacity: 0.5;
