@@ -129,4 +129,31 @@ describe("the browse grid", () => {
 				.map((row) => within(row).getAllByRole("gridcell").length),
 		).toEqual([3, 1]);
 	});
+
+	it("announces and marks busy the first load, not only later pages", async () => {
+		fakeGrid.loading = true;
+		render(Grid, { props: { geohash: "u33dbc" } });
+		await tick();
+		await tick();
+
+		expect(screen.getByRole("status").textContent?.trim()).toBe(
+			"Loading profiles",
+		);
+		const cells = document.querySelector('[data-slot="grid-cells"]');
+		expect(cells?.getAttribute("aria-busy")).toBe("true");
+	});
+
+	it("marks the grid busy while a later page loads and clears it after", async () => {
+		fakeGrid.paging.running = true;
+		const grid = await mountGrid({ count: 4, nextPage: 2 });
+		expect(grid.getAttribute("aria-busy")).toBe("true");
+		expect(screen.getByRole("status").textContent?.trim()).toBe(
+			"Loading more profiles",
+		);
+
+		fakeGrid.paging.running = false;
+		await tick();
+		expect(grid.hasAttribute("aria-busy")).toBe(false);
+	});
 });
+
