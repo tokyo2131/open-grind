@@ -121,3 +121,49 @@ test("a setup failure ends the call with an error instead of hanging", async () 
 	);
 	expect(peer.closed).toBe(true);
 });
+
+test("hanging up tells the other side, closes everything and ends exactly once", async () => {
+	const { call, socket, peer, local, onEnd } = dial("caller");
+	socket.open();
+	call.hangup();
+	expect(JSON.parse(socket.sent.at(-1)!)).toEqual({ type: "hangup" });
+	expect(socket.close).toHaveBeenCalled();
+	expect(peer.closed).toBe(true);
+	for (const track of local.getTracks())
+		expect(track.readyState).toBe("ended");
+	call.hangup();
+	expect(onEnd).toHaveBeenCalledOnce();
+	expect(onEnd).toHaveBeenCalledWith(undefined);
+});
+
+test("the other side hanging up ends the call cleanly and stops remote media", async () => {
+	const { socket, peer, local, onEnd } = dial("callee", "voice");
+	socket.open();
+	const remote = new FakeTrack("audio");
+	peer.receive(remote);
+	socket.receive({ type: "hangup" });
+	await flush();
+	expect(onEnd).toHaveBeenCalledOnce();
+	expect(onEnd).toHaveBeenCalledWith(undefined);
+	expect(peer.closed).toBe(true);
+	expect(remote.readyState).toBe("ended");
+	expect(local.getAudioTracks()[0]!.readyState).toBe("ended");
+});
+
+test("losing the relay ends the call with a reason", () => {
+	const { socket, peer, onEnd } = dial("caller");
+	socket.dispatchEvent(new Event("error"));
+	expect(onEnd).toHaveBeenCalledWith(
+		new Error("Couldn’t reach the call service"),
+	);
+	expect(peer.closed).toBe(true);
+	socket.dispatchEvent(new Event("close"));
+	expect(onEnd).toHaveBeenCalledOnce();
+});
+
+test("hanging up before the relay opens does not send on a closed socket", () => {
+	const { call, socket, onEnd } = dial("caller");
+	call.hangup();
+	expect(socket.send).not.toHaveBeenCalled();
+	expect(onEnd).toHaveBeenCalledOnce();
+});
