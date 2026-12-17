@@ -133,7 +133,7 @@
 	<div
 		data-slot="right-now-action-shelf"
 		class={{
-			"mx-auto flex min-h-12 w-full max-w-160 shrink-0 flex-wrap items-center gap-2 px-3 py-0.5":
+			"mx-auto flex min-h-12 w-full max-w-160 shrink-0 flex-nowrap items-center justify-between gap-2 px-3 py-0.5":
 				ios,
 			contents: !ios,
 		}}

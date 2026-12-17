@@ -215,4 +215,14 @@ describe("the Right Now feed screen", () => {
 		expect(shelf?.classList.contains("min-h-14")).toBe(false);
 		expect(shelf?.classList.contains("min-h-12")).toBe(true);
 	});
+
+	it("lays the iOS action shelf out as one row: jump chip leading, post button trailing, never wrapping", () => {
+		const { container } = mountScreen();
+		const shelf = container.querySelector<HTMLElement>(
+			'[data-slot="right-now-action-shelf"]',
+		);
+		expect(shelf?.classList.contains("flex-wrap")).toBe(false);
+		expect(shelf?.classList.contains("flex-nowrap")).toBe(true);
+		expect(shelf?.classList.contains("justify-between")).toBe(true);
+	});
 });
