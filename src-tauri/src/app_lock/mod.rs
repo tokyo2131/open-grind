@@ -1,3 +1,6 @@
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
+
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -7,9 +10,19 @@ use crate::storage::{entry, APP_LOCK_ACCOUNT as ENTRY};
 
 #[cfg(target_os = "ios")]
 mod ios;
+mod lockout;
 
+use lockout::Now;
+
+/// Length of PINs set before 6-digit PINs existed, and of records that
+/// carry no length.
 pub(crate) const PIN_LENGTH: usize = 4;
-const ITERATIONS: u32 = 10_000;
+/// Lengths a PIN may have. Existing 4-digit PINs keep working.
+pub(crate) const PIN_LENGTHS: [usize; 2] = [PIN_LENGTH, 6];
+/// Hash rounds for new and re-saved records. Older records keep the count
+/// they were saved with and are re-hashed at this count after the next
+/// correct PIN.
+const ITERATIONS: u32 = if cfg!(test) { 20_000 } else { 100_000 };
 const VERSION: u8 = 1;
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -17,6 +30,8 @@ const VERSION: u8 = 1;
 pub enum AppLockError {
 	InvalidPin,
 	WrongPin,
+	/// Too many wrong PINs: no PIN is checked for this many more seconds.
+	LockedOut(u64),
 	NotSet,
 	BiometricsUnavailable,
 	#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
@@ -30,6 +45,14 @@ pub struct AppLockStatus {
 	enabled: bool,
 	biometrics: bool,
 	biometrics_available: bool,
+	/// Digits in the stored PIN, so the lock screen knows when to submit.
+	pin_length: usize,
+	/// Seconds before another PIN may be tried; 0 when it may be tried now.
+	lockout_seconds: u64,
+}
+
+fn default_digits() -> usize {
+	PIN_LENGTH
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -39,10 +62,27 @@ struct Record {
 	hash: String,
 	iterations: u32,
 	biometrics: bool,
+	#[serde(default = "default_digits")]
+	digits: usize,
+	/// Wrong PINs in a row since the last correct one.
+	#[serde(default)]
+	failures: u32,
+	/// Unix seconds of the last wrong PIN.
+	#[serde(default)]
+	last_failure: u64,
+}
+
+/// Held for the whole of every PIN check, so two checks can't both read the
+/// same failure count, and holding this process's monotonic stamp of the last
+/// wrong PIN.
+static ATTEMPTS: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn attempts() -> MutexGuard<'static, Option<Instant>> {
+	ATTEMPTS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn consume_pin(mut pin: String) -> Result<Vec<u8>, AppLockError> {
-	let valid = pin.len() == PIN_LENGTH
+	let valid = PIN_LENGTHS.contains(&pin.len())
 		&& pin.bytes().all(|byte| byte.is_ascii_digit());
 	if !valid {
 		pin.zeroize();
@@ -122,30 +162,96 @@ fn fresh(pin: &[u8], biometrics: bool) -> Result<Record, AppLockError> {
 		hash: STANDARD.encode(hash),
 		iterations: ITERATIONS,
 		biometrics,
+		digits: pin.len(),
+		failures: 0,
+		last_failure: 0,
 	})
+}
+
+fn wait_left(
+	record: &Record,
+	last_failure: Option<Instant>,
+	now: Now,
+) -> u64 {
+	lockout::remaining(record.failures, record.last_failure, last_failure, now)
+}
+
+/// Checks `pin` against the stored one, refusing to check at all while a wait
+/// from earlier wrong PINs is running. A wrong PIN is counted and saved before
+/// the answer goes back, and a save that fails refuses the PIN, so quitting
+/// the app or a Keychain error never resets the count. A correct PIN clears
+/// it and re-hashes a record saved with fewer rounds.
+fn attempt(
+	slot: &mut Option<Instant>,
+	pin: &[u8],
+	now: Now,
+) -> Result<Record, AppLockError> {
+	let Some(mut record) = load()? else {
+		return Err(AppLockError::NotSet);
+	};
+	let wait = wait_left(&record, *slot, now);
+	if wait > 0 {
+		return Err(AppLockError::LockedOut(wait));
+	}
+	if !matches(&record, pin)? {
+		record.failures = record.failures.saturating_add(1);
+		record.last_failure = now.wall;
+		*slot = Some(now.mono);
+		save(&record)?;
+		let wait = lockout::wait_after(record.failures);
+		return Err(if wait > 0 {
+			AppLockError::LockedOut(wait)
+		} else {
+			AppLockError::WrongPin
+		});
+	}
+	*slot = None;
+	if record.iterations < ITERATIONS {
+		record = fresh(pin, record.biometrics)?;
+		save(&record)?;
+	} else if record.failures != 0 {
+		record.failures = 0;
+		record.last_failure = 0;
+		save(&record)?;
+	}
+	Ok(record)
+}
+
+fn check(pin: String, now: Now) -> Result<Record, AppLockError> {
+	let mut pin = consume_pin(pin)?;
+	let mut slot = attempts();
+	let result = attempt(&mut slot, &pin, now);
+	pin.zeroize();
+	result
 }
 
 pub(crate) fn set_pin(
 	pin: String,
 	current: Option<String>,
 ) -> Result<(), AppLockError> {
+	set_pin_at(pin, current, Now::read())
+}
+
+fn set_pin_at(
+	pin: String,
+	current: Option<String>,
+	now: Now,
+) -> Result<(), AppLockError> {
 	let mut pin = consume_pin(pin)?;
 	let result = (|| {
-		let existing = load()?;
-		let biometrics = if let Some(existing) = &existing {
-			let mut current =
-				consume_pin(current.ok_or(AppLockError::WrongPin)?)?;
-			let matches = matches(existing, &current)?;
-			current.zeroize();
-			if !matches {
-				return Err(AppLockError::WrongPin);
-			}
-			existing.biometrics
+		let existing = {
+			let _slot = attempts();
+			load()?
+		};
+		let biometrics = if existing.is_some() {
+			let current = current.ok_or(AppLockError::WrongPin)?;
+			check(current, now)?.biometrics
 		} else if current.is_some() {
 			return Err(AppLockError::WrongPin);
 		} else {
 			false
 		};
+		let _slot = attempts();
 		save(&fresh(&pin, biometrics)?)
 	})();
 	pin.zeroize();
@@ -153,23 +259,20 @@ pub(crate) fn set_pin(
 }
 
 pub(crate) fn verify_pin(pin: String) -> Result<(), AppLockError> {
-	let mut pin = consume_pin(pin)?;
-	let result = (|| {
-		let Some(record) = load()? else {
-			return Err(AppLockError::NotSet);
-		};
-		if matches(&record, &pin)? {
-			Ok(())
-		} else {
-			Err(AppLockError::WrongPin)
-		}
-	})();
-	pin.zeroize();
-	result
+	verify_pin_at(pin, Now::read())
+}
+
+fn verify_pin_at(pin: String, now: Now) -> Result<(), AppLockError> {
+	check(pin, now).map(|_| ())
 }
 
 pub(crate) fn disable(pin: String) -> Result<(), AppLockError> {
-	verify_pin(pin)?;
+	disable_at(pin, Now::read())
+}
+
+fn disable_at(pin: String, now: Now) -> Result<(), AppLockError> {
+	verify_pin_at(pin, now)?;
+	let _slot = attempts();
 	let entry =
 		entry(ENTRY).map_err(|error| AppLockError::Store(error.to_string()))?;
 	match entry.delete_credential() {
@@ -183,19 +286,24 @@ pub(crate) fn set_biometrics(
 	enabled: bool,
 	available: bool,
 ) -> Result<(), AppLockError> {
+	set_biometrics_at(pin, enabled, available, Now::read())
+}
+
+fn set_biometrics_at(
+	pin: String,
+	enabled: bool,
+	available: bool,
+	now: Now,
+) -> Result<(), AppLockError> {
 	if enabled && !available {
 		let mut pin = pin;
 		pin.zeroize();
 		return Err(AppLockError::BiometricsUnavailable);
 	}
 	let mut pin = consume_pin(pin)?;
+	let mut slot = attempts();
 	let result = (|| {
-		let Some(mut record) = load()? else {
-			return Err(AppLockError::NotSet);
-		};
-		if !matches(&record, &pin)? {
-			return Err(AppLockError::WrongPin);
-		}
+		let mut record = attempt(&mut slot, &pin, now)?;
 		record.biometrics = enabled;
 		save(&record)
 	})();
@@ -206,11 +314,23 @@ pub(crate) fn set_biometrics(
 fn stored_status(
 	biometrics_available: bool,
 ) -> Result<AppLockStatus, AppLockError> {
+	stored_status_at(biometrics_available, Now::read())
+}
+
+fn stored_status_at(
+	biometrics_available: bool,
+	now: Now,
+) -> Result<AppLockStatus, AppLockError> {
+	let slot = attempts();
 	let record = load()?;
 	Ok(AppLockStatus {
 		enabled: record.is_some(),
-		biometrics: record.is_some_and(|record| record.biometrics),
+		biometrics: record.as_ref().is_some_and(|record| record.biometrics),
 		biometrics_available,
+		pin_length: record.as_ref().map_or(PIN_LENGTH, |record| record.digits),
+		lockout_seconds: record
+			.as_ref()
+			.map_or(0, |record| wait_left(record, *slot, now)),
 	})
 }
 
@@ -338,6 +458,10 @@ mod tests {
 			serde_json::json!({ "reason": "invalidPin" })
 		);
 		assert_eq!(
+			serde_json::to_value(AppLockError::LockedOut(30)).unwrap(),
+			serde_json::json!({ "reason": "lockedOut", "detail": 30 })
+		);
+		assert_eq!(
 			serde_json::to_value(AppLockError::Store("locked".into())).unwrap(),
 			serde_json::json!({ "reason": "store", "detail": "locked" })
 		);
@@ -352,10 +476,220 @@ mod tests {
 
 		fn with_mock(test: impl FnOnce()) {
 			let _guard = crate::storage::test_support::lock();
+			*attempts() = None;
 			let store = keyring_core::mock::Store::new().unwrap();
 			keyring_core::set_default_store(store);
 			test();
 			keyring_core::unset_default_store();
+			*attempts() = None;
+		}
+
+		fn stored() -> Record {
+			let secret = entry(ENTRY).unwrap().get_secret().unwrap();
+			serde_json::from_slice(&secret).unwrap()
+		}
+
+		/// A clock `seconds` after a fixed start, on both the wall and the
+		/// monotonic clock.
+		struct Clock(Instant);
+
+		impl Clock {
+			fn new() -> Self {
+				Self(Instant::now())
+			}
+
+			fn at(&self, seconds: u64) -> Now {
+				Now {
+					wall: 1_000_000 + seconds,
+					mono: self.0 + std::time::Duration::from_secs(seconds),
+				}
+			}
+		}
+
+		fn fail(times: u32, now: Now) {
+			for _ in 0..times {
+				let _ = verify_pin_at("0000".into(), now);
+			}
+		}
+
+		#[test]
+		fn wrong_pins_start_an_escalating_wait_after_four_tries() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				for _ in 0..4 {
+					assert_eq!(
+						verify_pin_at("0000".into(), clock.at(0)),
+						Err(AppLockError::WrongPin)
+					);
+				}
+				assert_eq!(
+					verify_pin_at("0000".into(), clock.at(0)),
+					Err(AppLockError::LockedOut(30))
+				);
+				// Even the right PIN is not checked during the wait.
+				assert_eq!(
+					verify_pin_at("1234".into(), clock.at(10)),
+					Err(AppLockError::LockedOut(20))
+				);
+				assert_eq!(stored().failures, 5);
+				assert_eq!(
+					verify_pin_at("0000".into(), clock.at(30)),
+					Err(AppLockError::LockedOut(60))
+				);
+				assert_eq!(
+					verify_pin_at("0000".into(), clock.at(90)),
+					Err(AppLockError::LockedOut(300))
+				);
+				assert_eq!(
+					stored_status_at(false, clock.at(90)).unwrap().lockout_seconds,
+					300
+				);
+			});
+		}
+
+		#[test]
+		fn the_right_pin_after_the_wait_clears_the_count() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				fail(5, clock.at(0));
+				verify_pin_at("1234".into(), clock.at(30)).unwrap();
+				let record = stored();
+				assert_eq!((record.failures, record.last_failure), (0, 0));
+				assert_eq!(
+					stored_status_at(false, clock.at(30)).unwrap().lockout_seconds,
+					0
+				);
+				// The four free tries are back.
+				for _ in 0..4 {
+					assert_eq!(
+						verify_pin_at("0000".into(), clock.at(31)),
+						Err(AppLockError::WrongPin)
+					);
+				}
+			});
+		}
+
+		#[test]
+		fn restarting_the_app_keeps_the_wait() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				fail(5, clock.at(0));
+				// A new process has no monotonic stamp; the Keychain record
+				// still carries the count and the time.
+				*attempts() = None;
+				assert_eq!(
+					verify_pin_at("1234".into(), clock.at(5)),
+					Err(AppLockError::LockedOut(25))
+				);
+				assert_eq!(
+					stored_status_at(false, clock.at(5)).unwrap().lockout_seconds,
+					25
+				);
+			});
+		}
+
+		#[test]
+		fn changing_the_clock_does_not_skip_the_wait() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				fail(5, clock.at(100));
+				let mut back = clock.at(101);
+				back.wall = 0;
+				assert_eq!(
+					verify_pin_at("1234".into(), back),
+					Err(AppLockError::LockedOut(30))
+				);
+				let mut ahead = clock.at(101);
+				ahead.wall += 86_400;
+				assert_eq!(
+					verify_pin_at("1234".into(), ahead),
+					Err(AppLockError::LockedOut(29))
+				);
+			});
+		}
+
+		#[test]
+		fn changing_disabling_and_biometrics_share_the_same_count() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				fail(2, clock.at(0));
+				assert_eq!(
+					set_pin_at("5678".into(), Some("0000".into()), clock.at(0)),
+					Err(AppLockError::WrongPin)
+				);
+				assert_eq!(
+					disable_at("0000".into(), clock.at(0)),
+					Err(AppLockError::WrongPin)
+				);
+				assert_eq!(
+					set_biometrics_at("0000".into(), true, true, clock.at(0)),
+					Err(AppLockError::LockedOut(30))
+				);
+				assert_eq!(
+					disable_at("1234".into(), clock.at(1)),
+					Err(AppLockError::LockedOut(29))
+				);
+				assert_eq!(
+					set_pin_at("5678".into(), Some("1234".into()), clock.at(1)),
+					Err(AppLockError::LockedOut(29))
+				);
+				assert!(stored_status_at(false, clock.at(1)).unwrap().enabled);
+			});
+		}
+
+		#[test]
+		fn a_six_digit_pin_works_and_four_digit_pins_still_do() {
+			with_mock(|| {
+				let clock = Clock::new();
+				set_pin("1234".into(), None).unwrap();
+				assert_eq!(stored_status_at(false, clock.at(0)).unwrap().pin_length, 4);
+				set_pin_at("123456".into(), Some("1234".into()), clock.at(0))
+					.unwrap();
+				assert_eq!(stored_status_at(false, clock.at(0)).unwrap().pin_length, 6);
+				verify_pin_at("123456".into(), clock.at(0)).unwrap();
+				assert_eq!(
+					verify_pin_at("1234".into(), clock.at(0)),
+					Err(AppLockError::WrongPin)
+				);
+				assert_eq!(
+					verify_pin_at("12345".into(), clock.at(0)),
+					Err(AppLockError::InvalidPin)
+				);
+				set_pin_at("4321".into(), Some("123456".into()), clock.at(0))
+					.unwrap();
+				assert_eq!(stored().digits, 4);
+			});
+		}
+
+		#[test]
+		fn a_record_saved_before_lockout_existed_still_unlocks_and_is_upgraded() {
+			with_mock(|| {
+				let salt = b"salt-one-sixteen";
+				let legacy = serde_json::json!({
+					"v": 1,
+					"salt": STANDARD.encode(salt),
+					"hash": STANDARD.encode(derive(b"2468", salt, 10_000)),
+					"iterations": 10_000,
+					"biometrics": true,
+				});
+				entry(ENTRY)
+					.unwrap()
+					.set_secret(&serde_json::to_vec(&legacy).unwrap())
+					.unwrap();
+				let status = stored_status(true).unwrap();
+				assert_eq!((status.pin_length, status.lockout_seconds), (4, 0));
+				verify_pin("2468".into()).unwrap();
+				let record = stored();
+				assert_eq!(record.iterations, ITERATIONS);
+				assert_ne!(record.salt, STANDARD.encode(salt));
+				assert!(record.biometrics);
+				verify_pin("2468".into()).unwrap();
+			});
 		}
 
 		#[test]
