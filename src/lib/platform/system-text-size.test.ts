@@ -145,3 +145,18 @@ describe("iOS Dynamic Type", () => {
 		expect(native.invoke).not.toHaveBeenCalled();
 	});
 });
+
+describe("text scale tier", () => {
+	it.each([
+		[1, "default"],
+		[1.35, "large"],
+		[2, "accessibility"],
+	])("marks a %s scale as the %s tier and clears it on stop", async (scale, tier) => {
+		native.invoke.mockResolvedValue(scale);
+		await install();
+		expect(root.dataset.textScaleTier).toBe(tier);
+		stop?.();
+		stop = undefined;
+		expect(root.dataset.textScaleTier).toBeUndefined();
+	});
+});
