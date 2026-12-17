@@ -1,96 +1,108 @@
 name: Open Grind TestFlight status
-
 on:
   workflow_dispatch:
     inputs:
       build:
-        description: Apple build number (CFBundleVersion)
-        default: '12000'
+        description: iOS build number
         type: string
         required: true
-
+      proof_key:
+        description: Public key for encrypted inspection receipt
+        type: string
+        required: true
 permissions: {}
-
 jobs:
   status:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'tokyo2131/open-grind' && github.actor == 'tokyo2131' && github.ref == 'refs/heads/ops/inspect-xcode-cloud-12025'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Read Apple signing and TestFlight status
+      - name: Read existing Apple Xcode Cloud workflow metadata
         env:
           BUILD: ${{ inputs.build }}
+          PROOF_KEY: ${{ inputs.proof_key }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
           PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           node --input-type=module <<'JS'
-          import { sign } from 'node:crypto';
-          const { BUILD, KEY_ID, ISSUER, PRIVATE_KEY } = process.env;
-          if (!/^\d+(\.\d+){0,2}$/.test(BUILD) || !KEY_ID || !ISSUER || !PRIVATE_KEY) {
-            throw new Error('A numeric build number and the configured Apple team API secrets are required');
+          import { createCipheriv, createPublicKey, publicEncrypt, randomBytes, sign, constants } from 'node:crypto'
+          const { BUILD, KEY_ID, ISSUER, PRIVATE_KEY, PROOF_KEY } = process.env
+          const app='6841644564', expected='7556f24ffed0b08b7b70967f2e5747bdae844c56'
+          const origin='https://api.appstoreconnect.apple.com'
+          function check(ok,reason){ if(!ok) throw new Error(reason) }
+          const compact=(x)=>Buffer.from(JSON.stringify(x)).toString('base64url')
+          check(BUILD==='12025' && KEY_ID&&ISSUER&&PRIVATE_KEY,'missing-config')
+          check(/^[A-Za-z0-9+/=]{200,700}$/.test(PROOF_KEY??''),'invalid-proof-key')
+          const proof=createPublicKey({key:Buffer.from(PROOF_KEY,'base64'),format:'der',type:'spki'})
+          check(proof.asymmetricKeyType==='rsa'&&proof.asymmetricKeyDetails.modulusLength===2048,'invalid-proof-key')
+          async function get(path,q,label) {
+            check(/^[/a-zA-Z0-9%-]+$/.test(path),'unsafe-path')
+            const u=new URL('/v1/'+path,origin); u.search=new URLSearchParams(q)
+            const t=Math.floor(Date.now()/1000)
+            const signed=compact({alg:'ES256',kid:KEY_ID,typ:'JWT'})+'.'+compact({iss:ISSUER,iat:t,exp:t+90,aud:'appstoreconnect-v1'})
+            const token=signed+'.'+sign('sha256',Buffer.from(signed),{key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url')
+            const r=await fetch(u,{method:'GET',headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(15000)})
+            check(r.ok,label+'-http-'+r.status)
+            return await r.json()
           }
-          const base64urlJson = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-          const now = Math.floor(Date.now() / 1000);
-          const unsigned = [
-            base64urlJson({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' }),
-            base64urlJson({ iss: ISSUER, iat: now, exp: now + 120, aud: 'appstoreconnect-v1' }),
-          ].join('.');
-          const signature = sign('sha256', Buffer.from(unsigned), {
-            key: PRIVATE_KEY, dsaEncoding: 'ieee-p1363',
-          }).toString('base64url');
-          async function get(path, params = {}) {
-            const url = new URL('https://api.appstoreconnect.apple.com/v1/' + path);
-            url.search = new URLSearchParams(params);
-            return fetch(url, {
-              headers: { Authorization: 'Bearer ' + unsigned + '.' + signature },
-              redirect: 'error',
-              signal: AbortSignal.timeout(15000),
-            });
-          }
-          const appId = '6841644564';
-          const app = await get('apps/' + appId, { 'fields[apps]': 'bundleId' });
-          if (!app.ok) throw new Error('Apple app record HTTP ' + app.status);
-          if ((await app.json()).data.attributes.bundleId !== 'dev.estopia.free-grind.v7ZC5GS4A6N') {
-            throw new Error('Apple app record did not match the verified bundle identifier');
-          }
-          const certificates = await get('certificates', {
-            'fields[certificates]': 'certificateType,expirationDate,activated', limit: '200',
-          });
-          if (certificates.ok) {
-            const rows = (await certificates.json()).data.map(({ attributes: a }) => a);
-            console.log('Apple distribution certificates:', JSON.stringify(rows.filter((a) => /DISTRIBUTION|IOS_DISTRIBUTION/.test(a.certificateType))));
-          } else {
-            console.log('Apple certificate listing HTTP ' + certificates.status);
-          }
-          for (const id of ['C9323HG396', 'UP2NTRTLZ7']) {
-            const profiles = await get('bundleIds/' + id + '/profiles', {
-              'fields[profiles]': 'profileType,profileState,expirationDate', limit: '200',
-            });
-            if (!profiles.ok) {
-              console.log('Signing profiles for ' + id + ': HTTP ' + profiles.status);
-              continue;
+          const eid=encodeURIComponent
+          const tag=(x)=>typeof x==='string'&&/^[A-Za-z0-9._ -]{1,55}$/.test(x)?x:null
+          async function main(){
+            const a=(await get('apps/'+app,{'fields[apps]':'bundleId,ciProduct'},'app')).data
+            check(a.id===app&&a.attributes?.bundleId==='dev.estopia.free-grind.v7ZC5GS4A6N','app-mismatch')
+            const product=(await get('apps/'+app+'/ciProduct',{'fields[ciProducts]':'productType'},'cloud-product')).data
+            const target=product?.id
+            check(typeof target==='string','cloud-product-unavailable')
+            const binding=(await get('ciProducts/'+eid(target)+'/app',{'fields[apps]':'bundleId'},'cloud-app')).data
+            check(binding?.id===app&&binding.attributes?.bundleId===a.attributes.bundleId,'cloud-app-mismatch')
+            const list=await get('ciProducts/'+eid(target)+'/workflows',{
+              'fields[ciWorkflows]':'name,isEnabled,clean,actions,manualBranchStartCondition,branchStartCondition,product,repository,xcodeVersion,macOsVersion',
+              'fields[scmRepositories]':'ownerName,repositoryName',
+              'fields[ciXcodeVersions]':'version,name',
+              'fields[ciMacOsVersions]':'version,name',
+              include:'repository,xcodeVersion,macOsVersion',limit:'40',
+            },'cloud-workflows')
+            const details=new Map((list.included??[]).map(v=>[v.type+':'+v.id,v.attributes]))
+            const attr=(row,name)=>{ const l=row.relationships?.[name]?.data; return details.get(l?.type+':'+l?.id)??{} }
+            const enabled=(list.data??[]).filter(w=>w.attributes?.isEnabled===true)
+            const workflows=[]
+            for(const w of enabled.slice(0,6)){
+              const a=w.attributes??{}
+              const repo=attr(w,'repository')
+              const sameRepo=repo.ownerName==='tokyo2131'&&repo.repositoryName==='open-grind'
+              const xcode=attr(w,'xcodeVersion')
+              const mac=attr(w,'macOsVersion')
+              let recent=[], historyStatus='read'
+              if (sameRepo) {
+                try{
+                  const h=await get('ciWorkflows/'+eid(w.id)+'/buildRuns',{
+                    'fields[ciBuildRuns]':'number,sourceCommit,completionStatus,executionProgress',
+                    limit:'4',sort:'-number',
+                  },'cloud-history')
+                  recent=(h.data??[]).map(v=>({
+                    number:Number(v.attributes?.number)||null, status:tag(v.attributes?.completionStatus),
+                    exactCommit:v.attributes?.sourceCommit?.commitSha===expected,
+                  }))
+                }catch(e){ historyStatus=/^cloud-history-http-\d{3}$/.test(e.message)?e.message:'unavailable' }
+              }
+              const source=a.manualBranchStartCondition?.source
+              workflows.push({
+                name:tag(a.name),sameRepo,xcodeVersion:tag(xcode.version),xcodeName:tag(xcode.name),macOS:tag(mac.version),
+                manualBranches:source?{all:source.isAllMatch===true,patterns:(source.patterns??[]).map(p=>tag(p.pattern)).filter(v=>v!==null)}:null,
+                clean:a.clean??null,
+                actions:(a.actions??[]).map(x=>({type:tag(x.actionType),platform:tag(x.platform),scheme:tag(x.scheme),audience:tag(x.buildDistributionAudience),required:x.isRequiredToPass??null})),
+                historyStatus,recent,
+              })
             }
-            const rows = (await profiles.json()).data.map(({ attributes: a }) => a);
-            console.log('App Store profiles for ' + id + ':', JSON.stringify(rows.filter((a) => a.profileType === 'IOS_APP_STORE')));
+            const receipt={scope:'apple-read-only', exact:expected, workflowCount:(list.data??[]).length,
+              workflowsTruncated:Boolean(list.links?.next)||enabled.length>6, workflows, enabledCount:enabled.length,
+              missingFromPublicApi:['Environment variables','TestFlight post-action groups','Next build number']}
+            const key=randomBytes(32), iv=randomBytes(12)
+            const cipher=createCipheriv('aes-256-gcm',key,iv)
+            const content=Buffer.concat([cipher.update(JSON.stringify(receipt)),cipher.final()])
+            const wrapped=publicEncrypt({key:proof,oaepHash:'sha256',padding:constants.RSA_PKCS1_OAEP_PADDING},key)
+            console.log('APPLE_CLOUD_READONLY_RECEIPT',JSON.stringify({key:wrapped.toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:content.toString('base64')}))
           }
-          const response = await get('builds', {
-            'filter[app]': appId, 'filter[version]': BUILD,
-            'filter[preReleaseVersion.version]': '0.5.4', 'filter[preReleaseVersion.platform]': 'IOS',
-            'fields[builds]': 'version,processingState,uploadedDate,expired',
-          });
-          if (!response.ok) throw new Error('Apple build listing HTTP ' + response.status);
-          const { data } = await response.json();
-          if (data.length === 0) {
-            console.log('Apple does not list iOS 0.5.4 (' + BUILD + ') yet');
-          } else {
-            if (data.length !== 1) throw new Error('Unexpected duplicate matches for the iOS build');
-            const [build] = data;
-            console.log('Apple iOS build:', JSON.stringify(build.attributes));
-            const beta = await get('builds/' + encodeURIComponent(build.id) + '/buildBetaDetail', {
-              'fields[buildBetaDetails]': 'internalBuildState,externalBuildState',
-            });
-            if (!beta.ok) throw new Error('Apple TestFlight detail HTTP ' + beta.status);
-            console.log('Apple TestFlight:', JSON.stringify((await beta.json()).data.attributes));
-          }
+          main().catch(e=>{console.log('APPLE_CLOUD_READONLY_UNAVAILABLE',/^[a-z-]+(?:-http-\d{3})?$/.test(e.message)?e.message:'request-failed');process.exitCode=1})
           JS
