@@ -88,6 +88,10 @@ API_AVAILABLE(ios(26.0))
 @property(nonatomic, copy) NSArray<NSString *> *labels;
 @property(nonatomic, copy) NSString *paintToken;
 @property(nonatomic) BOOL keyboardVisible;
+// The item the web last said is current. A tap the web refuses (a modal is
+// up, the dock is covered) puts the bar back on it, so the native bar never
+// shows a tab the app did not navigate to.
+@property(nonatomic, weak) UITabBarItem *webSelectedItem;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)hide;
 @end
@@ -116,16 +120,28 @@ API_AVAILABLE(ios(26.0))
 }
 - (void)tabBar:(UITabBar *)bar didSelectItem:(UITabBarItem *)item {
     NSUInteger index = [bar.items indexOfObjectIdenticalTo:item];
-    if (index >= 4 || self.hidden || !self.paintToken) return;
+    UITabBarItem *previous = self.webSelectedItem;
+    if (index >= 4 || self.hidden || !self.paintToken) {
+        if (previous && bar.selectedItem != previous) bar.selectedItem = previous;
+        return;
+    }
     NSString *script = [NSString stringWithFormat:
         @"(()=>{if(document.querySelector('[aria-modal=true],dialog[open],.pswp,[data-slot=app-lock]'))return;"
          "const owner=document.querySelector('[data-native-painted=\"%@\"]');"
          "if(!owner||owner.closest('[inert],[data-covered],[data-leaving]'))return;"
          "const tab=owner.querySelectorAll('a[data-dock-tab]')[%lu];"
          "const r=tab?.getBoundingClientRect();"
-         "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))tab.click();})()",
+         "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))){tab.click();return true;}return false;})()",
         self.paintToken, (unsigned long)index];
-    [self.web evaluateJavaScript:script completionHandler:nil];
+    __weak OGGlassDock *weakSelf = self;
+    [self.web evaluateJavaScript:script completionHandler:^(id result, __unused NSError *error) {
+        OGGlassDock *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        BOOL clicked = [result isKindOfClass:NSNumber.class] && [result boolValue];
+        // Refused: return to the tab the web is actually on. A click that went
+        // through is confirmed by the next sync, which moves webSelectedItem.
+        if (!clicked && previous && strongSelf.selectedItem != previous) strongSelf.selectedItem = previous;
+    }];
 }
 - (void)interrupted:(NSNotification *)notice {
     if ([notice.name isEqualToString:UIKeyboardWillShowNotification]) self.keyboardVisible = YES;
@@ -252,6 +268,7 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             if (item.badgeValue != badge && ![item.badgeValue isEqualToString:badge]) item.badgeValue = badge;
         }
         UITabBarItem *selected = dock.items[active];
+        dock.webSelectedItem = selected;
         if (dock.selectedItem != selected) {
             // A selection change that arrives from the web (a link, Back, a
             // restored tab stack) morphs the Liquid Glass selection capsule
