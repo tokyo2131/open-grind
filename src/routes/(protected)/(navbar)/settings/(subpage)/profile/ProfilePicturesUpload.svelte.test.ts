@@ -377,3 +377,65 @@ describe("profile pictures upload", () => {
 		expect(add.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 	});
 });
+
+describe("profile photo reordering", () => {
+	beforeEach(() => {
+		Element.prototype.scrollIntoView ??= () => {};
+	});
+
+	function order(container: HTMLElement): string[] {
+		return [
+			...container.querySelectorAll<HTMLImageElement>(
+				'[data-slot="media-slot-cell"] img',
+			),
+		].map((img) => {
+			const encoded = img.src.split("/").pop()!.slice(1);
+			const url = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
+			return url.split("/").pop()!;
+		});
+	}
+
+	it("moves a photo one slot along when it is picked up, moved and dropped", async () => {
+		const { container } = render(ProfilePicturesUpload, {
+			props: {
+				ourProfileId: 1,
+				medias: [
+					{ mediaHash: "first" },
+					{ mediaHash: "second" },
+					{ mediaHash: "third" },
+				],
+			},
+		});
+		expect(order(container)).toEqual(["first", "second", "third"]);
+
+		const cell = container.querySelector<HTMLElement>(
+			'[data-slot="media-slot-cell"]',
+		)!;
+		cell.focus();
+		await fireEvent.keyDown(cell, { key: " " });
+		await fireEvent.keyDown(cell, { key: "ArrowRight" });
+		await fireEvent.keyDown(cell, { key: " " });
+
+		await vi.waitFor(() =>
+			expect(order(container)).toEqual(["second", "first", "third"]),
+		);
+	});
+
+	it("puts a picked-up photo back where it was on Escape", async () => {
+		const { container } = render(ProfilePicturesUpload, {
+			props: {
+				ourProfileId: 1,
+				medias: [{ mediaHash: "first" }, { mediaHash: "second" }],
+			},
+		});
+		const cell = container.querySelector<HTMLElement>(
+			'[data-slot="media-slot-cell"]',
+		)!;
+		cell.focus();
+		await fireEvent.keyDown(cell, { key: " " });
+		await fireEvent.keyDown(cell, { key: "ArrowRight" });
+		await fireEvent.keyDown(cell, { key: "Escape" });
+
+		expect(order(container)).toEqual(["first", "second"]);
+	});
+});
