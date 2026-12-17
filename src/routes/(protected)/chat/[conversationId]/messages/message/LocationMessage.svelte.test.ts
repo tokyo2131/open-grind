@@ -229,6 +229,9 @@ describe("location messages", () => {
 	});
 });
 
+const previewMap = () =>
+	screen.getByRole("button", { name: "Preview with OpenStreetMap" });
+
 describe("location message text", () => {
 	it("words its title and map link in the active locale", async () => {
 		renderLocation();
@@ -259,14 +262,28 @@ describe("location message text", () => {
 		);
 	});
 
+	it("does not carry an open preview consent over to a replacement point", async () => {
+		const view = renderLocation();
+		await fireEvent.click(previewMap());
+		expect(screen.getByTestId("location-map-preview")).toBeTruthy();
+
+		await view.rerender({ message: replacementLocation() });
+
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		expect(previewMap().getAttribute("aria-expanded")).toBe("false");
+	});
+
 	it("gives a replacement point a fresh preview after earlier tile failure", async () => {
 		const view = renderLocation();
+		await fireEvent.click(previewMap());
 		const old = screen
 			.getByTestId("location-map-preview")
 			.querySelector("img")!;
 		await fireEvent.error(old);
 		expect(screen.queryByTestId("location-map-preview")).toBeNull();
 		await view.rerender({ message: replacementLocation() });
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		await fireEvent.click(previewMap());
 		const refreshed = screen.getByTestId("location-map-preview");
 		expect(refreshed.querySelector("img")?.getAttribute("src")).not.toBe(
 			old.getAttribute("src"),
@@ -277,6 +294,17 @@ describe("location message text", () => {
 
 	it("shows an in-bubble map preview centred on the coordinates and drops it if tiles fail", async () => {
 		renderLocation();
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		expect(previewMap().getAttribute("aria-expanded")).toBe("false");
+		expect(
+			screen.getByRole("button", {
+				name: "Preview with OpenStreetMap",
+				description:
+					"Loading a preview shares this map area and your connection details with OpenStreetMap.",
+			}),
+		).toBe(previewMap());
+		await fireEvent.click(previewMap());
+		expect(openExternalLink).not.toHaveBeenCalled();
 		const preview = screen.getByTestId("location-map-preview");
 		const images = preview.querySelectorAll("img");
 		expect(images).toHaveLength(4);
@@ -287,7 +315,20 @@ describe("location message text", () => {
 			expect(image.getAttribute("loading")).toBe("lazy");
 		}
 		expect(preview.getAttribute("aria-hidden")).toBe("true");
-		await fireEvent.error(images[0]!);
+		expect(
+			screen
+				.getByRole("link", { name: "OpenStreetMap contributors" })
+				.getAttribute("href"),
+		).toBe("https://www.openstreetmap.org/copyright");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Hide map preview" }),
+		);
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		await fireEvent.click(previewMap());
+		await fireEvent.error(
+			screen.getByTestId("location-map-preview").querySelector("img")!,
+		);
+		expect(screen.getByText("Map preview could not load.")).toBeTruthy();
 		expect(screen.queryByTestId("location-map-preview")).toBeNull();
 		expect(screen.getByRole("link", { name: LOCATION_NAME })).toBeTruthy();
 	});

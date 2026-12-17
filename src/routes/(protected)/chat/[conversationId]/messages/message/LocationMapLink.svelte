@@ -1,6 +1,7 @@
 <script lang="ts">
 	import MapPinIcon from "phosphor-svelte/lib/MapPinIcon";
 
+	import { OSM_COPYRIGHT_URL } from "#lib/components/location-chooser/constants.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { openExternalLink } from "#lib/platform/link-opener.ts";
 	import type { LocationMessage } from "#lib/model/messaging/messages.ts";
@@ -17,7 +18,15 @@
 	}: { message: LocationMessage["body"]; mapUrl: string } = $props();
 
 	const tiles = $derived(previewTiles(message.lat, message.lon));
+	const previewHintId = $props.id();
+	let previewRequested = $state(false);
 	let previewFailed = $state(false);
+	const previewVisible = $derived(previewRequested && !previewFailed);
+
+	function togglePreview() {
+		previewRequested = !previewVisible;
+		previewFailed = false;
+	}
 
 	function openMap(event: MouseEvent) {
 		event.preventDefault();
@@ -29,11 +38,11 @@
 	href={mapUrl}
 	onclick={openMap}
 	{@attach singleClick}
-	class="-mx-3 -my-2 flex flex-col rounded-[inherit] select-none"
+	class="-mx-3 -mt-2 flex flex-col rounded-[inherit] select-none"
 >
-	{#if !previewFailed}
+	{#if previewVisible}
 		<div
-			class="relative -mb-1 overflow-hidden rounded-t-[inherit] bg-muted dark:[&_img]:brightness-[0.8] dark:[&_img]:hue-rotate-180 dark:[&_img]:invert"
+			class="relative -mb-1 overflow-hidden rounded-t-[inherit] bg-muted"
 			style:width="{MAP_PREVIEW_WIDTH}px"
 			style:height="{MAP_PREVIEW_HEIGHT}px"
 			style:max-width="100%"
@@ -80,3 +89,40 @@
 		</div>
 	</div>
 </a>
+
+{#if previewVisible}
+	<p class="px-1 pb-2 text-xs">
+		© <a
+			href={OSM_COPYRIGHT_URL}
+			target="_blank"
+			rel="noreferrer noopener"
+			class="underline underline-offset-2"
+		>
+			{t("browse.locationChooser.map.attribution")}
+		</a>
+	</p>
+{/if}
+
+<div class="flex flex-col gap-1 border-t border-black/20 pt-1">
+	<button
+		type="button"
+		class="min-h-11 self-start rounded-md px-1 text-left text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+		aria-describedby={previewHintId}
+		aria-expanded={previewVisible}
+		onclick={togglePreview}
+	>
+		{t(
+			previewVisible
+				? "chat.message.location.previewHide"
+				: "chat.message.location.previewLoad",
+		)}
+	</button>
+	<p id={previewHintId} class="max-w-60 px-1 pb-1 text-xs">
+		{t("chat.message.location.previewPrivacy")}
+	</p>
+	{#if previewFailed}
+		<p role="status" class="px-1 pb-1 text-xs">
+			{t("chat.message.location.previewFailed")}
+		</p>
+	{/if}
+</div>

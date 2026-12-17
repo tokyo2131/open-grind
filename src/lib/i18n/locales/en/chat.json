@@ -235,7 +235,11 @@
 		},
 		"location": {
 			"title": "Location",
-			"openMap": "Open map"
+			"openMap": "Open map",
+			"previewLoad": "Preview with OpenStreetMap",
+			"previewHide": "Hide map preview",
+			"previewPrivacy": "Loading a preview shares this map area and your connection details with OpenStreetMap.",
+			"previewFailed": "Map preview could not load."
 		}
 	},
 	"conversations": {

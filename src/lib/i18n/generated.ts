@@ -490,6 +490,10 @@ export interface Messages {
 	"chat.message.gif.fromGiphy": undefined;
 	"chat.message.gif.tapToLoad": undefined;
 	"chat.message.location.openMap": undefined;
+	"chat.message.location.previewFailed": undefined;
+	"chat.message.location.previewHide": undefined;
+	"chat.message.location.previewLoad": undefined;
+	"chat.message.location.previewPrivacy": undefined;
 	"chat.message.location.title": undefined;
 	"chat.message.profilePhotoReply.a11y.open": undefined;
 	"chat.message.profilePhotoReply.a11y.photo": undefined;
