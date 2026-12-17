@@ -140,3 +140,18 @@ describe("Interest tab highlight", () => {
 		).toBe(false);
 	});
 });
+
+describe("Interest header clearance fallback", () => {
+	it("covers the safe area, the Right Now row and the tab row before the header is measured", async () => {
+		const { default: source } = await import("./+layout.svelte?raw");
+		const fallback = /--interest-header-clearance:\s*calc\(([^;]*)\);/.exec(
+			source,
+		)?.[1];
+		expect(fallback).toBeDefined();
+		expect(fallback).toContain("var(--safe-area-top");
+		expect(fallback).toContain("var(--control-growth");
+		const rem = Number(/([\d.]+)rem/.exec(fallback ?? "")?.[1]);
+		// pt-fixed-header 1rem + min-h-11 2.75rem + h-9 2.25rem + pb-2 0.5rem
+		expect(rem).toBeGreaterThanOrEqual(6.5);
+	});
+});

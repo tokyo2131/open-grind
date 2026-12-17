@@ -162,7 +162,14 @@
 <style>
 	.interest {
 		timeline-scope: --interest-pager;
-		--interest-header-clearance: calc(4rem + var(--bar-content-gap) + var(--control-growth, 0px));
+		/* Until the header is measured: pt-fixed-header (1rem + safe area) +
+		   Right Now row (min-h-11) + tab row (h-9 + growth) + pb-2. The old
+		   4rem ignored the Right Now row and the safe area, so first paint put
+		   the first row of Views/Taps under the header. */
+		--interest-header-clearance: calc(
+			6.5rem + var(--safe-area-top, 0px) + var(--bar-content-gap) +
+				var(--control-growth, 0px)
+		);
 	}
 	.tab-chip {
 		translate: calc(var(--routed-tab) * 100%);
