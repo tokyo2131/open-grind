@@ -381,4 +381,61 @@ describe("AppLock", () => {
 		);
 		expect(biometric).not.toHaveBeenCalled();
 	});
+
+	// The native snapshot shield (src-tauri/native/glass_dock.m) stays up until
+	// `[data-slot=app-lock]` exists, so every covering state must carry it and
+	// paint an opaque background over the app.
+	describe("app-switcher privacy contract", () => {
+		const gate = () => document.querySelector("[data-slot=app-lock]");
+		const opaque = () => {
+			const element = gate();
+			expect(element).not.toBeNull();
+			expect(element?.classList.contains("bg-background")).toBe(true);
+			expect(element?.classList.contains("fixed")).toBe(true);
+			expect(element?.classList.contains("inset-0")).toBe(true);
+		};
+
+		it("covers while the status loads", async () => {
+			ipc.invoke.mockImplementation(() => new Promise(() => {}));
+			await mountLock();
+			opaque();
+		});
+
+		it("covers when the status can't be read", async () => {
+			answer({
+				app_lock_status: () => {
+					throw new Error("Keychain read failed");
+				},
+			});
+			await mountLock();
+			await screen.findByRole("alert");
+			opaque();
+		});
+
+		it("covers while locked and while locked out", async () => {
+			answer({
+				app_lock_status: () => ({ ...LOCKED, lockoutSeconds: 60 }),
+			});
+			await mountLock();
+			await lockDialog();
+			opaque();
+			expect(
+				document.querySelector("[data-slot=app-lock-lockout]"),
+			).not.toBeNull();
+		});
+
+		it("covers again the moment the app is backgrounded after unlocking", async () => {
+			answer({ app_lock_status: () => LOCKED, app_lock_verify: () => {} });
+			const state = await mountLock();
+			await lockDialog();
+			await press("1", "2", "3", "4");
+			await vi.waitFor(() =>
+				expect(state.appLockCanShowContent()).toBe(true),
+			);
+			expect(gate()).toBeNull();
+
+			window.dispatchEvent(new Event("nightgilt-native-resume"));
+			await vi.waitFor(() => opaque());
+		});
+	});
 });
