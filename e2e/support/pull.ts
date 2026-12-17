@@ -1,7 +1,7 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { SupportedPlatform } from "../../src/lib/platform/os";
-import { FIRST_ROUTE_COMPILE_MS, installTauriShim } from "./app";
+import { FIRST_ROUTE_COMPILE_MS, installTauriShim, wheel } from "./app";
 
 export const BUTTON_ROW_PX = 56;
 export const CONVERSATION_ROW = "a[href^='/chat/']";
@@ -141,4 +141,16 @@ export async function driveInOneGesture<K extends string>(
 			`the page returned no snapshot for ${missing.join(", ")}`,
 		);
 	return snapshots as Record<K, PullSnapshot>;
+}
+
+export async function revealButtonOver(
+	page: Page,
+	{ row, towardBoundary = -100 }: { row: Locator; towardBoundary?: number },
+) {
+	const box = await row.boundingBox();
+	if (!box) throw new Error("the row is not on screen");
+	const pointer = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	await wheel(page, pointer, towardBoundary);
+	await expect(refreshButton(page)).toBeVisible();
+	return pointer;
 }

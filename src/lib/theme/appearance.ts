@@ -4,6 +4,8 @@ import { luminance, readableForeground } from "./contrast";
 import { themeTokens } from "./palette";
 export { themeTokens } from "./palette";
 
+export const SAVED_THEME_LIMIT = 24;
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const APPEARANCE_PRESETS = [
 	"nightgilt",
@@ -65,7 +67,7 @@ export const appearanceSchema = z
 						seen.add(parsed.data.id);
 						return [parsed.data];
 					})
-					.slice(0, 24);
+					.slice(0, SAVED_THEME_LIMIT);
 			}),
 		activeThemeId: z.string().max(80).nullable().catch(null).default(null),
 		nativeGlass: z
@@ -121,7 +123,7 @@ export function selectSavedTheme(
 export function storeTheme(current: Appearance, theme: SavedTheme): Appearance {
 	const validated = savedThemeSchema.parse(theme);
 	const exists = current.savedThemes.some((item) => item.id === validated.id);
-	if (!exists && current.savedThemes.length >= 24)
+	if (!exists && current.savedThemes.length >= SAVED_THEME_LIMIT)
 		throw new Error("Theme limit reached");
 	const savedThemes = exists
 		? current.savedThemes.map((item) =>
@@ -149,5 +151,7 @@ export function applyAppearance(appearance: Appearance): void {
 	const colors = colorsOf(appearance);
 	for (const [key, value] of Object.entries(themeTokens(colors)))
 		root.style.setProperty(key, value);
-	root.style.colorScheme = isLight(colors.background) ? "light" : "dark";
+	const light = isLight(colors.background);
+	root.style.colorScheme = light ? "light" : "dark";
+	document.body?.classList.toggle("dark", !light);
 }

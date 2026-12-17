@@ -6,6 +6,7 @@ import type { MediaDimensions } from "#lib/util/media-dimensions.ts";
 import { applyPhotoSwipeErrorUi } from "./error-ui";
 import { applyPhotoSwipeLabels } from "./labels";
 import { trackPhotoSwipeBusy } from "./open-tracking";
+import { retireLightbox, waitForRetiredLightboxes } from "./retire";
 import { applyPhotoSwipeRoundedCrops } from "./rounded-crop";
 import {
 	applyPhotoSwipeLoadedSize,
@@ -85,6 +86,9 @@ export async function openLightbox({
 				import("photoswipe/lightbox"),
 				import("photoswipe"),
 			]);
+		// PhotoSwipe rejects a new open until a retired, already hidden viewer
+		// releases its global handle. Do not reject a legitimate next tap.
+		await waitForRetiredLightboxes();
 		if (signal.aborted) {
 			release();
 			return;
@@ -122,21 +126,27 @@ export async function openLightbox({
 		if (animation === "zoom") applyPhotoSwipeRoundedCrops(lightbox);
 		if (videoAt !== undefined) applyPhotoSwipeVideo(lightbox, videoAt);
 		configure?.(lightbox);
-		lightbox.on("closingAnimationEnd", onClosed);
-		lightbox.on("destroy", release);
-		signal.addEventListener(
-			"abort",
-			() => {
-				release();
-				lightbox.destroy();
-			},
-			{ once: true },
-		);
+		const dropViewer = () => {
+			release();
+			retireLightbox(lightbox);
+		};
+		lightbox.on("closingAnimationEnd", () => {
+			if (!signal.aborted) onClosed();
+		});
+		lightbox.on("destroy", () => {
+			signal.removeEventListener("abort", dropViewer);
+			release();
+		});
+		if (signal.aborted) {
+			dropViewer();
+			return;
+		}
+		signal.addEventListener("abort", dropViewer, { once: true });
 		lightbox.init();
 		if (!lightbox.loadAndOpen(index)) {
-			release();
-			lightbox.destroy();
-			onClosed();
+			signal.removeEventListener("abort", dropViewer);
+			dropViewer();
+			if (!signal.aborted) onClosed();
 		}
 	} catch (error) {
 		release();

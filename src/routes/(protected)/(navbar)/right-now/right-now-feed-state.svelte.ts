@@ -78,7 +78,7 @@ export class RightNowFeedState extends ReconcilingListState<
 		onQueryChange: () => this.#startOver(),
 	});
 
-	hasNewPosts = $state(false);
+	#unseenUntil = $state(0);
 
 	#entries: RightNowFeedPost[] = $state.raw([]);
 	readonly #shownLists = new Generation();
@@ -114,6 +114,14 @@ export class RightNowFeedState extends ReconcilingListState<
 
 	get entries(): RightNowFeedPost[] {
 		return this.#unexpired.slice(0, this.visibleCount);
+	}
+
+	get hasNewPosts(): boolean {
+		if (this.#unseenUntil === 0) return false;
+		// Use the feed’s clock subscription to update the badge even when
+		// no request or scroll event occurs as the last unseen post expires.
+		getNow();
+		return this.#unseenUntil > now();
 	}
 
 	get #atTop(): boolean {
@@ -257,20 +265,27 @@ export class RightNowFeedState extends ReconcilingListState<
 			return;
 		}
 		if (
+			!isAccountEpochCurrent(epoch) ||
 			this.#shownLists.isStale(shownList) ||
 			checked.geohash !== this.#fetchedGeohash
 		)
 			return;
 		const shown = keysOf(this.#entries);
-		if (!shownPostsOf(latest).some((post) => !shown.has(post.data.id)))
-			return;
+		const lastExpiry = shownPostsOf(latest).reduce(
+			(latestExpiry, { data }) =>
+				shown.has(data.id)
+					? latestExpiry
+					: Math.max(latestExpiry, data.expiration),
+			0,
+		);
+		if (lastExpiry <= now()) return;
 		if (this.#atTop) void this.refreshOrDefer({ attended: false });
-		else this.hasNewPosts = true;
+		else this.#unseenUntil = lastExpiry;
 	}
 
 	#show(posts: RightNowFeedPost[]): void {
 		this.#shownLists.next();
-		this.hasNewPosts = false;
+		this.#unseenUntil = 0;
 		this.#entries = posts;
 	}
 

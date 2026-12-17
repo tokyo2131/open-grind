@@ -28,6 +28,7 @@ const unavailable: State = {
 
 let state = $state<State>(unavailable);
 let hydrated = false;
+let hydration: Promise<void> | null = null;
 
 function offersDisguises(): boolean {
 	switch (currentPlatform()) {
@@ -37,20 +38,27 @@ function offersDisguises(): boolean {
 		case "windows":
 			return true;
 		case "ios":
-			return false;
+			return true;
 	}
 }
 
-async function read(): Promise<State> {
+async function read(): Promise<State | null> {
 	if (!offersDisguises()) return unavailable;
 	const value = await invoke("disguise_state").catch(() => null);
-	return disguiseStateSchema.safeParse(value).data ?? unavailable;
+	return disguiseStateSchema.safeParse(value).data ?? null;
 }
 
 export async function hydrateDisguiseState(): Promise<void> {
 	if (hydrated) return;
-	hydrated = true;
-	state = await read();
+	return (hydration ??= read()
+		.then((answer) => {
+			if (!answer) return;
+			state = answer;
+			hydrated = true;
+		})
+		.finally(() => {
+			hydration = null;
+		}));
 }
 
 export function disguiseAvailable(): boolean {
@@ -94,7 +102,7 @@ export async function selectDisguise(
 	try {
 		await invoke("disguise_select", { id, resume });
 	} finally {
-		state = await read();
+		state = (await read()) ?? unavailable;
 	}
 }
 
@@ -105,7 +113,7 @@ export async function reopenAfterDisguiseRestart({
 }: {
 	trail: (path: string) => string[];
 }): Promise<void> {
-	if (!offersDisguises()) return;
+	if (!offersDisguises() || currentPlatform() === "ios") return;
 	const answer = await invoke("disguise_take_resume").catch(() => null);
 	const path = resumeSchema.safeParse(answer).data;
 	if (!path) return;

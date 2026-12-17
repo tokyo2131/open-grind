@@ -76,6 +76,12 @@ pub fn exclude_from_backups<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 }
 
 #[cfg(target_os = "ios")]
+pub(crate) fn prepare_private_directory(dir: &Path) -> io::Result<()> {
+	fs::create_dir_all(dir)?;
+	ios::exclude(dir)
+}
+
+#[cfg(target_os = "ios")]
 mod ios {
 	use std::io;
 	use std::path::Path;

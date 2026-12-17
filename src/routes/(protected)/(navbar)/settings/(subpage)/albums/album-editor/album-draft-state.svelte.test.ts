@@ -19,6 +19,7 @@ vi.mock("#lib/components/album/album-lightbox.ts", () => ({
 	forgetAlbumSlides: forgetMock,
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import type { AlbumContent } from "#lib/model/messaging/albums.ts";
 import {
@@ -80,6 +81,58 @@ function refusal(status: number): ApiError {
 }
 
 describe("AlbumDraftState", () => {
+	it("stops the queued deletes and rename when the account is replaced mid-save", async () => {
+		const draft = draftOf([1, 2, 3]);
+		draft.toggleRemoved(1);
+		draft.toggleRemoved(2);
+		draft.name = "Darkroom";
+		const first = deferred<void>();
+		deleteMock.mockReturnValueOnce(first.promise);
+
+		const saving = draft.save();
+		expect(deleteMock).toHaveBeenCalledWith({
+			albumId: ALBUM_ID,
+			contentId: 1,
+		});
+		clearAccountCaches();
+		first.resolve(undefined);
+
+		const saved = await saving;
+		expect(deleteMock).toHaveBeenCalledOnce();
+		expect(renameMock).not.toHaveBeenCalled();
+		expect(reorderMock).not.toHaveBeenCalled();
+		expect(forgetMock).not.toHaveBeenCalled();
+		expect(saved).toBe(false);
+	});
+
+	it("stops before renaming when the original editor is closed during a reorder", async () => {
+		let open = true;
+		const draft = new AlbumDraftState({
+			albumId: ALBUM_ID,
+			albumName: "Studio",
+			updatedAt: "2026-09-01T10:00:00",
+			content: [item(1), item(2)],
+			ownerActive: () => open,
+		});
+		draft.move({ from: 0, to: 1 });
+		draft.name = "Darkroom";
+		const first = deferred<void>();
+		reorderMock.mockReturnValueOnce(first.promise);
+
+		const saving = draft.save();
+		expect(reorderMock).toHaveBeenCalledWith({
+			albumId: ALBUM_ID,
+			contentIds: [2, 1],
+		});
+		open = false;
+		first.resolve(undefined);
+
+		const saved = await saving;
+		expect(renameMock).not.toHaveBeenCalled();
+		expect(forgetMock).toHaveBeenCalledWith(ALBUM_ID);
+		expect(saved).toBe(false);
+	});
+
 	it("keeps a processing video marked when the server refuses to delete it yet", async () => {
 		const draft = new AlbumDraftState({
 			albumId: ALBUM_ID,

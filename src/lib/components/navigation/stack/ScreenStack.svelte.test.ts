@@ -31,6 +31,10 @@ vi.mock("#lib/util/history.ts", async (importOriginal) => ({
 
 import { onNavigate } from "$app/navigation";
 
+import {
+	dockSectionForRoute,
+	resetDockSection,
+} from "#lib/components/shared/dock-section.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import { HISTORY_METADATA_KEY } from "#lib/util/history-index.ts";
 import { navBarRider, screenRoot } from "./screen-root";
@@ -374,5 +378,97 @@ describe("ScreenStack", () => {
 		flushSync();
 		expect(host()?.classList).toContain(LIVE_NAV_BAR_OVER_COPY);
 		detach?.();
+	});
+});
+
+describe("iOS tab switch fade", () => {
+	function tabSwitch({
+		from,
+		fromRoute,
+		to,
+		toRoute,
+	}: {
+		from: string;
+		fromRoute: string;
+		to: string;
+		toRoute: string;
+	}) {
+		const target = (pathname: string, id: string) => ({
+			url: new URL(pathname, location.origin),
+			route: { id },
+			params: {},
+		});
+		return {
+			type: "link",
+			from: target(from, fromRoute),
+			to: target(to, toRoute),
+		} as unknown as Parameters<Parameters<typeof onNavigate>[0]>[0];
+	}
+
+	function fadeOn(navigation: ReturnType<typeof tabSwitch>) {
+		const { column } = renderScreenStack({
+			screen: '<div data-slot="column"><main>screen</main></div>',
+		});
+		const main = column.querySelector("main")!;
+		const animate = vi.fn();
+		(main as unknown as { animate: typeof animate }).animate = animate;
+		const navigated = vi.mocked(onNavigate).mock.calls.at(-1)![0];
+		const finish = navigated(navigation);
+		if (typeof finish === "function") finish();
+		return animate;
+	}
+
+	it("fades a switch from a nested screen of one tab to another tab", () => {
+		const animate = fadeOn(
+			tabSwitch({
+				from: "/interest/taps",
+				fromRoute: "/(protected)/(navbar)/interest/taps",
+				to: "/chat",
+				toRoute: "/(protected)/chat",
+			}),
+		);
+		expect(animate).toHaveBeenCalledOnce();
+	});
+
+	it("fades from a shared profile only when leaving its originating tab", () => {
+		const activity = "/(protected)/(navbar)/interest/taps";
+		const fromRoute = "/(protected)/(navbar)/profile/[profileId]";
+		dockSectionForRoute(activity);
+		try {
+			const returning = fadeOn(
+				tabSwitch({
+					from: "/profile/7",
+					fromRoute,
+					to: "/interest/taps",
+					toRoute: activity,
+				}),
+			);
+			expect(returning).not.toHaveBeenCalled();
+			cleanup();
+
+			const switching = fadeOn(
+				tabSwitch({
+					from: "/profile/7",
+					fromRoute,
+					to: "/chat",
+					toRoute: "/(protected)/chat",
+				}),
+			);
+			expect(switching).toHaveBeenCalledOnce();
+		} finally {
+			resetDockSection();
+		}
+	});
+
+	it("does not fade a push within the same tab", () => {
+		const animate = fadeOn(
+			tabSwitch({
+				from: "/settings",
+				fromRoute: "/(protected)/(navbar)/settings/(me)",
+				to: "/settings/app",
+				toRoute: "/(protected)/(navbar)/settings/(subpage)/app",
+			}),
+		);
+		expect(animate).not.toHaveBeenCalled();
 	});
 });

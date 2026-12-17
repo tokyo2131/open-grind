@@ -1,4 +1,3 @@
-import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Page, test } from "@playwright/test";
 
 import {
@@ -8,6 +7,7 @@ import {
 	openGrid,
 } from "./support/app";
 import { tabCycle } from "./support/focus";
+import { openRightNowFromGrid } from "./support/right-now";
 
 type Screen = {
 	name: string;

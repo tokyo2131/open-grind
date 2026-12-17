@@ -28,6 +28,17 @@
 	} = $props();
 
 	let reportOpen = $state(false);
+	let menuRoot = $state<HTMLElement | null>(null);
+
+	// The report opens from a menu item that is gone by the time the sheet
+	// closes, so the sheet's own focus return lands on body. Send focus back
+	// to the menu button that started the report instead (register §20).
+	function returnFocusToMenu(event: Event) {
+		const trigger = menuRoot?.querySelector("button");
+		if (!trigger?.isConnected || trigger.closest("[inert]")) return;
+		event.preventDefault();
+		trigger.focus({ preventScroll: true });
+	}
 
 	function block() {
 		void applyViewabilityChange({
@@ -38,30 +49,33 @@
 	}
 </script>
 
-<ProfileMenu {profileId} disabled={changingViewability}>
-	<DropdownMenu.Item onSelect={() => (reportOpen = true)}>
-		<FlagIcon class="size-5" />
-		{t("profile.topNav.actionsMenu.report")}
-	</DropdownMenu.Item>
-	<DropdownMenu.Item
-		onSelect={() =>
-			applyViewabilityChange({
-				change: markHidden,
-				request: () => hideUser({ profileId }),
-				failureLabel: t("common.viewability.errors.hideFailed"),
-			})}
-	>
-		<EyeSlashIcon class="size-5" />
-		{t("profile.topNav.actionsMenu.hide")}
-	</DropdownMenu.Item>
-	<DropdownMenu.Item onSelect={block}>
-		<ProhibitIcon class="size-5" />
-		{t("profile.topNav.actionsMenu.block")}
-	</DropdownMenu.Item>
-</ProfileMenu>
+<span class="contents" bind:this={menuRoot}>
+	<ProfileMenu {profileId} disabled={changingViewability}>
+		<DropdownMenu.Item onSelect={() => (reportOpen = true)}>
+			<FlagIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.report")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item
+			onSelect={() =>
+				applyViewabilityChange({
+					change: markHidden,
+					request: () => hideUser({ profileId }),
+					failureLabel: t("common.viewability.errors.hideFailed"),
+				})}
+		>
+			<EyeSlashIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.hide")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={block}>
+			<ProhibitIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.block")}
+		</DropdownMenu.Item>
+	</ProfileMenu>
+</span>
 
 <ReportSheet
 	bind:open={reportOpen}
 	target={{ kind: "profile", profileId }}
 	onBlock={block}
+	onCloseAutoFocus={returnFocusToMenu}
 />

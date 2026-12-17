@@ -15,6 +15,7 @@ const { miniCard, fakeGrid } = vi.hoisted(() => ({
 		loading: false,
 		error: null,
 		paging: { running: false, failure: null, armToken: "" },
+		refillSkeletonCount: 0,
 		nextPage: null,
 		profiles: [] as GridProfile[],
 		revealProfileId: null,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/svelte";
-import { type ComponentProps, tick } from "svelte";
+import { cleanup, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { playHapticMock, toastMock, writeTextMock } = vi.hoisted(() => ({
@@ -18,18 +18,18 @@ vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
 	writeText: writeTextMock,
 }));
 
-import { apiResponseMessageSchema } from "#lib/model/messaging/messages.ts";
 import { contextMenuEvent } from "#lib/test/context-menu.ts";
 import { useHoldClock } from "#lib/test/long-press.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import { pointerEvent } from "#lib/test/pointer.ts";
 import { untranslatableTexts } from "#lib/test/untranslatable.ts";
 import { LONG_PRESS_DURATION_MS } from "#lib/util/long-press.ts";
-import Message from "./Message.svelte";
+import {
+	renderMessage,
+	renderTextMessage,
+} from "./message-render-test-fixtures.ts";
 
-const MESSAGE_ROW = '[data-slot="message"] [role="article"]';
 const MESSAGE_CELL = "a[href], button";
-const SENT_AT = new Date(2026, 9, 5, 9, 5);
 const PLAY_VIDEO = { name: "Play expiring video" };
 const VIDEO_BODY = {
 	mediaId: 900_001,
@@ -49,65 +49,7 @@ const VOICE_BODY = {
 	expiresAt: null,
 };
 
-type MessageActions = Pick<
-	ComponentProps<typeof Message>,
-	"onDelete" | "onReact" | "onReply" | "onReport" | "onCopyError"
->;
-
 type Box = Pick<DOMRect, "top" | "left" | "width" | "height">;
-
-function renderMessage({
-	type,
-	body,
-	replyToMessage,
-	isRead = null,
-	status,
-	isOut = false,
-	actions = {},
-}: {
-	type: string;
-	body: Record<string, unknown>;
-	replyToMessage?: { type: string; body: Record<string, unknown> };
-	isRead?: boolean | null;
-	status?: "sent" | "pending" | "error";
-	isOut?: boolean;
-	actions?: MessageActions;
-}) {
-	const { container } = render(Message, {
-		props: {
-			message: apiResponseMessageSchema.parse({
-				messageId: "m1",
-				conversationId: "100001:100002",
-				senderId: isOut ? 100001 : 100002,
-				timestamp: SENT_AT.getTime(),
-				type,
-				body,
-				replyToMessage: replyToMessage && {
-					messageId: "m0",
-					senderId: 100001,
-					...replyToMessage,
-				},
-			}),
-			isOut,
-			isRead,
-			indexInStack: 0,
-			stackLength: 1,
-			status,
-			...actions,
-		},
-	});
-	const row = container.querySelector<HTMLElement>(MESSAGE_ROW);
-	if (row === null) throw new Error("Missing message row");
-	return row;
-}
-
-function renderTextMessage(actions?: MessageActions) {
-	return renderMessage({
-		type: "Text",
-		body: { text: "hello there" },
-		actions,
-	});
-}
 
 function actionsButton(row: HTMLElement) {
 	return within(row).getByRole("button", { name: "Message actions" });
@@ -726,5 +668,30 @@ describe("message menu on Android", () => {
 		row.dispatchEvent(pointerEvent("pointerup", { x: 90 }));
 
 		expect(onReply).toHaveBeenCalledOnce();
+	});
+});
+
+describe("text message typography", () => {
+	afterEach(cleanup);
+
+	it("sets text at the 17 pt body size inside a bubble that leaves the far side clear", () => {
+		const row = renderMessage({
+			type: "Text",
+			body: { text: "hello there" },
+		});
+		const text = within(row).getByText("hello there");
+		expect(text.dataset.typography).toBe("body");
+		expect(text.classList).toContain("text-[1.0625rem]");
+		const bubble = row.querySelector<HTMLElement>(
+			'[data-slot="message-bubble"]',
+		);
+		expect(bubble?.classList).toContain("max-w-[min(25rem,80%)]");
+	});
+
+	it("shows a message of only a few emoji large", () => {
+		const row = renderMessage({ type: "Text", body: { text: "🔥🔥" } });
+		const text = within(row).getByText("🔥🔥");
+		expect(text.dataset.typography).toBe("emoji");
+		expect(text.classList).toContain("text-[2.75rem]");
 	});
 });

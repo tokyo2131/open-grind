@@ -14,6 +14,7 @@ vi.mock("#lib/api/messaging/albums.ts", () => ({
 	unshareAlbum: unshareAlbumMock,
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { albumShares } from "#lib/chat/album-shares.svelte.ts";
 import { AlbumSharedWith } from "./shared-with-state.svelte";
 
@@ -29,7 +30,7 @@ beforeEach(() => {
 	getAlbumSharesMock.mockReset();
 	shareAlbumMock.mockReset().mockResolvedValue(undefined);
 	unshareAlbumMock.mockReset().mockResolvedValue(undefined);
-	albumShares.clear();
+	clearAccountCaches();
 });
 
 describe("AlbumSharedWith", () => {
@@ -112,6 +113,61 @@ describe("AlbumSharedWith", () => {
 		expect(shares.count).toBe(1);
 	});
 
+	it("drops an old account’s pending recipient list after a reset", async () => {
+		const pending = Promise.withResolvers<{ profileIds: number[] }>();
+		getAlbumSharesMock.mockReturnValueOnce(pending.promise);
+		const oldEditor = new AlbumSharedWith({
+			albumId: ALBUM_ID,
+			sharedCount: 1,
+		});
+		const loading = oldEditor.load();
+
+		clearAccountCaches();
+		getAlbumSharesMock.mockResolvedValueOnce({ profileIds: [22] });
+		const currentEditor = new AlbumSharedWith({
+			albumId: ALBUM_ID,
+			sharedCount: 1,
+		});
+		await currentEditor.load();
+		pending.resolve({ profileIds: [11] });
+
+		await expect(loading).resolves.toEqual([]);
+		expect(
+			albumShares.isSharedWith({ albumId: ALBUM_ID, profileId: 22 }),
+		).toBe(true);
+		expect(
+			albumShares.isSharedWith({ albumId: ALBUM_ID, profileId: 11 }),
+		).toBe(false);
+	});
+
+	it("does not apply a failed old-account revocation to the new list", async () => {
+		getAlbumSharesMock.mockResolvedValueOnce({ profileIds: [11] });
+		const oldEditor = new AlbumSharedWith({
+			albumId: ALBUM_ID,
+			sharedCount: 1,
+		});
+		await oldEditor.load();
+		const pending = Promise.withResolvers<void>();
+		unshareAlbumMock.mockReturnValueOnce(pending.promise);
+		const change = oldEditor.setShared({ profileId: 11, shared: false });
+
+		clearAccountCaches();
+		getAlbumSharesMock.mockResolvedValueOnce({ profileIds: [22] });
+		const currentEditor = new AlbumSharedWith({
+			albumId: ALBUM_ID,
+			sharedCount: 1,
+		});
+		await currentEditor.load();
+		pending.reject(new Error("old request failed"));
+
+		await expect(change).resolves.toBeUndefined();
+		expect(
+			albumShares.isSharedWith({ albumId: ALBUM_ID, profileId: 11 }),
+		).toBe(false);
+		await oldEditor.setShared({ profileId: 22, shared: false });
+		expect(unshareAlbumMock).toHaveBeenCalledTimes(1);
+	});
+
 	it("ignores a load that resolves after an unshare", async () => {
 		const slow = deferred<{ profileIds: number[] }>();
 		getAlbumSharesMock.mockReturnValueOnce(slow.promise);
@@ -126,7 +182,7 @@ describe("AlbumSharedWith", () => {
 		await shares.setShared({ profileId: 22, shared: false });
 
 		slow.resolve({ profileIds: [11, 22] });
-		await loading;
+		await expect(loading).resolves.toEqual([11]);
 
 		expect(shares.count, "the stale answer did not resurrect 22").toBe(1);
 	});

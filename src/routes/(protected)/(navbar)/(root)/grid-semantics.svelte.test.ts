@@ -13,6 +13,7 @@ class FakeGridState {
 	loading = $state(false);
 	error: Error | null = null;
 	paging = $state({ running: false, failure: null, armToken: "" });
+	refillSkeletonCount = $state(0);
 	nextPage: number | null = $state(null);
 	profiles: GridProfile[] = $state([]);
 	revealProfileId: number | null = null;
@@ -128,5 +129,44 @@ describe("the browse grid", () => {
 				.getAllByRole("row")
 				.map((row) => within(row).getAllByRole("gridcell").length),
 		).toEqual([3, 1]);
+	});
+
+	it("exposes the refill action, not its neutral padding, to assistive technology", async () => {
+		fakeGrid.refillSkeletonCount = 8;
+		const grid = await mountGrid({ count: 4, nextPage: 2 });
+		const refill = within(grid).getByRole("button", {
+			name: "Load more nearby profiles",
+		});
+		expect(refill.closest('[role="gridcell"]')).not.toBeNull();
+		expect(
+			refill.closest('[role="row"]')?.getAttribute("aria-rowindex"),
+		).toBe("3");
+		expect(within(grid).getAllByRole("gridcell")).toHaveLength(5);
+	});
+
+	it("announces and marks busy the first load, not only later pages", async () => {
+		fakeGrid.loading = true;
+		render(Grid, { props: { geohash: "u33dbc" } });
+		await tick();
+		await tick();
+
+		expect(screen.getByRole("status").textContent?.trim()).toBe(
+			"Loading profiles",
+		);
+		const cells = document.querySelector('[data-slot="grid-cells"]');
+		expect(cells?.getAttribute("aria-busy")).toBe("true");
+	});
+
+	it("marks the grid busy while a later page loads and clears it after", async () => {
+		fakeGrid.paging.running = true;
+		const grid = await mountGrid({ count: 4, nextPage: 2 });
+		expect(grid.getAttribute("aria-busy")).toBe("true");
+		expect(screen.getByRole("status").textContent?.trim()).toBe(
+			"Loading more profiles",
+		);
+
+		fakeGrid.paging.running = false;
+		await tick();
+		expect(grid.hasAttribute("aria-busy")).toBe(false);
 	});
 });

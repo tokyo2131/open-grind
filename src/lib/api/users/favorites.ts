@@ -1,3 +1,7 @@
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { FetchCache } from "#lib/api/cache.ts";
 import { fetchRest } from "#lib/api/transport.ts";
 import {
@@ -64,11 +68,12 @@ export async function putFavoriteNote({
 	profileId: Profile["profileId"];
 	note: FavoriteNote;
 }) {
+	const epoch = accountEpoch();
 	await fetchRest(`/v1/favorites/notes/${profileId}`, {
 		method: "PUT",
 		body: note,
 	}).then((res) => res.assertOk());
-	notes.set(profileId, note);
+	if (isAccountEpochCurrent(epoch)) notes.set(profileId, note);
 }
 
 export async function replaceFavoriteNotes({
@@ -76,10 +81,12 @@ export async function replaceFavoriteNotes({
 }: {
 	notes: (FavoriteNote & { counterpartyId: Profile["profileId"] })[];
 }) {
+	const epoch = accountEpoch();
 	await fetchRest("/v1/favorites/notes", {
 		method: "PUT",
 		body: { notes: replacement },
 	}).then((res) => res.assertOk());
+	if (!isAccountEpochCurrent(epoch)) return;
 	for (const { counterpartyId, ...note } of replacement)
 		notes.set(counterpartyId, note);
 }
@@ -89,8 +96,10 @@ export async function deleteFavoriteNote({
 }: {
 	profileId: Profile["profileId"];
 }) {
+	const epoch = accountEpoch();
 	await fetchRest(`/v1/favorites/notes/${profileId}`, {
 		method: "DELETE",
 	}).then((res) => res.assertOk());
-	notes.set(profileId, { notes: "", phoneNumber: "" });
+	if (isAccountEpochCurrent(epoch))
+		notes.set(profileId, { notes: "", phoneNumber: "" });
 }

@@ -6,6 +6,7 @@ import {
 	render,
 	type RenderResult,
 } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rightClick } from "#lib/test/context-menu.ts";
@@ -15,13 +16,19 @@ const profiles = vi.hoisted(() => ({
 	getProfileUploadedPhotos: vi.fn(),
 	deleteProfilePhotos: vi.fn(),
 }));
+const cleanupMedia = vi.hoisted(() => ({ discardStagedMedia: vi.fn() }));
 const picker = vi.hoisted(() => ({ pickMultipleMedia: vi.fn() }));
 const sonner = vi.hoisted(() => ({ toast: { error: vi.fn() } }));
 
 vi.mock("#lib/api/users/profiles.ts", () => profiles);
+vi.mock("#lib/platform/media-file.ts", async (original) => ({
+	...(await original<object>()),
+	...cleanupMedia,
+}));
 vi.mock("#lib/platform/media-picker.ts", () => picker);
 vi.mock("svelte-sonner", () => sonner);
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import {
 	bracketCounts,
@@ -115,6 +122,94 @@ describe("profile pictures upload", () => {
 			}),
 		).toBeTruthy();
 		expect(container.querySelector(PENDING)).toBeNull();
+	});
+
+	it("discards a pending picker selection after the account closes", async () => {
+		const media = [
+			{
+				source: "staged",
+				key: "old-key",
+				id: "old-id",
+				mimeType: "image/jpeg",
+			},
+		];
+		const pending = Promise.withResolvers<typeof media>();
+		picker.pickMultipleMedia.mockReturnValue(pending.promise);
+		const { findByRole, queryByRole } = render(ProfilePicturesUpload, {
+			props: { ourProfileId: 1, medias: [] },
+		});
+		await uploadFromSheet(findByRole);
+		clearAccountCaches();
+		pending.resolve(media);
+		await tick();
+		expect(profiles.uploadProfilePhoto).not.toHaveBeenCalled();
+		expect(cleanupMedia.discardStagedMedia).toHaveBeenCalledExactlyOnceWith(
+			media,
+		);
+		expect(queryByRole("img", { name: /uploading/i })).toBeNull();
+	});
+
+	it("ignores a late first result and discards only the unstarted photos after a profile replacement", async () => {
+		const media = [1, 2].map((index) => ({
+			source: "staged",
+			key: `pick-${index}`,
+			id: `staged-${index}`,
+			mimeType: "image/jpeg",
+		}));
+		const pending = Promise.withResolvers<{
+			mediaHash: string;
+			pending: boolean;
+		}>();
+		picker.pickMultipleMedia.mockResolvedValue(media);
+		profiles.uploadProfilePhoto.mockImplementationOnce(
+			() => pending.promise,
+		);
+		profiles.uploadProfilePhoto.mockResolvedValue({
+			mediaHash: "old-second",
+			pending: true,
+		});
+		const { findByRole, queryByRole, rerender } = render(
+			ProfilePicturesUpload,
+			{ props: { ourProfileId: 1, medias: [] } },
+		);
+		await uploadFromSheet(findByRole);
+		await vi.waitFor(() =>
+			expect(profiles.uploadProfilePhoto).toHaveBeenCalledOnce(),
+		);
+		await rerender({
+			ourProfileId: 2,
+			medias: [{ mediaHash: "new-existing" }],
+		});
+		pending.resolve({ mediaHash: "old-first", pending: true });
+		await tick();
+
+		expect(profiles.uploadProfilePhoto).toHaveBeenCalledExactlyOnceWith(
+			media[0],
+		);
+		expect(cleanupMedia.discardStagedMedia).toHaveBeenCalledExactlyOnceWith(
+			media.slice(1),
+		);
+		expect(queryByRole("img", { name: /slot 2/i })).toBeNull();
+		expect(queryByRole("img", { name: /uploading/i })).toBeNull();
+	});
+
+	it("does not announce an old upload failure after leaving", async () => {
+		const pending = Promise.withResolvers<never>();
+		picker.pickMultipleMedia.mockResolvedValue(picks(1));
+		profiles.uploadProfilePhoto.mockImplementationOnce(
+			() => pending.promise,
+		);
+		const { findByRole, unmount } = render(ProfilePicturesUpload, {
+			props: { ourProfileId: 1, medias: [] },
+		});
+		await uploadFromSheet(findByRole);
+		await vi.waitFor(() =>
+			expect(profiles.uploadProfilePhoto).toHaveBeenCalledOnce(),
+		);
+		unmount();
+		pending.reject(new Error("Late failure"));
+		await tick();
+		expect(sonner.toast.error).not.toHaveBeenCalled();
 	});
 
 	it("puts photos still uploading after the ones already there", async () => {
@@ -277,7 +372,10 @@ describe("profile pictures upload", () => {
 				}),
 			).toBeTruthy(),
 		);
-		expect(picker.pickMultipleMedia).toHaveBeenCalledWith("image");
+		expect(picker.pickMultipleMedia).toHaveBeenCalledWith(
+			"image",
+			expect.any(Function),
+		);
 		expect(profiles.uploadProfilePhoto).toHaveBeenCalledTimes(2);
 	});
 
@@ -375,5 +473,72 @@ describe("profile pictures upload", () => {
 		expect(remove.getAttribute("aria-label")).toMatch(PSEUDO_MESSAGE);
 		expect(keep.getAttribute("aria-label")).toMatch(PSEUDO_MESSAGE);
 		expect(add.textContent.trim()).toMatch(PSEUDO_MESSAGE);
+	});
+});
+
+describe("profile photo reordering", () => {
+	beforeEach(() => {
+		const scroll: unknown = Reflect.get(
+			Element.prototype,
+			"scrollIntoView",
+		);
+		if (scroll === undefined || scroll === null)
+			Element.prototype.scrollIntoView = () => {};
+	});
+
+	function order(container: HTMLElement): string[] {
+		return [
+			...container.querySelectorAll<HTMLImageElement>(
+				'[data-slot="media-slot-cell"] img',
+			),
+		].map((img) => {
+			const encoded = img.src.split("/").pop()!.slice(1);
+			const url = atob(encoded.replaceAll("-", "+").replaceAll("_", "/"));
+			return url.split("/").pop()!;
+		});
+	}
+
+	it("moves a photo one slot along when it is picked up, moved and dropped", async () => {
+		const { container } = render(ProfilePicturesUpload, {
+			props: {
+				ourProfileId: 1,
+				medias: [
+					{ mediaHash: "first" },
+					{ mediaHash: "second" },
+					{ mediaHash: "third" },
+				],
+			},
+		});
+		expect(order(container)).toEqual(["first", "second", "third"]);
+
+		const cell = container.querySelector<HTMLElement>(
+			'[data-slot="media-slot-cell"]',
+		)!;
+		cell.focus();
+		await fireEvent.keyDown(cell, { key: " " });
+		await fireEvent.keyDown(cell, { key: "ArrowRight" });
+		await fireEvent.keyDown(cell, { key: " " });
+
+		await vi.waitFor(() =>
+			expect(order(container)).toEqual(["second", "first", "third"]),
+		);
+	});
+
+	it("puts a picked-up photo back where it was on Escape", async () => {
+		const { container } = render(ProfilePicturesUpload, {
+			props: {
+				ourProfileId: 1,
+				medias: [{ mediaHash: "first" }, { mediaHash: "second" }],
+			},
+		});
+		const cell = container.querySelector<HTMLElement>(
+			'[data-slot="media-slot-cell"]',
+		)!;
+		cell.focus();
+		await fireEvent.keyDown(cell, { key: " " });
+		await fireEvent.keyDown(cell, { key: "ArrowRight" });
+		await fireEvent.keyDown(cell, { key: "Escape" });
+
+		expect(order(container)).toEqual(["first", "second"]);
 	});
 });

@@ -2,8 +2,15 @@ const resets = new Set<() => void>();
 
 let epoch = 0;
 
-export function registerAccountCache({ reset }: { reset: () => void }): void {
+export function registerAccountCache({
+	reset,
+}: {
+	reset: () => void;
+}): () => void {
 	resets.add(reset);
+	return () => {
+		resets.delete(reset);
+	};
 }
 
 export function accountScoped<T extends { destroy(): unknown }>(

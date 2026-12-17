@@ -13,6 +13,9 @@ vi.mock("#lib/api/settings/account.ts", () => ({ updatePassword }));
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast }));
 vi.mock("svelte-sonner", () => ({ toast: { success } }));
 
+import { tick } from "svelte";
+
+import { runningOn } from "#lib/test/platform.ts";
 import PasswordPage from "./+page.svelte";
 
 const save = () => screen.getByRole("button", { name: "Save changes" });
@@ -40,6 +43,7 @@ async function fill({
 }
 
 beforeEach(() => {
+	runningOn("macos");
 	vi.clearAllMocks();
 	updatePassword.mockResolvedValue(undefined);
 	render(PasswordPage);
@@ -143,6 +147,33 @@ describe("the password setting", () => {
 		);
 		expect(success).toHaveBeenCalledWith("Password updated");
 		expect(field("Current password")).toHaveProperty("value", "");
+	});
+
+	it("drops secret drafts on background and ignores a delayed refusal", async () => {
+		const reply = Promise.withResolvers<void>();
+		updatePassword.mockReturnValueOnce(reply.promise);
+		await fill({
+			current: "synthetic old",
+			next: "synthetic new",
+			confirm: "synthetic new",
+		});
+		await fireEvent.click(save());
+		const hidden = vi
+			.spyOn(document, "hidden", "get")
+			.mockReturnValue(true);
+		try {
+			document.dispatchEvent(new Event("visibilitychange"));
+			await tick();
+			expect(field("Current password")).toHaveProperty("value", "");
+			expect(field("New password")).toHaveProperty("value", "");
+			expect(field("Confirm new password")).toHaveProperty("value", "");
+		} finally {
+			hidden.mockRestore();
+			document.dispatchEvent(new Event("visibilitychange"));
+			reply.reject(new Error("synthetic refusal"));
+			await reply.promise.catch(() => {});
+		}
+		expect(showErrorToast).not.toHaveBeenCalled();
 	});
 
 	it("keeps the typed passwords when the update fails", async () => {

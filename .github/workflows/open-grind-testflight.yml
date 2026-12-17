@@ -2,7 +2,14 @@ name: Open Grind TestFlight
 
 on:
   push:
-    branches: [main, release/nightgilt-12023, fix/nightgilt-iphone-layout-20261215, fix/nightgilt-12019-device-regressions, fix/nightgilt-independent-push]
+    branches:
+      [
+        main,
+        release/nightgilt-12023,
+        fix/nightgilt-iphone-layout-20261215,
+        fix/nightgilt-12019-device-regressions,
+        fix/nightgilt-independent-push,
+      ]
     paths:
       - "src/**"
       - "src-tauri/**"
@@ -85,6 +92,8 @@ jobs:
           path: ~/.bun/install/cache
           key: ${{ steps.web_bun_cache.outputs.cache-primary-key }}
         continue-on-error: true
+      - name: Verify release versions and bundle build numbers
+        run: bun run check:version && bun run check:ios-build-number
       - name: Compile the production frontend
         run: bun run check && bun run build
       - name: Run the frontend regression suite

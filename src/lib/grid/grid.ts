@@ -1,6 +1,10 @@
 import type z from "zod";
 
-import { registerAccountCache } from "#lib/api/account-caches.ts";
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+	registerAccountCache,
+} from "#lib/api/account-caches.ts";
 import { getCascadeV4 } from "#lib/api/browse/grid.ts";
 import { updateLocation } from "#lib/api/browse/location.ts";
 import { TtlCache } from "#lib/api/cache.ts";
@@ -90,14 +94,27 @@ function gridProfile({
 
 export async function getGrid(
 	query: Parameters<typeof getCascadeV4>[0],
-	{ recordLocation = true }: { recordLocation?: boolean } = {},
+	{
+		recordLocation = true,
+		assertCurrent,
+	}: { recordLocation?: boolean; assertCurrent?: () => void } = {},
 ) {
+	const requestEpoch = accountEpoch();
+	const assertOwner = () => {
+		if (!isAccountEpochCurrent(requestEpoch)) {
+			throw new DOMException("Browse account changed", "AbortError");
+		}
+		assertCurrent?.();
+	};
 	const response = await atHomeLocation(async () => {
+		assertOwner();
 		if (query.favorites && !query.pageNumber) {
 			await storeLocation({ geohash: query.nearbyGeoHash });
 		}
+		assertOwner();
 		return getCascadeV4(query);
 	});
+	assertOwner();
 	if (recordLocation && !query.favorites)
 		recordStoredLocation(query.nearbyGeoHash);
 	const items: GridProfile[] = [];
@@ -144,10 +161,13 @@ export async function storeLocation({
 }: {
 	geohash: string;
 }): Promise<void> {
-	await updateLocation({ geohash }).then(
-		() => recordStoredLocation(geohash),
-		(error: unknown) => console.error(error),
-	);
+	const requestEpoch = accountEpoch();
+	try {
+		await updateLocation({ geohash });
+		if (isAccountEpochCurrent(requestEpoch)) recordStoredLocation(geohash);
+	} catch (error) {
+		if (isAccountEpochCurrent(requestEpoch)) console.error(error);
+	}
 }
 
 function recordStoredLocation(geohash: string): void {

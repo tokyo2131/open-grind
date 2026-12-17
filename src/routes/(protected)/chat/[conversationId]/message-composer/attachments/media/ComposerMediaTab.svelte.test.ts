@@ -34,6 +34,7 @@ vi.mock("../../../conversation-state.svelte", () => ({
 	getConversationState: () => () => ({ conversationId: "100001:100002" }),
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { UnsupportedChatMediaError } from "#lib/api/messaging/chat-media.ts";
 import { proxyMediaUrl } from "#lib/util/media.ts";
 import type { DrawerMedia } from "#lib/api/messaging/drawer.ts";
@@ -82,6 +83,61 @@ afterEach(() => {
 });
 
 describe("composer media tab", () => {
+	it("discards a library selection returned after the account is replaced", async () => {
+		drawer.getDrawerMedia.mockResolvedValue([]);
+		const staged = {
+			source: "staged",
+			key: "picked",
+			mimeType: "image/jpeg",
+			id: "staged-1",
+		};
+		const result = Promise.withResolvers<(typeof staged)[]>();
+		picker.pickMultipleMedia.mockReturnValueOnce(result.promise);
+		chatMedia.addMediaToDrawer.mockResolvedValue(photo);
+		const { findByRole } = renderTab();
+		await fireEvent.click(await findByRole("button", { name: UPLOAD }));
+		clearAccountCaches();
+		result.resolve([staged]);
+		await result.promise;
+		await tick();
+		expect(chatMedia.addMediaToDrawer).not.toHaveBeenCalled();
+		expect(mediaFile.discardStagedMedia).toHaveBeenCalledExactlyOnceWith([
+			staged,
+		]);
+		expect(sonner.toast.error).not.toHaveBeenCalled();
+	});
+
+	it("discards the rest of a library selection when its drawer closes mid-upload", async () => {
+		drawer.getDrawerMedia.mockResolvedValue([]);
+		const first = {
+			source: "staged",
+			key: "first",
+			mimeType: "image/jpeg",
+			id: "staged-1",
+		};
+		const remaining = { ...first, key: "second", id: "staged-2" };
+		picker.pickMultipleMedia.mockResolvedValueOnce([first, remaining]);
+		const upload = Promise.withResolvers<DrawerMedia>();
+		chatMedia.addMediaToDrawer
+			.mockResolvedValue(photo)
+			.mockReturnValueOnce(upload.promise);
+		const { findByRole, rerender } = renderTab();
+		await fireEvent.click(await findByRole("button", { name: UPLOAD }));
+		await vi.waitFor(() =>
+			expect(chatMedia.addMediaToDrawer).toHaveBeenCalledWith(
+				first,
+				expect.any(Function),
+			),
+		);
+		await rerender({ drawerOpen: false });
+		upload.resolve(photo);
+		await upload.promise;
+		await tick();
+		expect(chatMedia.addMediaToDrawer).toHaveBeenCalledOnce();
+		expect(mediaFile.discardStagedMedia).toHaveBeenCalledExactlyOnceWith([
+			remaining,
+		]);
+	});
 	it("shows the loading grid as pending media images", async () => {
 		drawer.getDrawerMedia.mockReturnValue(new Promise(() => {}));
 		const { container } = renderTab();
@@ -230,6 +286,29 @@ describe("composer media tab", () => {
 			expect(sonner.toast.error).toHaveBeenCalledWith(
 				"That file isn’t a photo or video",
 			),
+		);
+	});
+
+	it("does nothing when the photo library is dismissed without a pick", async () => {
+		drawer.getDrawerMedia.mockResolvedValue([]);
+		picker.pickMultipleMedia.mockResolvedValue([]);
+		const { getByRole, container } = renderTab();
+		await tick();
+		await tick();
+
+		await fireEvent.click(getByRole("button", { name: UPLOAD }));
+
+		await vi.waitFor(() =>
+			expect(picker.pickMultipleMedia).toHaveBeenCalledWith("media"),
+		);
+		await tick();
+		expect(sonner.toast.error).not.toHaveBeenCalled();
+		expect(chatMedia.addMediaToDrawer).not.toHaveBeenCalled();
+		expect(container.querySelector(PENDING)).toBeNull();
+		// The library can be opened again straight away.
+		await fireEvent.click(getByRole("button", { name: UPLOAD }));
+		await vi.waitFor(() =>
+			expect(picker.pickMultipleMedia).toHaveBeenCalledTimes(2),
 		);
 	});
 

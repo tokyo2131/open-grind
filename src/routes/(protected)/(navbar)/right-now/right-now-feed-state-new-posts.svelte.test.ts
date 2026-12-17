@@ -198,6 +198,53 @@ describe("RightNowFeedState new posts", () => {
 		detach();
 	});
 
+	it("ignores a newly seen post that expired while the poll was in flight", async () => {
+		const response = Promise.withResolvers<RightNowFeedResponse>();
+		const expiry = Date.now() + 2 * MINUTE + SECOND;
+		getRightNowFeedMock
+			.mockResolvedValueOnce(feed([post(1)]))
+			.mockReturnValueOnce(response.promise);
+		const state = createState();
+		await settle();
+		const detach = state.attachView();
+		state.followScroll(SCROLLED);
+
+		await vi.advanceTimersByTimeAsync(2 * MINUTE + SECOND);
+		response.resolve(feed([post(2, { expiration: expiry }), post(1)]));
+		await settle();
+
+		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
+		expect(state.hasNewPosts).toBe(false);
+		expect(shown(state)).toEqual([1]);
+		detach();
+	});
+
+	it("clears the held-back indicator when the last unseen post expires", async () => {
+		const since = Date.now();
+		getRightNowFeedMock
+			.mockResolvedValueOnce(feed([post(1)]))
+			.mockResolvedValueOnce(
+				feed([
+					post(2, { expiration: since + 2 * MINUTE + SECOND }),
+					post(3, { expiration: since + 2 * MINUTE + 40 * SECOND }),
+					post(1),
+				]),
+			);
+		const state = createState();
+		await settle();
+		const detach = state.attachView();
+		state.followScroll(SCROLLED);
+
+		await vi.advanceTimersByTimeAsync(2 * MINUTE);
+		expect(state.hasNewPosts).toBe(true);
+		await vi.advanceTimersByTimeAsync(30 * SECOND);
+		expect(state.hasNewPosts).toBe(true);
+		await vi.advanceTimersByTimeAsync(30 * SECOND);
+		expect(state.hasNewPosts).toBe(false);
+		expect(shown(state)).toEqual([1]);
+		detach();
+	});
+
 	it("stops checking once new posts are found, and a refresh shows them and resumes checking", async () => {
 		getRightNowFeedMock
 			.mockResolvedValueOnce(feed([post(1)]))

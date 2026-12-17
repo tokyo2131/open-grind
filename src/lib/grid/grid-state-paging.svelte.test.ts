@@ -143,3 +143,50 @@ describe("a failed page", () => {
 		expect(gridState.paging.failure).toBeNull();
 	});
 });
+
+describe("overlapping or repeated Browse pages", () => {
+	beforeEach(async () => {
+		getGridMock.mockReset();
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		gridState.reset();
+		gridState.load("9q8yyk8ytpxr");
+		await vi.waitFor(() => expect(gridState.nextPage).toBe(1));
+	});
+
+	it("stores repeated profiles once and replaces a lazy tile in place when full data arrives", async () => {
+		const resolved = { id: 2, type: "rendered", displayName: "Ready" };
+		getGridMock.mockResolvedValueOnce({
+			items: [...page([2, 3, 3]).items, resolved],
+			nextPage: 2,
+		});
+
+		await gridState.paging.run();
+
+		expect(gridState.items.map(({ id }) => id)).toEqual([1, 2, 3]);
+		expect(gridState.profileById(2)).toBe(resolved);
+		expect(gridState.nextPage).toBe(2);
+	});
+
+	it("does not repeatedly ask for the same page when the server returns its cursor again", async () => {
+		getGridMock.mockResolvedValue(page([2, 3], { nextPage: 1 }));
+
+		await gridState.paging.run();
+		await gridState.paging.run();
+
+		expect(gridState.nextPage).toBeNull();
+		expect(gridState.items.map(({ id }) => id)).toEqual([1, 2, 3]);
+		expect(getGridMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("breaks a cursor cycle even after a same-location refresh kept the loaded pages", async () => {
+		getGridMock.mockResolvedValueOnce(page([3], { nextPage: 2 }));
+		await gridState.paging.run();
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([4], { nextPage: 1 }));
+		await gridState.paging.run();
+
+		expect(gridState.nextPage).toBeNull();
+		expect(gridState.items.map(({ id }) => id)).toEqual([1, 2, 3, 4]);
+	});
+});

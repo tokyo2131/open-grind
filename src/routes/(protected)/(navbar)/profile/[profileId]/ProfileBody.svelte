@@ -33,9 +33,9 @@
 	import NewBadge from "./NewBadge.svelte";
 	import OnlineStatus from "./OnlineStatus.svelte";
 	import type { ProfileState } from "./profile-state.svelte";
-	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileSharedAlbums from "./ProfileSharedAlbums.svelte";
+	import ProfileSummary from "./ProfileSummary.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
@@ -90,22 +90,23 @@
 			},
 		]}
 	>
-		<ProfileHeading {displayName} {age} featured={!!actions} />
-		<div
-			data-slot="profile-status-row"
-			class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+		<ProfileSummary
+			headline={{ displayName, age }}
+			featured={!!actions}
+			{actions}
 		>
-			<OnlineStatus
-				onlineUntil={onlineUntil ?? null}
-				{seen}
-				self={ourProfile}
-				{isVisiting}
-			/>
-			<Distance {distance} />
-			<RightNowBadge status={rightNow} />
-			<NewBadge {isNew} />
-		</div>
-		{#if actions}<div class="mt-4">{@render actions()}</div>{/if}
+			{#snippet status()}
+				<OnlineStatus
+					onlineUntil={onlineUntil ?? null}
+					{seen}
+					self={ourProfile}
+					{isVisiting}
+				/>
+				<Distance {distance} />
+				<RightNowBadge status={rightNow} />
+				<NewBadge {isNew} />
+			{/snippet}
+		</ProfileSummary>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
 			<div class="mt-2 flex items-center gap-3 text-sm">
 				{#if sexualPosition !== null && sexualPosition !== undefined}
@@ -204,5 +205,13 @@
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
+		<p
+			data-slot="profile-id"
+			class="mt-6 text-xs text-muted-foreground tabular-nums select-text"
+		>
+			{t("common.profileList.profileId", {
+				id: String(profileState.profileId),
+			})}
+		</p>
 	</div>
 {/if}

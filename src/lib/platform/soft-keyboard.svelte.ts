@@ -32,5 +32,16 @@ export function applySoftKeyboardLayout(): void {
 	const root = document.documentElement;
 	if (root.hasAttribute(SHRUNK_PAGE_ROOT_ATTRIBUTE) === shrinks) return;
 	root.toggleAttribute(SHRUNK_PAGE_ROOT_ATTRIBUTE, shrinks);
+	if (!shrinks) settleDocumentScroll();
 	remeasureScreenChrome();
+}
+
+// Screens scroll inside their own containers; the document itself never
+// should. WebKit still scrolls it to reveal a focused field while the keyboard
+// is up and can leave it there once the keyboard is gone, shifting the whole
+// app (header and dock included) up by that much. Put it back on close.
+function settleDocumentScroll(): void {
+	if (currentPlatform() !== "ios") return;
+	const scroller = document.scrollingElement ?? document.documentElement;
+	if (scroller && scroller.scrollTop !== 0) scroller.scrollTop = 0;
 }

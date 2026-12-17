@@ -246,6 +246,33 @@ describe("ProfilePane loading", () => {
 		).toBeNull();
 	});
 
+	it("reserves the iPhone inline action row in a grid preview without exposing controls", async () => {
+		runningOn("ios");
+		const pending = Promise.withResolvers<Profile>();
+		getProfileMock.mockReturnValueOnce(pending.promise);
+		const { section } = renderPane({ active: true, row: gridRow() });
+		await tick();
+
+		expect(headingElement(section)?.classList.contains("text-3xl")).toBe(
+			true,
+		);
+		const selector = '[data-slot="profile-summary-actions"]';
+		const actions = section.querySelector(selector);
+		expect(actions?.getAttribute("aria-hidden")).toBe("true");
+		expect(actions?.querySelectorAll("button, a, [tabindex]")).toHaveLength(
+			0,
+		);
+
+		pending.resolve(fullProfile(LOADED));
+		await flush();
+		expect(
+			within(section).getByRole("link", { name: "Message" }),
+		).toBeTruthy();
+		expect(
+			section.querySelector(selector)?.hasAttribute("aria-hidden"),
+		).toBe(false);
+	});
+
 	it("shows a skeleton with no photo for a loading pane with no row", async () => {
 		getProfileMock.mockReturnValueOnce(new Promise(() => {}));
 		const { section } = renderPane({ active: true, row: null });
@@ -645,12 +672,12 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: gridRow() });
 		await tick();
 
-		expect(document.title).toBe("Peer — Open Grind");
+		expect(document.title).toBe("Peer — Nightgilt");
 
 		response.resolve(fullProfile(LOADED));
 		await flush();
 
-		expect(document.title).toBe("Loaded — Open Grind");
+		expect(document.title).toBe("Loaded — Nightgilt");
 	});
 
 	it("falls back to Profile while a pane without a row loads", async () => {
@@ -658,7 +685,7 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: null });
 		await tick();
 
-		expect(document.title).toBe("Profile — Open Grind");
+		expect(document.title).toBe("Profile — Nightgilt");
 	});
 
 	it("leaves out the name of a hidden user", async () => {
@@ -666,7 +693,7 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: gridRow() });
 		await flush();
 
-		expect(document.title).toBe("Profile — Open Grind");
+		expect(document.title).toBe("Profile — Nightgilt");
 	});
 
 	it("leaves the title to the active pane", async () => {

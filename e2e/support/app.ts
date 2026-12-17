@@ -328,77 +328,92 @@ export async function installTauriShim(
 	{
 		platform,
 		demoImages = true,
-	}: { platform: SupportedPlatform; demoImages?: boolean },
+		commands = {},
+	}: {
+		platform: SupportedPlatform;
+		demoImages?: boolean;
+		commands?: Record<string, unknown>;
+	},
 ): Promise<void> {
 	if (demoImages) await serveDemoImages(page.context());
-	await page.addInitScript((platformName: string) => {
-		interface AppDataArgs {
-			file?: string;
-			content?: string;
-		}
+	await page.addInitScript(
+		({
+			platformName,
+			commands,
+		}: {
+			platformName: string;
+			commands: Record<string, unknown>;
+		}) => {
+			interface AppDataArgs {
+				file?: string;
+				content?: string;
+			}
 
-		const files = new Map<string, Uint8Array>();
-		let menuResources = 0;
+			const files = new Map<string, Uint8Array>();
+			let menuResources = 0;
 
-		const invoke = (cmd: string, args?: unknown): unknown => {
-			const { file = "", content = "" } = (args ?? {}) as AppDataArgs;
+			const invoke = (cmd: string, args?: unknown): unknown => {
+				if (Object.hasOwn(commands, cmd)) return commands[cmd];
+				const { file = "", content = "" } = (args ?? {}) as AppDataArgs;
 
-			if (cmd.startsWith("plugin:event|")) return null;
-			if (cmd === "set_back_swipe_armed") {
-				const { armed, edgeZone } = args as {
-					armed: boolean;
-					edgeZone: string;
-				};
-				(window.__backSwipeArms ??= []).push(armed);
-				(window.__backSwipeEdgeZones ??= []).push(edgeZone);
+				if (cmd.startsWith("plugin:event|")) return null;
+				if (cmd === "set_back_swipe_armed") {
+					const { armed, edgeZone } = args as {
+						armed: boolean;
+						edgeZone: string;
+					};
+					(window.__backSwipeArms ??= []).push(armed);
+					(window.__backSwipeEdgeZones ??= []).push(edgeZone);
+					return null;
+				}
+				if (cmd === "plugin:menu|new") {
+					menuResources += 1;
+					return [menuResources, `menu-${menuResources}`];
+				}
+				if (cmd === "read_app_data") {
+					return files.get(file)?.slice().buffer ?? null;
+				}
+				if (cmd === "write_app_data") {
+					files.set(
+						file,
+						Uint8Array.from(atob(content), (char) =>
+							char.charCodeAt(0),
+						),
+					);
+					return null;
+				}
+				if (cmd === "remove_app_data") {
+					files.delete(file);
+					return null;
+				}
 				return null;
-			}
-			if (cmd === "plugin:menu|new") {
-				menuResources += 1;
-				return [menuResources, `menu-${menuResources}`];
-			}
-			if (cmd === "read_app_data") {
-				return files.get(file)?.slice().buffer ?? null;
-			}
-			if (cmd === "write_app_data") {
-				files.set(
-					file,
-					Uint8Array.from(atob(content), (char) =>
-						char.charCodeAt(0),
-					),
-				);
-				return null;
-			}
-			if (cmd === "remove_app_data") {
-				files.delete(file);
-				return null;
-			}
-			return null;
-		};
+			};
 
-		Object.assign(window, {
-			__TAURI_OS_PLUGIN_INTERNALS__: {
-				eol: "\n",
-				platform: platformName,
-				version: "15.0",
-				family: "unix",
-				os_type: platformName,
-				arch: "aarch64",
-				exe_extension: "",
-			},
-			__TAURI_INTERNALS__: {
-				convertFileSrc: (filePath: string, protocol = "asset") =>
-					`${protocol}://localhost/${encodeURIComponent(filePath)}`,
-				transformCallback: () => Math.floor(Math.random() * 1e9),
-				metadata: {
-					currentWindow: { label: "main" },
-					currentWebview: { label: "main" },
+			Object.assign(window, {
+				__TAURI_OS_PLUGIN_INTERNALS__: {
+					eol: "\n",
+					platform: platformName,
+					version: "15.0",
+					family: "unix",
+					os_type: platformName,
+					arch: "aarch64",
+					exe_extension: "",
 				},
-				invoke: (cmd: string, args?: unknown) =>
-					Promise.resolve(invoke(cmd, args)),
-			},
-		});
-	}, platform);
+				__TAURI_INTERNALS__: {
+					convertFileSrc: (filePath: string, protocol = "asset") =>
+						`${protocol}://localhost/${encodeURIComponent(filePath)}`,
+					transformCallback: () => Math.floor(Math.random() * 1e9),
+					metadata: {
+						currentWindow: { label: "main" },
+						currentWebview: { label: "main" },
+					},
+					invoke: (cmd: string, args?: unknown) =>
+						Promise.resolve(invoke(cmd, args)),
+				},
+			});
+		},
+		{ platformName: platform, commands },
+	);
 }
 
 export class TrustedTouch {

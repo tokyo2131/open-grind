@@ -416,6 +416,31 @@ describe("ImageCarousel with mature content covered", () => {
 		matureContent.covered = false;
 	});
 
+	it("closes the full-screen viewer if the photo becomes covered", async () => {
+		const initialized = vi.spyOn(PhotoSwipeLightbox.prototype, "init");
+		const { getByRole, rerender } = render(ImageCarousel, {
+			props: { medias: THREE_PHOTOS, own: true },
+		});
+		await vi.waitFor(() => expect(initialized).toHaveBeenCalledOnce());
+		await fireEvent.click(
+			getByRole("link", { name: "Profile photo 1 of 3" }),
+		);
+		await vi.waitFor(() => expect(isPhotoSwipeBusy()).toBe(true));
+
+		await rerender({ own: false });
+		const retiring = document.querySelector<HTMLElement>(".pswp");
+		if (retiring) {
+			expect(retiring.style.visibility).toBe("hidden");
+			expect(retiring.getAttribute("aria-hidden")).toBe("true");
+			expect(retiring.inert).toBe(true);
+		}
+		await vi.waitFor(() => expect(isPhotoSwipeBusy()).toBe(false));
+		await vi.waitFor(() =>
+			expect(document.querySelector(".pswp")).toBeNull(),
+		);
+		expect(showLinks()).toHaveLength(THREE_PHOTOS.length);
+	});
+
 	it("is one Tab stop, resting on the first photo's Show link", async () => {
 		const { container } = render(ImageCarousel, {
 			props: { medias: THREE_PHOTOS },

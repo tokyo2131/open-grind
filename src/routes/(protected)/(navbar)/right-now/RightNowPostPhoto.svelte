@@ -18,7 +18,9 @@
 
 	const src = $derived(proxyMediaUrl(media.data.thumbnailUrl));
 	const fullSrc = $derived(proxyMediaUrl(media.data.fullImageUrl));
-	const blurred = $derived(media.data.isNsfw && media.data.shouldBlur);
+	const blurred = $derived(
+		!own && media.data.isNsfw && media.data.shouldBlur,
+	);
 	const covered = $derived(!own && matureContentCovered());
 
 	const attachLightbox = (gallery: HTMLElement) =>

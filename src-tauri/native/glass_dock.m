@@ -1,13 +1,49 @@
 #include <stdbool.h>
+#include <stdint.h>
+#include <stdatomic.h>
 #include <math.h>
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
+// Bit zero marks a foreground-active application. The remaining bits are a
+// background epoch; a transient biometric sheet may resign active without
+// entering background and must never extend the old epoch after suspension.
+static _Atomic(uint64_t) og_archive_lifecycle;
+
+void og_install_archive_lifecycle(void) {
+    if (!NSThread.isMainThread) return;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        atomic_store(&og_archive_lifecycle,
+            2 | (UIApplication.sharedApplication.applicationState == UIApplicationStateActive));
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:nil
+                       usingBlock:^(__unused NSNotification *n) {
+            atomic_fetch_and(&og_archive_lifecycle, ~UINT64_C(1));
+        }];
+        [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil
+                       usingBlock:^(__unused NSNotification *n) {
+            atomic_fetch_and(&og_archive_lifecycle, ~UINT64_C(1));
+            atomic_fetch_add(&og_archive_lifecycle, 2);
+        }];
+        [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil
+                       usingBlock:^(__unused NSNotification *n) {
+            atomic_fetch_or(&og_archive_lifecycle, 1);
+        }];
+    });
+}
+
+uint64_t og_archive_foreground_epoch(void) {
+    uint64_t value = atomic_load(&og_archive_lifecycle);
+    return (value & 1) ? value & ~UINT64_C(1) : 0;
+}
+
 @interface OGPrivacyShield : UIView
 @property(nonatomic, weak) WKWebView *web;
 @property(nonatomic) NSUInteger revision;
 @property(nonatomic) NSUInteger ticks;
+@property(nonatomic) BOOL waitsForPinGate;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)resume:(NSNotification *)notice;
 @end
@@ -17,6 +53,9 @@
     if ((self = [super initWithFrame:web.bounds])) {
         self.web = web;
         self.backgroundColor = UIColor.blackColor;
+        // The native dock can repaint after a background event. Keep its
+        // labels and badges under the shield even if UIKit reorders views.
+        self.layer.zPosition = 1024.0;
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         self.accessibilityElementsHidden = YES;
         self.hidden = YES;
@@ -36,6 +75,10 @@
 
 - (void)resume:(__unused NSNotification *)notice {
     if (self.hidden || !self.web) return;
+    if (!self.waitsForPinGate) {
+        self.hidden = YES;
+        return;
+    }
     NSUInteger revision = self.revision;
     if (self.ticks++ == 0) {
         [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('nightgilt-native-resume'))" completionHandler:nil];
@@ -60,21 +103,28 @@
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 @end
 
-void og_set_privacy_shield(void *pointer, bool enabled) {
+void og_set_privacy_shield(void *pointer, bool waitsForPinGate) {
     static char key;
     WKWebView *web = (__bridge WKWebView *)pointer;
     if (!web || !NSThread.isMainThread) return;
     OGPrivacyShield *shield = objc_getAssociatedObject(web, &key);
-    if (!enabled) {
-        shield.revision++;
-        [shield removeFromSuperview];
-        objc_setAssociatedObject(web, &key, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        return;
-    }
+    // Protect app-switcher snapshots even when the PIN is off. The policy
+    // changes only what must happen before the cover can be removed on resume.
     if (!shield) {
         shield = [[OGPrivacyShield alloc] initWithWeb:web];
         [web addSubview:shield];
         objc_setAssociatedObject(web, &key, shield, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (shield.waitsForPinGate != waitsForPinGate) {
+        shield.waitsForPinGate = waitsForPinGate;
+        shield.revision++;
+        shield.ticks = 0;
+    }
+    UIApplicationState state = UIApplication.sharedApplication.applicationState;
+    if (state == UIApplicationStateBackground) {
+        [shield cover:nil];
+    } else if (state == UIApplicationStateActive && !waitsForPinGate) {
+        shield.hidden = YES;
     }
 }
 
@@ -88,6 +138,10 @@ API_AVAILABLE(ios(26.0))
 @property(nonatomic, copy) NSArray<NSString *> *labels;
 @property(nonatomic, copy) NSString *paintToken;
 @property(nonatomic) BOOL keyboardVisible;
+// The item the web last said is current. A tap the web refuses (a modal is
+// up, the dock is covered) puts the bar back on it, so the native bar never
+// shows a tab the app did not navigate to.
+@property(nonatomic, weak) UITabBarItem *webSelectedItem;
 - (instancetype)initWithWeb:(WKWebView *)web;
 - (void)hide;
 @end
@@ -116,16 +170,28 @@ API_AVAILABLE(ios(26.0))
 }
 - (void)tabBar:(UITabBar *)bar didSelectItem:(UITabBarItem *)item {
     NSUInteger index = [bar.items indexOfObjectIdenticalTo:item];
-    if (index >= 4 || self.hidden || !self.paintToken) return;
+    UITabBarItem *previous = self.webSelectedItem;
+    if (index >= 4 || self.hidden || !self.paintToken) {
+        if (previous && bar.selectedItem != previous) bar.selectedItem = previous;
+        return;
+    }
     NSString *script = [NSString stringWithFormat:
         @"(()=>{if(document.querySelector('[aria-modal=true],dialog[open],.pswp,[data-slot=app-lock]'))return;"
          "const owner=document.querySelector('[data-native-painted=\"%@\"]');"
          "if(!owner||owner.closest('[inert],[data-covered],[data-leaving]'))return;"
          "const tab=owner.querySelectorAll('a[data-dock-tab]')[%lu];"
          "const r=tab?.getBoundingClientRect();"
-         "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))tab.click();})()",
+         "if(r&&tab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))){tab.click();return true;}return false;})()",
         self.paintToken, (unsigned long)index];
-    [self.web evaluateJavaScript:script completionHandler:nil];
+    __weak OGGlassDock *weakSelf = self;
+    [self.web evaluateJavaScript:script completionHandler:^(id result, __unused NSError *error) {
+        OGGlassDock *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        BOOL clicked = [result isKindOfClass:NSNumber.class] && [result boolValue];
+        // Refused: return to the tab the web is actually on. A click that went
+        // through is confirmed by the next sync, which moves webSelectedItem.
+        if (!clicked && previous && strongSelf.selectedItem != previous) strongSelf.selectedItem = previous;
+    }];
 }
 - (void)interrupted:(NSNotification *)notice {
     if ([notice.name isEqualToString:UIKeyboardWillShowNotification]) self.keyboardVisible = YES;
@@ -207,7 +273,11 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         if (!accent || !foreground || ![p[@"active"] isKindOfClass:NSNumber.class] || ![p[@"light"] isKindOfClass:NSNumber.class] || ![p[@"rtl"] isKindOfClass:NSNumber.class]) { [dock hide]; return false; }
         NSInteger active = [p[@"active"] integerValue];
         if (active < 0 || active >= (NSInteger)labels.count) { [dock hide]; return false; }
+        // Same glyphs as the web dock (Phosphor SquaresFour, Lightning,
+        // ChatCircle, User); the selected tab uses the filled variant, as the
+        // web dock does, so the active tab reads the same on both.
         NSArray *symbols = @[@"square.grid.2x2", @"bolt", @"bubble.left", @"person"];
+        NSArray *selectedSymbols = @[@"square.grid.2x2.fill", @"bolt.fill", @"bubble.left.fill", @"person.fill"];
         UIFont *font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
         for (NSString *label in labels) if ([label sizeWithAttributes:@{NSFontAttributeName:font}].width > frame.size.width/labels.count - 8) { [dock hide]; return false; }
         if (!dock) {
@@ -235,7 +305,8 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
                 UIImage *symbol = [UIImage systemImageNamed:symbols[i]];
                 if (!symbol) { [dock hide]; return false; }
-                [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:symbol]];
+                UIImage *selectedSymbol = [UIImage systemImageNamed:selectedSymbols[i]] ?: symbol;
+                [items addObject:[[UITabBarItem alloc] initWithTitle:labels[i] image:symbol selectedImage:selectedSymbol]];
             }
             [dock setItems:items animated:NO];
             dock.labels = labels;
@@ -247,8 +318,21 @@ bool og_set_glass_dock(void *pointer, const char *json) {
             if (item.badgeValue != badge && ![item.badgeValue isEqualToString:badge]) item.badgeValue = badge;
         }
         UITabBarItem *selected = dock.items[active];
+        dock.webSelectedItem = selected;
         if (dock.selectedItem != selected) {
-            dock.selectedItem = selected;
+            // A selection change that arrives from the web (a link, Back, a
+            // restored tab stack) morphs the Liquid Glass selection capsule
+            // across, the way a tap on the bar does, instead of jumping. Only
+            // when the bar is already on screen and Reduce Motion is off.
+            BOOL morph = !dock.hidden && dock.selectedItem != nil && !UIAccessibilityIsReduceMotionEnabled();
+            if (morph) {
+                [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.82 initialSpringVelocity:0
+                                    options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                                 animations:^{ dock.selectedItem = selected; [dock layoutIfNeeded]; }
+                                 completion:nil];
+            } else {
+                dock.selectedItem = selected;
+            }
         }
         NSTimeInterval remaining = deadline - NSDate.date.timeIntervalSince1970;
         if (remaining <= 0) { [dock hide]; return false; }

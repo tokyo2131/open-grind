@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
-	import { RightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
+	import { ownRightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
 	import RightNowPostReportSheet from "#lib/components/report/RightNowPostReportSheet.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -29,7 +29,7 @@
 		onedit: (() => void) | null;
 	} = $props();
 
-	const report = new RightNowPostReportState();
+	const report = ownRightNowPostReportState();
 	const posts = new RovingFocusState({
 		keys: () => feed.entries.map((item) => item.data.id),
 		orientation: "vertical",
@@ -111,6 +111,7 @@
 					<DiscreetPostCard
 						post={item.data}
 						own={item.data.id === ownPostId}
+						canRequest={item.type === "discreet_right_now_post_v1"}
 						onreport={item.data.id === ownPostId
 							? null
 							: () =>

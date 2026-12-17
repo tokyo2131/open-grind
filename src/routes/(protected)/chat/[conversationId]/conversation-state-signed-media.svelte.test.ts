@@ -7,6 +7,7 @@ const { getConversationMock, refreshMessagesByIdMock } = vi.hoisted(() => ({
 
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: true }),
 }));
 vi.mock("#lib/api/messaging/conversations.ts", () => ({

@@ -56,12 +56,12 @@
 	<div
 		bind:this={container}
 		data-slot="taps-scroller"
-		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-nav-clear overscroll-x-auto"
+		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-(--interest-footer-clearance) overscroll-x-auto"
 		onscroll={() => (taps.scrollY = container?.scrollTop ?? 0)}
 	>
 		<div
 			data-refresh-content
-			class="mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-1 px-4 pt-(--interest-header-clearance) pb-nav-clear"
+			class="mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-1 px-4 pt-(--interest-header-clearance) pb-(--interest-footer-clearance)"
 		>
 			{#if taps.loading}
 				{#each Array(8)}

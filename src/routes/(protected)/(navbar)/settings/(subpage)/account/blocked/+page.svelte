@@ -12,11 +12,17 @@
 	} from "#lib/api/browse/blocks.ts";
 	import ProfileList from "#lib/components/profile-list/ProfileList.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import type { PageProps } from "./$types";
+	import OwnBlockHistory from "./OwnBlockHistory.svelte";
+
+	let { data }: PageProps = $props();
 </script>
 
 {#snippet icon(on: boolean)}
 	<ProhibitIcon weight={on ? "fill" : "regular"} class="size-6" />
 {/snippet}
+
+<OwnBlockHistory ourProfileId={data.ourProfileId} />
 
 <ProfileList
 	name={t("settings.subpage.titles.blocked")}

@@ -47,9 +47,6 @@ const SUBSCREENS = [
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
 ];
-const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
-	({ name }) => name !== "Notifications",
-);
 const UPDATES = { name: "Updates", href: "/settings/app/updates" };
 const ABOUT = [
 	{ name: "Privacy policy", href: PRIVACY_POLICY },
@@ -295,15 +292,17 @@ describe("the app settings menu", () => {
 		60_000,
 	);
 
-	it("leaves out the Notifications row on iOS, where notifications aren’t supported", async () => {
+	it("keeps the Notifications row on iOS even when the helper doesn’t apply, so the settings stay reachable", async () => {
 		const screen = await opened({
 			capability: FOREIGN_SIGNER,
 			platform: "ios",
 		});
 
-		expect(rows()).toEqual([...SUBSCREENS_WITHOUT_NOTIFICATIONS, ...ABOUT]);
+		expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
 		expect(descriptions()).toEqual({
+			"Language English": "English",
 			Display: "Units, blur level, haptics",
+			Notifications: "Notification status",
 			Privacy: "Online status, message reads, profile views",
 			Security: "App icon, PIN",
 		});
@@ -313,6 +312,18 @@ describe("the app settings menu", () => {
 				description: "App icon, PIN",
 			}),
 		).toBeTruthy();
+	}, 60_000);
+
+	it("keeps the Notifications row on iOS when the helper check fails", async () => {
+		helperApi.helperState.mockRejectedValue(new Error("no helper"));
+		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
+
+		await vi.waitFor(() => {
+			expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
+		});
+		expect(descriptions()).toMatchObject({
+			Notifications: "Notification status",
+		});
 	}, 60_000);
 
 	it("shows the Notifications row on a self-signed iOS build that offers Fast Mode through the helper", async () => {
@@ -367,7 +378,7 @@ describe("the app settings menu on iOS", () => {
 			platform: "ios",
 		});
 
-		expect(rows()).toEqual([...SUBSCREENS_WITHOUT_NOTIFICATIONS, ...ABOUT]);
+		expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
 		expect(screen.queryByRole("link", { name: "Updates" })).toBeNull();
 	}, 60_000);
 });

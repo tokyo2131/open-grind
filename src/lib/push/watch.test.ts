@@ -241,6 +241,22 @@ describe("watching push", () => {
 		expect(opened).toHaveBeenCalledOnce();
 	});
 
+	it("does not open a pending tap from the previous account", async () => {
+		const module = await freshModule();
+		const { clearAccountCaches } =
+			await import("#lib/api/account-caches.ts");
+		const pending = Promise.withResolvers<string | null>();
+		push.takePushDeeplink.mockReturnValueOnce(pending.promise);
+		const starting = module.startPushWatch();
+		await vi.waitFor(() =>
+			expect(push.takePushDeeplink).toHaveBeenCalledOnce(),
+		);
+		clearAccountCaches();
+		pending.resolve("grindr://conversation?id=1:2&senderId=2");
+		await starting;
+		expect(goto).not.toHaveBeenCalled();
+	});
+
 	it("keeps going when navigation to a deeplink fails", async () => {
 		push.takePushDeeplink.mockResolvedValue(
 			"grindr://conversation?id=1:2&senderId=2",
@@ -472,4 +488,108 @@ describe("the sign-out release", () => {
 		const [first, second] = signOut.onSignOut.mock.calls;
 		expect(first?.[0]).toBe(second?.[0]);
 	});
+});
+
+it("leaves a cold-launch notification pending until protected content can open", async () => {
+	let unlocked = false;
+	push.takePushDeeplink.mockResolvedValueOnce("grindr://conversation?id=1:2");
+	const module = await freshModule();
+	await module.startPushWatch({ mayOpen: () => unlocked });
+	expect(push.takePushDeeplink).not.toHaveBeenCalled();
+	expect(goto).not.toHaveBeenCalled();
+
+	unlocked = true;
+	await module.resumePushDeeplink();
+	expect(push.takePushDeeplink).toHaveBeenCalledOnce();
+	expect(goto).toHaveBeenCalledExactlyOnceWith("/chat/1%3A2");
+});
+
+it.each([false, true])(
+	"holds a notification read across lock without passing it to a changed account (%s)",
+	async (switchAccount) => {
+		let unlocked = true;
+		const module = await freshModule();
+		const opening = await import("./opening-deeplink");
+		const { clearAccountCaches } =
+			await import("#lib/api/account-caches.ts");
+		await module.startPushWatch({ mayOpen: () => unlocked });
+		const pending = Promise.withResolvers<string | null>();
+		push.takePushDeeplink.mockReturnValueOnce(pending.promise);
+		const [watcher] = push.watchPush.mock.calls[0] ?? [];
+		watcher?.({ deeplinkPending: true, tokenChanged: false });
+		await vi.waitFor(() =>
+			expect(push.takePushDeeplink).toHaveBeenCalledTimes(2),
+		);
+
+		unlocked = false;
+		pending.resolve("grindr://conversation?id=1:2");
+		await vi.waitFor(() =>
+			expect(opening.openingPushDeeplink()).toBe(false),
+		);
+		expect(goto).not.toHaveBeenCalled();
+
+		if (switchAccount) clearAccountCaches();
+		unlocked = true;
+		await module.resumePushDeeplink();
+		if (switchAccount) expect(goto).not.toHaveBeenCalled();
+		else expect(goto).toHaveBeenCalledExactlyOnceWith("/chat/1%3A2");
+	},
+);
+
+it("does not attach a rotated token read for the previous account", async () => {
+	const module = await freshModule();
+	const { clearAccountCaches } = await import("#lib/api/account-caches.ts");
+	await module.startPushWatch();
+	const held = Promise.withResolvers<PushToken>();
+	push.mintPushToken.mockClear().mockReturnValueOnce(held.promise);
+	account.registerPushToken.mockClear();
+	const [watcher] = push.watchPush.mock.lastCall ?? [];
+	watcher?.({ deeplinkPending: false, tokenChanged: true });
+	await vi.waitFor(() => expect(push.mintPushToken).toHaveBeenCalledOnce());
+
+	clearAccountCaches();
+	held.resolve(token);
+	await held.promise;
+	await Promise.resolve();
+	expect(account.registerPushToken).not.toHaveBeenCalled();
+});
+
+it("does not recover the old relay after a replacement account has signed in", async () => {
+	const module = await freshModule();
+	const { clearAccountCaches } = await import("#lib/api/account-caches.ts");
+	push.currentFastSource.mockResolvedValue("relay");
+	await module.startPushWatch();
+	const held = Promise.withResolvers<void>();
+	push.registerRelay.mockClear().mockReturnValueOnce(held.promise);
+	const [watcher] = push.watchPush.mock.lastCall ?? [];
+	watcher?.({ deeplinkPending: false, tokenChanged: true });
+	await vi.waitFor(() => expect(push.registerRelay).toHaveBeenCalledOnce());
+
+	clearAccountCaches();
+	held.reject(new Error("old relay fixture"));
+	await held.promise.catch(() => {});
+	await Promise.resolve();
+	expect(delivery.recoverRelay).not.toHaveBeenCalled();
+});
+
+it("does not run token work from a delivery mode discovered after account reset", async () => {
+	const module = await freshModule();
+	const { clearAccountCaches } = await import("#lib/api/account-caches.ts");
+	await module.startPushWatch();
+	const held = Promise.withResolvers<FastSource | null>();
+	push.currentFastSource.mockClear().mockReturnValueOnce(held.promise);
+	push.mintPushToken.mockClear();
+	push.registerRelay.mockClear();
+	const [watcher] = push.watchPush.mock.lastCall ?? [];
+	watcher?.({ deeplinkPending: false, tokenChanged: true });
+	await vi.waitFor(() =>
+		expect(push.currentFastSource).toHaveBeenCalledOnce(),
+	);
+
+	clearAccountCaches();
+	held.resolve("relay");
+	await held.promise;
+	await Promise.resolve();
+	expect(push.mintPushToken).not.toHaveBeenCalled();
+	expect(push.registerRelay).not.toHaveBeenCalled();
 });

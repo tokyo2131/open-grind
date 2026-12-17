@@ -9,6 +9,9 @@
 </script>
 
 <Tabs.Trigger
-	class={cn("h-auto flex-col gap-0.5 px-4 py-1.5", className)}
+	class={cn(
+		"h-auto min-w-0 flex-col gap-0.5 px-4 py-1.5 in-data-[text-scale-tier=accessibility]:px-2",
+		className,
+	)}
 	{...restProps}
 />

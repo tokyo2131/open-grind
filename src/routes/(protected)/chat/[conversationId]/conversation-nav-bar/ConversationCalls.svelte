@@ -3,17 +3,31 @@
 	import VideoCameraIcon from "phosphor-svelte/lib/VideoCameraIcon";
 	import { onDestroy, tick } from "svelte";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
+	import { type CallWatch, watchCall } from "#lib/calling/call-watch.ts";
 	import { connectPeerCall } from "#lib/calling/connect-peer-call.ts";
 	import { callInvitation } from "#lib/calling/invitation.ts";
-	import type { CallKind } from "#lib/calling/peer-call.ts";
 	import * as Dialog from "#lib/components/ui/dialog/index.ts";
+	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import type { CallKind } from "#lib/calling/peer-call.ts";
+
+	type StatusKey = Extract<
+		PlainMessageKey,
+		`chat.conversation.calls.status.${string}`
+	>;
+	type CallStatus = { key: StatusKey } | { detail: string };
 
 	let { relay }: { relay: URL } = $props();
+	const owner = accountEpoch();
 	let open = $state(false);
 	let kind = $state<CallKind>("voice");
 	let token = $state("");
 	let side = $state<"caller" | "callee">("caller");
-	let status = $state("");
+	let status = $state<CallStatus | null>(null);
 	let phase = $state<"idle" | "connecting" | "connected">("idle");
 	let muted = $state(false);
 	let sink: HTMLVideoElement | undefined = $state();
@@ -23,7 +37,7 @@
 	let generation = 0;
 	const invitation = $derived(callInvitation(relay, token));
 
-	function stop(message = "") {
+	function stop(message: CallStatus | null = null) {
 		generation++;
 		clearInterval(timer);
 		timer = undefined;
@@ -40,6 +54,7 @@
 	}
 
 	function choose(next: CallKind) {
+		if (!isAccountEpochCurrent(owner)) return;
 		stop();
 		kind = next;
 		side = "caller";
@@ -47,27 +62,38 @@
 	}
 
 	async function start() {
-		if (!invitation || phase !== "idle" || !open) return;
+		if (
+			!isAccountEpochCurrent(owner) ||
+			!invitation ||
+			phase !== "idle" ||
+			!open
+		)
+			return;
 		if (!navigator.mediaDevices?.getUserMedia) {
-			status =
-				"Camera or microphone access is unavailable on this device.";
+			status = { key: "chat.conversation.calls.status.unavailable" };
 			return;
 		}
 		const current = ++generation;
 		const { token: roomToken, endpoint } = invitation;
 		const mode = kind;
 		phase = "connecting";
-		status = "Waiting for the other person…";
+		status = { key: "chat.conversation.calls.status.waiting" };
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({
 				audio: true,
 				video: mode === "video" ? { facingMode: "user" } : false,
 			});
-			if (generation !== current || !open) {
+			if (
+				generation !== current ||
+				!open ||
+				!isAccountEpochCurrent(owner)
+			) {
 				for (const track of stream.getTracks()) track.stop();
 				return;
 			}
 			local = stream;
+			// Respect Mute pressed while the permission prompt was still open.
+			if (muted) applyMute();
 			active = connectPeerCall({
 				relay: endpoint,
 				roomToken,
@@ -75,69 +101,119 @@
 				kind: mode,
 				local: stream,
 				iceServers: [],
-				onRemoteMedia: async (incoming) => {
-					await tick();
-					if (generation !== current || !sink) return;
-					sink.srcObject = incoming;
-					void sink.play().catch(() => {
-						status = "Tap Play to hear the call.";
-					});
+				onRemoteMedia: (incoming) => {
+					void tick()
+						.then(() => {
+							if (generation !== current || !sink) return;
+							sink.srcObject = incoming;
+							return sink.play();
+						})
+						.catch(() => {
+							if (generation === current)
+								status = {
+									key: "chat.conversation.calls.status.play",
+								};
+						});
 				},
 				onEnd: (error) => {
 					if (generation === current)
-						stop(error?.message ?? "Call ended.");
+						stop(
+							error?.message === undefined
+								? {
+										key: "chat.conversation.calls.status.ended",
+									}
+								: { detail: error.message },
+						);
 				},
 			});
-			const deadline = Date.now() + 25_000;
+			let watch: CallWatch = {
+				phase: "connecting",
+				startedAt: Date.now(),
+				lostAt: null,
+			};
 			timer = setInterval(() => {
-				const state = active?.state;
-				if (state === "connected") {
-					phase = "connected";
-					if (status === "Waiting for the other person…")
-						status = "Connected";
-				} else if (state === "failed" || state === "closed") {
-					stop("Call connection lost.");
-				} else if (phase === "connecting" && Date.now() >= deadline) {
-					stop("No connection. Try a fresh invitation.");
+				const step = watchCall(watch, active?.state, Date.now());
+				if (step.kind === "end") {
+					stop({
+						key:
+							step.reason === "connectionLost"
+								? "chat.conversation.calls.status.connectionLost"
+								: "chat.conversation.calls.status.setupTimedOut",
+					});
+					return;
+				}
+				watch = step.watch;
+				phase = watch.phase;
+				if (step.kind === "connected") {
+					if (
+						status &&
+						"key" in status &&
+						status.key === "chat.conversation.calls.status.waiting"
+					)
+						status = {
+							key: "chat.conversation.calls.status.connected",
+						};
+				} else if (step.kind === "reconnecting") {
+					status = {
+						key: "chat.conversation.calls.status.reconnecting",
+					};
+				} else if (step.kind === "recovered") {
+					status = {
+						key: "chat.conversation.calls.status.connected",
+					};
 				}
 			}, 200);
 			token = "";
 		} catch (error) {
 			if (generation !== current) return;
-			stop(
-				error instanceof DOMException &&
+			stop({
+				key:
+					error instanceof DOMException &&
 					error.name === "NotAllowedError"
-					? mode === "voice"
-						? "Allow microphone access to make a voice call."
-						: "Allow camera and microphone access to make a video call."
-					: "Couldn’t start the call.",
-			);
+						? mode === "voice"
+							? "chat.conversation.calls.status.allowMicrophone"
+							: "chat.conversation.calls.status.allowCameraAndMicrophone"
+						: "chat.conversation.calls.status.startFailed",
+			});
 		}
+	}
+
+	function applyMute() {
+		for (const track of local?.getAudioTracks() ?? [])
+			track.enabled = !muted;
 	}
 
 	function toggleMute() {
 		muted = !muted;
-		for (const track of local?.getAudioTracks() ?? [])
-			track.enabled = !muted;
+		applyMute();
 	}
 
 	$effect(() => {
 		if (!open) stop();
 	});
-	onDestroy(() => stop());
+	const releaseAccountWatch = registerAccountCache({
+		reset: () => {
+			open = false;
+			stop();
+		},
+	});
+	onDestroy(() => {
+		releaseAccountWatch();
+		stop();
+	});
 </script>
 
 <svelte:document
 	onvisibilitychange={() => {
 		if (document.hidden && phase !== "idle")
-			stop("Call ended when the app went into the background.");
+			stop({ key: "chat.conversation.calls.status.backgrounded" });
 	}}
 />
 
 <div class="me-2 flex shrink-0 gap-1">
 	<button
 		type="button"
-		aria-label="Voice call"
+		aria-label={t("chat.conversation.calls.voice")}
 		class="grid size-11 place-items-center rounded-full"
 		onclick={() => choose("voice")}
 	>
@@ -145,7 +221,7 @@
 	</button>
 	<button
 		type="button"
-		aria-label="Video call"
+		aria-label={t("chat.conversation.calls.video")}
 		class="grid size-11 place-items-center rounded-full"
 		onclick={() => choose("video")}
 	>
@@ -157,11 +233,14 @@
 	<Dialog.Content>
 		<Dialog.Header>
 			<Dialog.Title
-				>{kind === "voice" ? "Voice call" : "Video call"}</Dialog.Title
+				>{t(
+					kind === "voice"
+						? "chat.conversation.calls.voice"
+						: "chat.conversation.calls.video",
+				)}</Dialog.Title
 			>
 			<Dialog.Description
-				>Use a short-lived call invitation. Your Nightgilt sign-in is
-				not shared.</Dialog.Description
+				>{t("chat.conversation.calls.description")}</Dialog.Description
 			>
 		</Dialog.Header>
 		<Dialog.Body>
@@ -174,17 +253,21 @@
 					}}
 				>
 					<label class="grid gap-1"
-						>Role
+						>{t("chat.conversation.calls.role")}
 						<select
 							class="min-h-11 rounded-lg border px-2"
 							bind:value={side}
 						>
-							<option value="caller">Start a call</option>
-							<option value="callee">Join a call</option>
+							<option value="caller"
+								>{t("chat.conversation.calls.start")}</option
+							>
+							<option value="callee"
+								>{t("chat.conversation.calls.join")}</option
+							>
 						</select>
 					</label>
 					<label class="grid gap-1"
-						>Invitation code
+						>{t("chat.conversation.calls.invitationCode")}
 						<input
 							class="min-h-11 rounded-lg border px-2"
 							type="password"
@@ -197,34 +280,55 @@
 					<button
 						class="min-h-11 rounded-lg border px-3"
 						type="submit"
-						disabled={!invitation}>Connect</button
+						disabled={!invitation}
+						>{t("chat.conversation.calls.connect")}</button
 					>
 				</form>
 			{:else}
 				<video
 					bind:this={sink}
-					class={kind === "video"
-						? "aspect-video w-full rounded-xl bg-black"
-						: "h-9 w-full"}
+					class={[
+						"w-full",
+						{
+							"aspect-video rounded-xl bg-black":
+								kind === "video",
+							"h-9": kind === "voice",
+						},
+					]}
 					playsinline
 					controls
-					aria-label="Call media"><track kind="captions" /></video
+					aria-label={t("chat.conversation.calls.media")}
+					><track kind="captions" /></video
 				>
 				<div class="flex gap-3">
 					<button
 						type="button"
 						class="min-h-11 rounded-lg border px-3"
 						aria-pressed={muted}
-						onclick={toggleMute}>{muted ? "Unmute" : "Mute"}</button
+						onclick={toggleMute}
+						>{t(
+							muted
+								? "chat.conversation.calls.unmute"
+								: "chat.conversation.calls.mute",
+						)}</button
 					>
 					<button
 						type="button"
 						class="min-h-11 rounded-lg border border-red-600 px-3"
-						onclick={() => stop("Call ended.")}>Hang up</button
+						onclick={() =>
+							stop({
+								key: "chat.conversation.calls.status.ended",
+							})}>{t("chat.conversation.calls.hangUp")}</button
 					>
 				</div>
 			{/if}
-			<p class="pt-2 text-sm" role="status">{status}</p>
+			<p class="pt-2 text-sm" role="status">
+				{status === null
+					? ""
+					: "key" in status
+						? t(status.key)
+						: status.detail}
+			</p>
 		</Dialog.Body>
 	</Dialog.Content>
 </Dialog.Root>

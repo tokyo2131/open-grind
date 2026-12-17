@@ -34,7 +34,7 @@ use super::flow::{
 	self, Choices, Device, DirectKillSwitch, DirectShutdown, DirectStore, Home,
 	WakeNotice,
 };
-use super::taps::{deeplink, Tapped};
+use super::taps::PendingDeeplink;
 use crate::api::push::helper::ios::refresh;
 use crate::api::push::helper::ios::{SharedGrindr, TauriSpawner};
 use crate::api::push::helper::tokens::GrindrRegistry;
@@ -68,7 +68,7 @@ static HOME: Home<IosDevice> = Home::new();
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static DEVICE_TOKEN_WAITERS: Mutex<Vec<oneshot::Sender<Option<String>>>> =
 	Mutex::new(Vec::new());
-static DEEPLINK: Mutex<Option<String>> = Mutex::new(None);
+static DEEPLINK: Mutex<Option<PendingDeeplink>> = Mutex::new(None);
 static WATCHER: Mutex<Option<Channel<PushSignal>>> = Mutex::new(None);
 
 thread_local! {
@@ -305,8 +305,13 @@ fn access_cookie() -> Option<String> {
 	}
 	let origin = CString::new(nightgilt_server()?.url).ok()?;
 	let value = unsafe { og_relay_access_cookie(origin.as_ptr()) };
-	if value.is_null() { return None; }
-	let result = unsafe { CStr::from_ptr(value) }.to_str().ok().map(str::to_owned);
+	if value.is_null() {
+		return None;
+	}
+	let result = unsafe { CStr::from_ptr(value) }
+		.to_str()
+		.ok()
+		.map(str::to_owned);
 	unsafe { og_relay_access_free(value) };
 	result
 }
@@ -323,39 +328,72 @@ fn configured_client() -> Option<PushClient> {
 async fn ensure_access(app: &AppHandle) -> Result<(), PushError> {
 	use std::ffi::{c_char, c_void, CString};
 	extern "C" {
-		fn og_relay_access_sign_in(web: *mut c_void, origin: *const c_char, context: *mut c_void,
-			callback: extern "C" fn(*mut c_void, bool)) -> bool;
+		fn og_relay_access_sign_in(
+			web: *mut c_void,
+			origin: *const c_char,
+			context: *mut c_void,
+			callback: extern "C" fn(*mut c_void, bool),
+		) -> bool;
 	}
 	extern "C" fn completed(context: *mut c_void, success: bool) {
-		let sender = unsafe { Box::from_raw(context.cast::<oneshot::Sender<bool>>()) };
+		let sender =
+			unsafe { Box::from_raw(context.cast::<oneshot::Sender<bool>>()) };
 		let _ = (*sender).send(success);
 	}
-	let Some(config) = nightgilt_server() else { return Ok(()); };
+	let Some(config) = nightgilt_server() else {
+		return Ok(());
+	};
 	static AUTH: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 	let _guard = AUTH.lock().await;
-	let client = configured_client().ok_or(PushError::RelayServerUnavailable)?;
+	let client =
+		configured_client().ok_or(PushError::RelayServerUnavailable)?;
 	match client.keys().await {
 		Ok(_) => return Ok(()),
-		Err(push_client::PushError::Verification(_)) => return Err(PushError::RelayServerUnverified),
-		Err(push_client::PushError::Transient(push_client::Transient::UnexpectedStatus { status: 302 | 303 | 307 | 308 | 401 | 403 })) => {},
+		Err(push_client::PushError::Verification(_)) => {
+			return Err(PushError::RelayServerUnverified)
+		}
+		Err(push_client::PushError::Transient(
+			push_client::Transient::UnexpectedStatus {
+				status: 302 | 303 | 307 | 308 | 401 | 403,
+			},
+		)) => {}
 		Err(_) => return Err(PushError::RelayServerUnavailable),
 	}
-	let window = app.get_webview_window(crate::MAIN_WINDOW_LABEL).ok_or(PushError::RelayActionRequired)?;
-	let origin = CString::new(config.url).map_err(|_| PushError::RelayServerUnavailable)?;
+	let window = app
+		.get_webview_window(crate::MAIN_WINDOW_LABEL)
+		.ok_or(PushError::RelayActionRequired)?;
+	let origin = CString::new(config.url)
+		.map_err(|_| PushError::RelayServerUnavailable)?;
 	let (sender, receiver) = oneshot::channel();
-	window.with_webview(move |web| {
-		let context = Box::into_raw(Box::new(sender)).cast::<c_void>();
-		let opened = unsafe { og_relay_access_sign_in(web.inner().cast::<c_void>(),
-			origin.as_ptr(), context, completed) };
-		if !opened { completed(context, false); }
-	}).map_err(|_| PushError::RelayActionRequired)?;
-	if !tokio::time::timeout(Duration::from_secs(310), receiver).await.ok()
-		.and_then(Result::ok).unwrap_or(false) {
+	window
+		.with_webview(move |web| {
+			let context = Box::into_raw(Box::new(sender)).cast::<c_void>();
+			let opened = unsafe {
+				og_relay_access_sign_in(
+					web.inner().cast::<c_void>(),
+					origin.as_ptr(),
+					context,
+					completed,
+				)
+			};
+			if !opened {
+				completed(context, false);
+			}
+		})
+		.map_err(|_| PushError::RelayActionRequired)?;
+	if !tokio::time::timeout(Duration::from_secs(310), receiver)
+		.await
+		.ok()
+		.and_then(Result::ok)
+		.unwrap_or(false)
+	{
 		return Err(PushError::RelayActionRequired);
 	}
 	// The user logged in, but trust is established only after both pins match.
 	client.keys().await.map_err(|error| match error {
-		push_client::PushError::Verification(_) => PushError::RelayServerUnverified,
+		push_client::PushError::Verification(_) => {
+			PushError::RelayServerUnverified
+		}
 		_ => PushError::RelayServerUnavailable,
 	})?;
 	Ok(())
@@ -538,7 +576,9 @@ impl Completion {
 
 fn remote_notification(notification: RemoteNotification<'_>) {
 	match notification {
-		RemoteNotification::Registered { device_token } if device_token.is_empty() => {
+		RemoteNotification::Registered { device_token }
+			if device_token.is_empty() =>
+		{
 			for waiter in locked(&DEVICE_TOKEN_WAITERS).drain(..) {
 				waiter.send(None).ok();
 			}
@@ -652,14 +692,12 @@ pub fn tapped(response: &UNNotificationResponse) {
 	let Some(device) = device() else {
 		return;
 	};
-	let signed_in = device.signed_in_profile();
-	let Some(link) = deeplink(Tapped {
-		thread: &thread,
-		signed_in_profile: signed_in.as_deref(),
-	}) else {
+	let Some(pending) =
+		PendingDeeplink::new(&thread, device.signed_in_profile())
+	else {
 		return;
 	};
-	*locked(&DEEPLINK) = Some(link);
+	*locked(&DEEPLINK) = Some(pending);
 	if let Some(watcher) = locked(&WATCHER).as_ref() {
 		watcher
 			.send(PushSignal {
@@ -785,11 +823,25 @@ pub fn set_category(
 }
 
 pub fn take_deeplink() -> Option<String> {
-	locked(&DEEPLINK).take()
+	let pending = locked(&DEEPLINK).take()?;
+	let profile = device()?.signed_in_profile();
+	pending.into_link(profile.as_deref())
 }
 
 pub fn deeplink_pending() -> bool {
-	locked(&DEEPLINK).is_some()
+	let Some(device) = device() else {
+		return false;
+	};
+	let mut pending = locked(&DEEPLINK);
+	let profile = device.signed_in_profile();
+	if pending
+		.as_ref()
+		.is_some_and(|tap| tap.for_profile(profile.as_deref()).is_some())
+	{
+		return true;
+	}
+	*pending = None;
+	false
 }
 
 pub fn watch(on_event: Channel<PushSignal>) {

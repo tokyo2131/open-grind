@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -124,6 +130,56 @@ describe("MessageComposer drafts", () => {
 		drafts.save({ conversationId: A, text: "see you at" });
 
 		expect(renderComposer().textarea.value).toBe("see you at");
+	});
+
+	it("restores exact failed text and its reply to an unsent draft without calling send", async () => {
+		const onSend = vi.fn();
+		const { component, textarea } = renderComposer({ onSend });
+		const text = "first line\n    second line 🌿 ";
+		expect(
+			component.editFailedText({
+				conversationId: A,
+				text,
+				replyToMessageId: "original-quote",
+			}),
+		).toBe("restored");
+		await tick();
+
+		expect(textarea.value).toBe(text);
+		expect(drafts.get(A)).toBe(text);
+		expect(drafts.replyTo(A)).toBe("original-quote");
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it("leaves a different active draft and its reply untouched", async () => {
+		const onSend = vi.fn();
+		const { component, textarea } = renderComposer({ onSend });
+		drafts.setReplyTo({ conversationId: A, messageId: "current-quote" });
+		await type(textarea, "draft being typed");
+
+		expect(
+			component.editFailedText({
+				conversationId: A,
+				text: "previous failure",
+				replyToMessageId: "old-quote",
+			}),
+		).toBe("occupied");
+		expect(textarea.value).toBe("draft being typed");
+		expect(drafts.replyTo(A)).toBe("current-quote");
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it("never transfers a failed message into another conversation", async () => {
+		const onSend = vi.fn();
+		const { component, textarea } = renderComposer({ onSend });
+		expect(
+			component.editFailedText({ conversationId: B, text: "other chat" }),
+		).toBe("unavailable");
+		await tick();
+
+		expect(textarea.value).toBe("");
+		expect(drafts.get(B)).toBe("");
+		expect(onSend).not.toHaveBeenCalled();
 	});
 
 	it("saves what was typed when the conversation changes", async () => {
@@ -526,4 +582,58 @@ describe("MessageComposer send button on ios", () => {
 			expect(press.defaultPrevented).toBe(held);
 		});
 	}
+});
+
+describe("chat slash commands", () => {
+	beforeEach(() => {
+		drafts = new Drafts();
+		conversations.drafts = drafts;
+	});
+
+	afterEach(cleanup);
+
+	it("opens the GIF sheet from / without sending anything", async () => {
+		const send = vi.fn();
+		const { container, textarea, getByRole } = renderComposer({
+			onSend: send,
+		});
+		await type(textarea, "/");
+		const actions = getByRole("group", { name: "Chat commands" });
+		const gifs = within(actions).getByRole("button", {
+			name: "Open GIFs and stickers",
+		});
+		await fireEvent.click(gifs);
+
+		expect(sheets.isOpen({ conversationId: A, sheet: "stickers" })).toBe(
+			true,
+		);
+		expect(textarea.value).toBe("");
+		expect(
+			container.querySelector('[data-slot="composer-quick-actions"]'),
+		).toBeNull();
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	it("filters commands, supports keyboard focus and leaves literal slash text alone", async () => {
+		const send = vi.fn();
+		const { getByRole, queryByRole, textarea } = renderComposer({
+			onSend: send,
+		});
+		await type(textarea, "See /attach later");
+		expect(queryByRole("group", { name: "Chat commands" })).toBeNull();
+
+		await type(textarea, "/att");
+		const actions = getByRole("group", { name: "Chat commands" });
+		const attach = within(actions).getByRole("button", {
+			name: "Open attachments",
+		});
+		expect(within(actions).getAllByRole("button")).toHaveLength(1);
+		await fireEvent.keyDown(textarea, { key: "ArrowDown" });
+		expect(document.activeElement).toBe(attach);
+		await fireEvent.keyDown(attach, { key: "Escape" });
+		expect(document.activeElement).toBe(textarea);
+		expect(textarea.value).toBe("/att");
+		expect(queryByRole("group", { name: "Chat commands" })).toBeNull();
+		expect(send).not.toHaveBeenCalled();
+	});
 });

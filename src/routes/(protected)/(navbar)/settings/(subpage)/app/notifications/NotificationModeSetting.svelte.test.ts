@@ -4,10 +4,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
+import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
+import { setLocale } from "#lib/i18n/index.ts";
 import { notificationState } from "#lib/push/notification-state.svelte.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import type * as Preferences from "#lib/app-data/preferences.svelte.ts";
-import type { DeliveryOption } from "#lib/push/types.ts";
+import type { DeliveryOption, RelayStatus } from "#lib/push/types.ts";
 import NotificationModeSetting from "./NotificationModeSetting.svelte";
 
 const { selectDelivery, deliversDirectlyOnIos } = vi.hoisted(() => ({
@@ -21,6 +24,17 @@ vi.mock("#lib/push/delivery.svelte.ts", () => ({
 	dismissRelayConsent: vi.fn(),
 	continueToAddon: vi.fn(),
 	dismissAddonDialog: vi.fn(),
+}));
+const { registerRelay, relayStatus } = vi.hoisted(() => ({
+	registerRelay: vi.fn<() => Promise<void>>(),
+	relayStatus: vi.fn<() => Promise<RelayStatus | null>>(() =>
+		Promise.resolve(null),
+	),
+}));
+vi.mock("#lib/push/index.ts", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#lib/push/index.ts")>()),
+	registerRelay,
+	relayStatus,
 }));
 vi.mock("#lib/push/ios-delivery.svelte.ts", () => ({
 	deliversDirectlyOnIos,
@@ -58,6 +72,8 @@ beforeEach(() => {
 		relayConsentOpen: false,
 	});
 	selectDelivery.mockReset();
+	registerRelay.mockReset().mockResolvedValue(undefined);
+	relayStatus.mockReset().mockResolvedValue(null);
 	deliversDirectlyOnIos.mockReturnValue(false);
 });
 
@@ -229,9 +245,212 @@ describe("the delivery options of an iOS build that delivers directly", () => {
 		render(NotificationModeSetting);
 		await tick();
 
-		expect(option(/^push\.example\.net/).textContent).toContain("Nightgilt’s independent relay");
-		expect(await screen.findByText(/processes your Grindr notifications in readable form/)).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("https://push.example.net/privacy");
-		expect(screen.queryByText("Free, secure, private service by Open Grind.")).toBeNull();
+		expect(option(/^push\.example\.net/).textContent).toContain(
+			"Nightgilt’s independent relay",
+		);
+		expect(option(/^push\.example\.net/).textContent).toContain(
+			"Pairing does not confirm that alerts arrive.",
+		);
+		expect(option(/^push\.example\.net/).textContent).not.toContain(
+			"delivers messages and taps",
+		);
+		expect(
+			await screen.findByText(
+				/processes your Grindr notifications in readable form/,
+			),
+		).toBeTruthy();
+		expect(
+			screen
+				.getByRole("link", { name: "Privacy Policy" })
+				.getAttribute("href"),
+		).toBe("https://push.example.net/privacy");
+		expect(
+			screen.queryByText("Free, secure, private service by Open Grind."),
+		).toBeNull();
+	});
+});
+
+describe("reconnecting an independent iOS relay", () => {
+	beforeEach(() => {
+		runningOn("ios");
+		deliversDirectlyOnIos.mockReturnValue(true);
+		notificationState.mode = "fast";
+		notificationState.fastSource = "relay";
+		notificationState.pushServer = {
+			host: "relay.example.net",
+			privacyPolicy: "https://relay.example.net/privacy",
+		};
+	});
+
+	it("says the relay refused the sign-in when reconnecting hits an authentication error", async () => {
+		registerRelay.mockRejectedValueOnce({
+			kind: "Push",
+			message: { reason: "relayAccountChanged", detail: null },
+		});
+		render(NotificationModeSetting);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: /Reconnect private relay/ }),
+		);
+
+		expect((await screen.findByRole("status")).textContent).toMatch(
+			/didn’t accept this account’s sign-in/,
+		);
+	});
+
+	it("shows the relay enrolment the native layer reports, separate from delivery", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: null,
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-enrolment"]')
+					?.textContent,
+			).toMatch(
+				/Enrolled with the relay.*not that a notification arrived/,
+			),
+		);
+	});
+
+	it("updates existing relay status and errors when the language changes", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: null,
+			stopped: null,
+		});
+		registerRelay.mockRejectedValueOnce({
+			kind: "Push",
+			message: {
+				reason: "relayAccountChanged",
+				detail: "SECRET_TEST_TOKEN",
+			},
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: /Reconnect private relay/ }),
+		);
+		const result = await screen.findByRole("status");
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-enrolment"]'),
+			).not.toBeNull(),
+		);
+		try {
+			await setLocale({ locale: "en-XA" });
+			await vi.waitFor(() => {
+				expect(result.textContent?.trim()).toMatch(PSEUDO_MESSAGE);
+				expect(
+					container
+						.querySelector('[data-slot="relay-enrolment"]')
+						?.textContent?.trim(),
+				).toMatch(PSEUDO_MESSAGE);
+			});
+			expect(result.textContent).not.toContain("SECRET_TEST_TOKEN");
+		} finally {
+			await setLocale({ locale: "en" });
+		}
+	});
+
+	it("keeps the replacement relay status when an old host responds late", async () => {
+		const oldHost = Promise.withResolvers<RelayStatus>();
+		relayStatus
+			.mockReturnValueOnce(oldHost.promise)
+			.mockResolvedValueOnce({
+				paired: false,
+				broken: null,
+				stopped: null,
+			});
+		render(NotificationModeSetting);
+		await vi.waitFor(() => expect(relayStatus).toHaveBeenCalledTimes(1));
+
+		notificationState.pushServer = {
+			host: "replacement.example.net",
+			privacyPolicy: "https://replacement.example.net/privacy",
+		};
+		await expect(
+			screen.findByText("Not enrolled with the relay yet."),
+		).resolves.toBeTruthy();
+		oldHost.resolve({ paired: true, broken: null, stopped: null });
+		await tick();
+
+		expect(option(/^replacement\.example\.net/)).toBeTruthy();
+		expect(screen.queryByText(/^Enrolled with the relay/)).toBeNull();
+		expect(
+			screen.getByText("Not enrolled with the relay yet."),
+		).toBeTruthy();
+	});
+
+	it("drops an old account’s late reconnect and enrolment replies", async () => {
+		const oldReconnect = Promise.withResolvers<void>();
+		const oldStatus = Promise.withResolvers<RelayStatus>();
+		registerRelay.mockReturnValueOnce(oldReconnect.promise);
+		relayStatus.mockReturnValueOnce(oldStatus.promise);
+		render(NotificationModeSetting);
+		const reconnect = screen.getByRole("button", {
+			name: /Reconnect private relay/,
+		});
+		await fireEvent.click(reconnect);
+		await vi.waitFor(() => expect(registerRelay).toHaveBeenCalledTimes(1));
+		clearAccountCaches();
+		oldReconnect.resolve();
+		oldStatus.resolve({ paired: true, broken: null, stopped: null });
+		await tick();
+
+		expect(screen.queryByText("Relay connection restored.")).toBeNull();
+		expect(screen.queryByText(/^Enrolled with the relay/)).toBeNull();
+		expect(relayStatus).toHaveBeenCalledTimes(1);
+	});
+
+	it("rereads relay enrolment on foreground return without reconnecting", async () => {
+		relayStatus
+			.mockResolvedValueOnce({
+				paired: true,
+				broken: null,
+				stopped: null,
+			})
+			.mockResolvedValueOnce({
+				paired: false,
+				broken: null,
+				stopped: null,
+			});
+		render(NotificationModeSetting);
+		await expect(
+			screen.findByText(/^Enrolled with the relay/),
+		).resolves.toBeTruthy();
+		const visibility = vi.spyOn(document, "visibilityState", "get");
+		try {
+			visibility.mockReturnValue("hidden");
+			document.dispatchEvent(new Event("visibilitychange"));
+			expect(relayStatus).toHaveBeenCalledTimes(1);
+			visibility.mockReturnValue("visible");
+			document.dispatchEvent(new Event("visibilitychange"));
+			await expect(
+				screen.findByText("Not enrolled with the relay yet."),
+			).resolves.toBeTruthy();
+			expect(registerRelay).not.toHaveBeenCalled();
+		} finally {
+			visibility.mockRestore();
+		}
+	});
+
+	it("shows a rejected credential as an authentication problem", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: "credential-rejected",
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-enrolment"]')
+					?.textContent,
+			).toMatch(/rejected this account’s credentials/),
+		);
 	});
 });

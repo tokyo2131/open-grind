@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { installTauriShim, openGrid, TrustedTouch } from "./support/app";
+import { AVATAR_HOST, CHAT_MEDIA_HOST, serveImages } from "./support/media";
+import { goToRightNow, rightNowJoinPill } from "./support/right-now";
 
 for (const feed of [
 	{
@@ -108,7 +110,9 @@ for (const route of ["/chat", "/right-now"] as const) {
 	});
 }
 
-test("iOS Activity keeps its action shelf and final feed item above the dock", async ({ page }) => {
+test("iOS Activity keeps its action shelf and final feed item above the dock", async ({
+	page,
+}) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await installTauriShim(page, { platform: "ios" });
 	await openGrid(page);
@@ -118,12 +122,67 @@ test("iOS Activity keeps its action shelf and final feed item above the dock", a
 	const list = page.locator('[data-slot="right-now-scroller"]');
 	await expect(shelf).toBeVisible();
 	await expect(list.locator("article").first()).toBeVisible();
-	await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-	await expect.poll(async () => {
-		const a = await list.boundingBox();
-		const b = await shelf.boundingBox();
-		const c = await nav.boundingBox();
-		return Boolean(a && b && c && a.y + a.height <= b.y + 1 && b.y + b.height <= c.y + 1);
-	}).toBe(true);
-	await expect(page.locator('[data-slot="right-now-join-clearance"]')).toHaveCount(0);
+	await list.evaluate((el) => {
+		el.scrollTop = el.scrollHeight;
+	});
+	await expect
+		.poll(async () => {
+			const a = await list.boundingBox();
+			const b = await shelf.boundingBox();
+			const c = await nav.boundingBox();
+			return Boolean(
+				a &&
+				b &&
+				c &&
+				a.y + a.height <= b.y + 1 &&
+				b.y + b.height <= c.y + 1,
+			);
+		})
+		.toBe(true);
+	await expect(
+		page.locator('[data-slot="right-now-join-clearance"]'),
+	).toHaveCount(0);
+});
+
+test("iOS Activity restores the header after its sheet closes over a reset feed", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 480 });
+	await page.route("https://**/*", (route) => route.abort());
+	await serveImages(page, AVATAR_HOST);
+	await serveImages(page, CHAT_MEDIA_HOST);
+	await installTauriShim(page, { platform: "ios" });
+	await goToRightNow(page);
+	const list = page.locator('[data-slot="right-now-scroller"]');
+	const header = page.locator('[data-slot="collapsing-feed-header"]');
+	await expect(list.locator("article").first()).toBeVisible();
+	await expect
+		.poll(() =>
+			list.evaluate((node) => node.scrollHeight - node.clientHeight),
+		)
+		.toBeGreaterThan(100);
+	await list.evaluate((node) => {
+		node.scrollTop = 90;
+	});
+	await expect(header).toHaveAttribute("inert", "");
+
+	await rightNowJoinPill(page).click();
+	await page
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "Join now" })
+		.click();
+	const sheet = page.getByRole("dialog", { name: "Right Now" });
+	await expect(sheet).toBeVisible();
+	await expect(header).toHaveAttribute("inert", "");
+	await list.evaluate((node) => {
+		node.scrollTop = 0;
+		node.dispatchEvent(new Event("scroll"));
+	});
+	await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBe(0);
+	await page.keyboard.press("Escape");
+	await expect(sheet).toBeHidden();
+	await expect(header).not.toHaveAttribute("inert", "");
+	await expect(
+		header.getByRole("button", { name: "Change location" }),
+	).toBeVisible();
 });

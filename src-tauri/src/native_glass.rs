@@ -3,7 +3,7 @@ use std::time::Duration;
 use tauri::WebviewWindow;
 
 extern "C" {
-	fn og_set_privacy_shield(webview: *mut c_void, enabled: bool);
+	fn og_set_privacy_shield(webview: *mut c_void, wait_for_pin_gate: bool);
 	fn og_set_glass_dock(webview: *mut c_void, json: *const c_char) -> bool;
 }
 
@@ -43,18 +43,23 @@ pub async fn set_native_glass_dock(
 
 pub(crate) fn set_privacy_shield(
 	window: &WebviewWindow,
-	enabled: bool,
+	wait_for_pin_gate: bool,
 ) -> tauri::Result<()> {
 	if window.label() != crate::MAIN_WINDOW_LABEL {
 		return Ok(());
 	}
 	window.with_webview(move |webview| unsafe {
-		og_set_privacy_shield(webview.inner().cast::<c_void>(), enabled);
+		og_set_privacy_shield(
+			webview.inner().cast::<c_void>(),
+			wait_for_pin_gate,
+		);
 	})
 }
 
 #[tauri::command]
-pub async fn native_system_text_scale(window: WebviewWindow) -> Result<f64, String> {
+pub async fn native_system_text_scale(
+	window: WebviewWindow,
+) -> Result<f64, String> {
 	extern "C" {
 		fn og_system_text_scale(webview: *mut c_void) -> f64;
 	}
@@ -62,12 +67,18 @@ pub async fn native_system_text_scale(window: WebviewWindow) -> Result<f64, Stri
 		return Err("Unsupported window".into());
 	}
 	let (sender, receiver) = tokio::sync::oneshot::channel();
-	window.with_webview(move |webview| {
-		let scale = unsafe { og_system_text_scale(webview.inner().cast::<c_void>()) };
-		let _ = sender.send(scale);
-	}).map_err(|err| err.to_string())?;
+	window
+		.with_webview(move |webview| {
+			let scale = unsafe {
+				og_system_text_scale(webview.inner().cast::<c_void>())
+			};
+			let _ = sender.send(scale);
+		})
+		.map_err(|err| err.to_string())?;
 	let scale = tokio::time::timeout(Duration::from_millis(800), receiver)
-		.await.map_err(|err| err.to_string())?.map_err(|err| err.to_string())?;
+		.await
+		.map_err(|err| err.to_string())?
+		.map_err(|err| err.to_string())?;
 	if scale.is_finite() && (0.5..=4.0).contains(&scale) {
 		Ok(scale)
 	} else {

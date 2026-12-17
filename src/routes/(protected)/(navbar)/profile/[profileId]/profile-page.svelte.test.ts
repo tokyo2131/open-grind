@@ -88,6 +88,7 @@ vi.mock("#lib/app-data/preferences.svelte.ts", async (importOriginal) => ({
 		typeof import("#lib/app-data/preferences.svelte.ts")
 	>()),
 	getPreferences: () => Promise.resolve({ revealProfileViews: true }),
+	profileViewSharingAllowed: () => true,
 }));
 vi.mock("#lib/util/media.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/util/media.ts")>()),

@@ -1,3 +1,7 @@
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { isAssignmentOn } from "#lib/api/analytics/assignments.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import { callMethod } from "#lib/api/methods.ts";
@@ -14,6 +18,13 @@ import {
 import type { Profile } from "#lib/model/users/profiles.ts";
 
 const RIGHT_NOW_MODERATION = "right-now-moderation";
+
+// Every new request after an async preflight must still belong to the
+// account that started the operation. This cannot retract a sent request.
+function assertReportAccount(epoch: number): void {
+	if (!isAccountEpochCurrent(epoch))
+		throw new DOMException("Report account changed", "AbortError");
+}
 
 function refusedByServer(error: unknown): boolean {
 	if (!(error instanceof ApiError) || error.response === null) return false;
@@ -112,7 +123,10 @@ export async function getProfileReport({
 }: {
 	profileId: Profile["profileId"];
 }): Promise<SubmittedReport | null> {
-	return (await isAssignmentOn({ key: RIGHT_NOW_MODERATION }))
+	const epoch = accountEpoch();
+	const useModeration = await isAssignmentOn({ key: RIGHT_NOW_MODERATION });
+	assertReportAccount(epoch);
+	return useModeration
 		? await getProfileReportV4({ profileId })
 		: await getProfileReportV31({ profileId });
 }
@@ -124,13 +138,17 @@ export async function reportProfile({
 	profileId: Profile["profileId"];
 	report: ProfileReportRequest;
 }) {
-	if (!(await isAssignmentOn({ key: RIGHT_NOW_MODERATION }))) {
+	const epoch = accountEpoch();
+	const useModeration = await isAssignmentOn({ key: RIGHT_NOW_MODERATION });
+	assertReportAccount(epoch);
+	if (!useModeration) {
 		await reportProfileV31({ profileId, report });
 		return;
 	}
 	const captchaToken = await callMethod("mint_recaptcha_token", {
 		action: "report",
 	}).catch(() => null);
+	assertReportAccount(epoch);
 	if (captchaToken === null) {
 		await reportProfileV31({ profileId, report });
 		return;
@@ -142,6 +160,7 @@ export async function reportProfile({
 		});
 	} catch (error) {
 		if (!refusedByServer(error)) throw error;
+		assertReportAccount(epoch);
 		await reportProfileV31({ profileId, report });
 	}
 }

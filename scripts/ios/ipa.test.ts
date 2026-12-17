@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { validateTestFlightIconNames } from "./ipa-icons";
 import { validateProvisioningProfile } from "./provisioning-profile";
 
 const team = "7ZC5GS4A6N";
@@ -143,5 +144,31 @@ describe("validateProvisioningProfile", () => {
 				},
 			}),
 		).toThrow("not granted");
+	});
+});
+
+describe("validateTestFlightIconNames", () => {
+	it("requires the original icon to remain primary", () => {
+		expect(() =>
+			validateTestFlightIconNames({
+				primary: "NightIndex",
+				alternate: "NightIndex",
+			}),
+		).toThrow("original app icon");
+	});
+
+	it("rejects the missing alternate icon even when the original is intact", () => {
+		expect(() =>
+			validateTestFlightIconNames({ primary: "AppIcon", alternate: "" }),
+		).toThrow("optional Night Index");
+	});
+
+	it("accepts both icons without promoting the optional icon", () => {
+		expect(() =>
+			validateTestFlightIconNames({
+				primary: "AppIcon",
+				alternate: "NightIndex",
+			}),
+		).not.toThrow();
 	});
 });

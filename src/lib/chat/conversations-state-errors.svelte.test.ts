@@ -206,13 +206,17 @@ describe("ConversationsState failure toasts", () => {
 		deleteConversationForMeMock.mockImplementation(refusedUnless(PLAIN));
 		const state = await loadedState();
 
-		await state.deleteConversations([
-			FLAGGED,
-			FLAGGED_TOO,
-			PLAIN,
-			PLAIN_TOO,
-		]);
+		await expect(
+			state.deleteConversations([
+				FLAGGED,
+				FLAGGED_TOO,
+				PLAIN,
+				PLAIN_TOO,
+				PLAIN,
+			]),
+		).resolves.toEqual([PLAIN]);
 
+		expect(deleteConversationForMeMock).toHaveBeenCalledTimes(4);
 		expectOneToast("Couldn’t delete 3 conversations");
 	});
 

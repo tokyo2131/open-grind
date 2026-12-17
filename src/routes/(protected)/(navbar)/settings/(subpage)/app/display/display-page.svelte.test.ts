@@ -34,6 +34,7 @@ vi.mock("#lib/api/current-session.ts", () => ({
 import {
 	hydratePreferences,
 	preferencesSnapshot,
+	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import DisplayPage from "./+page.svelte";
@@ -143,4 +144,30 @@ describe("the mature content switch of the Display settings", () => {
 
 		expect(matureContent()).toBeNull();
 	});
+});
+
+it("switches through every quick appearance and returns to the chosen palette", async () => {
+	await hydratePreferences();
+	await setPreferences({ appearanceMode: "palette" });
+	const originalPalette = preferencesSnapshot().appearance;
+	render(DisplayPage);
+
+	for (const [label, mode] of [
+		["Light", "light"],
+		["Dark", "dark"],
+		["System", "system"],
+		["Theme Studio palette", "palette"],
+	] as const) {
+		const radio = screen.getByRole<HTMLInputElement>("radio", {
+			name: new RegExp(`^${label}$`),
+		});
+		await fireEvent.click(radio);
+		await waitFor(() =>
+			expect(preferencesSnapshot().appearanceMode).toBe(mode),
+		);
+		expect(radio.checked).toBe(true);
+		expect(preferencesSnapshot().appearance).toEqual(originalPalette);
+	}
+
+	expect(screen.getByRole("heading", { name: "My themes" })).toBeTruthy();
 });

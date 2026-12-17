@@ -17,7 +17,11 @@ import {
 import { t } from "#lib/i18n/index.ts";
 import { autoLocation } from "#lib/location/auto-location.ts";
 import { coarsenGeohash } from "#lib/model/geohash.ts";
-import { showsOnReturn, staysOnline } from "#lib/presence/presence-gate.ts";
+import {
+	pendingPresenceIsCurrent,
+	showsOnReturn,
+	staysOnline,
+} from "#lib/presence/presence-gate.ts";
 import {
 	pushDeeplinkAhead,
 	untilPushDeeplinkOpened,
@@ -42,10 +46,19 @@ import { GridSearchFiltersState } from "./grid-search-filters-state.svelte";
 const PUSH_DEEPLINK_WAIT_MS = 5000;
 const GRID_REPLAY_BUDGET_MS = 1500;
 const GRID_REPLAY_MAX_PAGES = 4;
+const SUPERSEDED_CELL_GRACE_MS = 3000;
+
+function unvisitedCursor(
+	page: number | null,
+	loadedCursors: ReadonlySet<number>,
+): number | null {
+	return page && !loadedCursors.has(page) ? page : null;
+}
 
 async function replayPage(
 	query: Parameters<typeof getGrid>[0],
 	deadline: number,
+	assertCurrent?: () => void,
 ): Promise<Awaited<ReturnType<typeof getGrid>> | null> {
 	const remaining = deadline - performance.now();
 	if (remaining <= 0) return null;
@@ -54,7 +67,9 @@ async function replayPage(
 		return await Promise.race([
 			// The first page has already registered this location; a timed-out
 			// page must not overwrite the location cache after a later move.
-			getGrid(query, { recordLocation: false }).catch(() => null),
+			getGrid(query, { recordLocation: false, assertCurrent }).catch(
+				() => null,
+			),
 			new Promise<null>((resolve) => {
 				timer = setTimeout(() => resolve(null), remaining);
 			}),
@@ -69,6 +84,12 @@ class GridState {
 	items: GridProfile[] = $state.raw([]);
 	readonly profiles: GridProfile[] = $derived(dedupeGridProfiles(this.items));
 	nextPage: number | null = $state(0);
+	#refillTarget = $state(0);
+	readonly refillSkeletonCount = $derived(
+		this.nextPage
+			? Math.max(0, this.#refillTarget - this.profiles.length)
+			: 0,
+	);
 	readonly paging = new SentinelPaging({
 		loadPage: (page) => this.#loadPage(page),
 		cursor: () => this.nextPage || null,
@@ -89,10 +110,17 @@ class GridState {
 
 	#geohash: string | null = null;
 	#retargeted: string | null = null;
+	// Cells this grid published itself on automatic moves that a newer
+	// automatic move has already replaced, and when. Two quick moves can leave
+	// LocationGate's effect replaying the older cell after the newer one was
+	// adopted; without this that stale reload starts the grid over.
+	#supersededCells = new Set<string>();
+	#supersededAt = 0;
 	#stale = false;
-	#resolvingIds = new Set<number>();
+	#profileLookups = new Map<number, symbol>();
 	#firstPageIds = new Set<number>();
 	#loadedPages = 0;
+	#loadedCursors = new SvelteSet<number>();
 	#generation = new Generation();
 	#startOverListeners = new Set<() => void>();
 	#indexById = $derived(indexProfilesById(this.profiles));
@@ -141,6 +169,17 @@ class GridState {
 
 	load(geohash: string): void {
 		if (untrack(() => this.#retargeted === geohash)) return;
+		if (
+			untrack(
+				() =>
+					this.#supersededCells.has(geohash) &&
+					this.items.length > 0 &&
+					performance.now() - this.#supersededAt <
+						SUPERSEDED_CELL_GRACE_MS,
+			)
+		)
+			return;
+		this.#supersededCells.clear();
 		if (untrack(() => this.#geohash === geohash && this.items.length > 0))
 			return;
 		this.#geohash = geohash;
@@ -212,7 +251,7 @@ class GridState {
 		keepLoadedPages?: boolean;
 	} = {}): Promise<void> {
 		const geohash = this.#geohash ?? preferencesSnapshot().geohash;
-		if (!geohash || this.refreshing) return;
+		if (!geohash || this.refreshing || (background && this.loading)) return;
 		this.#geohash = geohash;
 		this.refreshing = true;
 		this.refreshFailed = false;
@@ -231,15 +270,17 @@ class GridState {
 
 	#reset(): void {
 		this.items = [];
+		this.#refillTarget = 0;
 		this.nextPage = 0;
 		this.loading = true;
 		this.error = null;
 		this.currentQuery = null;
 		this.revealProfileId = null;
 		this.keyboardStop = null;
-		this.#resolvingIds.clear();
+		this.#profileLookups.clear();
 		this.#firstPageIds.clear();
 		this.#loadedPages = 0;
+		this.#loadedCursors.clear();
 	}
 
 	reset(): void {
@@ -252,6 +293,7 @@ class GridState {
 		this.scrollY = 0;
 		this.#geohash = null;
 		this.#retargeted = null;
+		this.#supersededCells.clear();
 		this.filters.reset();
 	}
 
@@ -269,33 +311,39 @@ class GridState {
 			},
 		);
 		if (result === null || !isCurrent()) return;
-		const loadedIds = new Set(this.items.map((item) => item.id));
-		this.items = [
-			...this.items,
-			...result.items.filter((item) => !loadedIds.has(item.id)),
-		];
-		this.nextPage = result.nextPage;
+		// Preserve the first appearance of each tile, but let a richer page
+		// resolve a placeholder already on screen.
+		this.items = dedupeGridProfiles([...this.items, ...result.items]);
+		this.#loadedCursors.add(page);
+		this.nextPage = unvisitedCursor(result.nextPage, this.#loadedCursors);
+		if (!this.nextPage || this.items.length >= this.#refillTarget)
+			this.#refillTarget = 0;
 		this.#loadedPages++;
 	}
 
 	async resolveProfile(id: number): Promise<void> {
-		if (this.#resolvingIds.has(id)) return;
-		this.#resolvingIds.add(id);
-		const generation = this.#generation.current;
-		try {
-			const item = this.items.find((i) => i.id === id);
-			if (!item || item.type !== "lazy") return;
+		if (this.#profileLookups.has(id)) return;
+		const item = this.items.find((profile) => profile.id === id);
+		if (item?.type !== "lazy") return;
 
+		const generation = this.#generation.current;
+		const token = Symbol();
+		this.#profileLookups.set(id, token);
+		const current = () =>
+			!this.#generation.isStale(generation) &&
+			this.#profileLookups.get(id) === token;
+		try {
 			const cached = getCachedProfile(id);
 			if (cached) {
-				const idx = this.items.findIndex((i) => i.id === id);
+				const idx = this.items.indexOf(item);
 				if (idx !== -1) this.items = this.items.with(idx, cached);
 				return;
 			}
 
 			const resolved = await resolveLazyProfile(item);
-			if (this.#generation.isStale(generation)) return;
-			const idx = this.items.findIndex((i) => i.id === id);
+			if (!current()) return;
+			const idx = this.items.indexOf(item);
+			// A richer page may already have replaced the exact placeholder.
 			if (idx === -1) return;
 			if (resolved) {
 				setCachedProfile(resolved);
@@ -304,30 +352,37 @@ class GridState {
 				this.removeProfile(id);
 			}
 		} catch (error) {
+			if (!current() || !this.items.includes(item)) return;
 			console.error(id, error);
 			showErrorToast({
 				label: t("browse.grid.errors.loadProfileFailed"),
 				error,
 			});
 		} finally {
-			this.#resolvingIds.delete(id);
+			if (this.#profileLookups.get(id) === token)
+				this.#profileLookups.delete(id);
 		}
 	}
 
 	async #withLiveLocation(
 		geohash: string,
-		generation: number,
 		background: boolean,
+		isCurrent: () => boolean,
 	): Promise<string> {
 		const resolved = await autoLocation.resolveGeohash(geohash, {
 			background,
 		});
-		if (this.#generation.isStale(generation) || resolved === geohash)
-			return geohash;
+		if (!isCurrent() || resolved === geohash) return geohash;
 		// preferences.data publishes the ~110 m cell. LocationGate reloads
 		// the grid with that string, so the retarget has to match it or the
 		// reload clears the profiles and drops this fetch.
 		const stored = coarsenGeohash(resolved);
+		const previous = this.#geohash;
+		if (previous && previous !== stored) {
+			this.#supersededCells.add(previous);
+			this.#supersededAt = performance.now();
+		}
+		this.#supersededCells.delete(stored);
 		this.#geohash = stored;
 		this.#retargeted = stored;
 		setPreferences({ geohash: stored }).catch((error: unknown) =>
@@ -347,35 +402,53 @@ class GridState {
 		},
 	): Promise<void> {
 		const generation = this.#generation.next();
+		const presenceCurrent = opts?.background
+			? pendingPresenceIsCurrent()
+			: undefined;
+		const isCurrent = () =>
+			!this.#generation.isStale(generation) &&
+			(presenceCurrent?.() ?? true);
+		const assertCurrent = presenceCurrent
+			? () => {
+					if (!isCurrent())
+						throw new DOMException(
+							"Presence refresh cancelled",
+							"AbortError",
+						);
+				}
+			: undefined;
 		this.#retargeted = null;
 		this.#stale = false;
 		try {
 			await this.filters.ready;
-			if (this.#generation.isStale(generation)) return;
+			if (!isCurrent()) return;
 			const [geohash] = await Promise.all([
 				(opts?.sampleLocation ?? true)
 					? this.#withLiveLocation(
 							requestedGeohash,
-							generation,
 							opts?.background ?? false,
+							isCurrent,
 						)
 					: requestedGeohash,
 				this.filters.resolveTagKeys(),
 				refreshFeatureFlags(),
 			]);
-			if (this.#generation.isStale(generation)) return;
+			if (!isCurrent()) return;
 			const query = buildCascadeQuery({
 				geohash,
 				filters: this.filters.value,
 				genderFilterFlag: genderFilterFlag(),
 			});
-			const result = await getGrid(query);
-			if (this.#generation.isStale(generation)) return;
+			const result = await (assertCurrent
+				? getGrid(query, { assertCurrent })
+				: getGrid(query));
+			if (!isCurrent()) return;
 			const sameLocation = this.currentQuery?.nearbyGeoHash === geohash;
 			const keepPages = opts?.keepLoadedPages && sameLocation;
 			const firstPageIds = new Set(result.items.map((item) => item.id));
 			let items = result.items;
-			let nextPage = result.nextPage;
+			let loadedCursors = new SvelteSet<number>();
+			let nextPage = unvisitedCursor(result.nextPage, loadedCursors);
 			let loadedPages = 1;
 			if (keepPages) {
 				const laterPages = this.items.filter(
@@ -387,6 +460,7 @@ class GridState {
 					items = [...items, ...laterPages];
 					nextPage = this.nextPage;
 					loadedPages = this.#loadedPages;
+					loadedCursors = new SvelteSet(this.#loadedCursors);
 				}
 			} else if (opts?.keepLoadedPages && this.scrollY > 0) {
 				// Refill the depth already browsed before swapping to the moved
@@ -397,48 +471,49 @@ class GridState {
 					GRID_REPLAY_MAX_PAGES,
 				);
 				const deadline = performance.now() + GRID_REPLAY_BUDGET_MS;
-				const seenIds = new SvelteSet(firstPageIds);
-				const seenCursors = new SvelteSet<number>();
 				items = [...items];
-				while (
-					loadedPages < targetDepth &&
-					nextPage &&
-					!seenCursors.has(nextPage)
-				) {
-					seenCursors.add(nextPage);
+				while (loadedPages < targetDepth && nextPage !== null) {
+					const page = nextPage;
 					const next = await replayPage(
-						{ ...query, pageNumber: nextPage },
+						{ ...query, pageNumber: page },
 						deadline,
+						assertCurrent,
 					);
-					// Publish the fresh pages already returned if replay fails;
-					// leave the cursor available for the normal paging retry.
-					if (next === null) {
-						seenCursors.delete(nextPage);
-						break;
-					}
-					if (this.#generation.isStale(generation)) return;
-					for (const item of next.items) {
-						if (seenIds.has(item.id)) continue;
-						items.push(item);
-						seenIds.add(item.id);
-					}
-					nextPage = next.nextPage;
+					// Leave a failed cursor available for normal paging to retry.
+					if (next === null) break;
+					if (!isCurrent()) return;
+					items.push(...next.items);
+					loadedCursors.add(page);
+					nextPage = unvisitedCursor(next.nextPage, loadedCursors);
 					loadedPages++;
 				}
-				if (nextPage && seenCursors.has(nextPage)) nextPage = null;
 			}
-			if (this.#generation.isStale(generation)) return;
+			if (!isCurrent()) return;
 			this.currentQuery = query;
-			this.#resolvingIds.clear();
+			this.#profileLookups.clear();
 			this.#firstPageIds = firstPageIds;
 			this.#loadedPages = loadedPages;
-			this.items = items;
+			this.#loadedCursors = loadedCursors;
+			const fresh = dedupeGridProfiles(items);
+			const depth = sameLocation
+				? this.#refillTarget
+				: Math.max(this.#refillTarget, this.profiles.length);
+			// Keep geometry without retaining identities from the prior cell.
+			// Do not pad past a genuinely exhausted list or a deliberate reset.
+			this.#refillTarget =
+				opts?.keepLoadedPages &&
+				this.scrollY > 0 &&
+				nextPage &&
+				depth > fresh.length
+					? depth
+					: 0;
+			this.items = fresh;
 			this.nextPage = nextPage;
 			this.paging.rearm();
 			this.error = null;
 			this.loading = false;
 		} catch (err) {
-			if (this.#generation.isStale(generation)) return;
+			if (!isCurrent()) return;
 			console.error(err);
 			this.loading = false;
 			if (this.refreshing) this.refreshFailed = true;

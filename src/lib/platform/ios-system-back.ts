@@ -83,7 +83,17 @@ export class IosSystemBack implements SystemBackAdapter {
 
 	#start({ x, y }: PagePoint): boolean {
 		const gesture = this.#gesture;
-		const touch = this.#touch;
+		// A touch whose lift never reached the page (native took it, or the
+		// screen under it was torn down) leaves a target that is no longer in
+		// the document. Judging the new swipe by that stale control refused
+		// edge swipes until the next tap, so fall back to the reported point.
+		const noted = this.#touch;
+		const touch =
+			noted &&
+			!(noted.target instanceof Node && !noted.target.isConnected)
+				? noted
+				: null;
+		if (noted && !touch) this.#touch = null;
 		const origin =
 			touch?.target instanceof Element
 				? touch.target

@@ -110,6 +110,7 @@
 				{/if}
 				<ComposerMediaTab
 					quickActions={ios ? quickActions : undefined}
+					drawerOpen={open}
 					bind:this={tabs.media}
 					{expiring}
 					onSelectionChange={(mediaSelection) =>

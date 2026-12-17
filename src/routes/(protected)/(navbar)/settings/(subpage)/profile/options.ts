@@ -18,6 +18,7 @@ import {
 } from "#lib/model/users/profiles.ts";
 import {
 	type ProfileTagsResponse,
+	tagLabel,
 	tagTextByKey,
 } from "#lib/model/users/tags.ts";
 import { optionsFromMap } from "#lib/util/options.ts";
@@ -110,17 +111,19 @@ export function buildPronounOptions(pronouns: Pronoun[]) {
 
 export function buildTagOptions({
 	tags,
+	locale,
 	isOffered,
 }: {
 	tags: ProfileTagsResponse;
+	locale?: string;
 	isOffered: (key: string) => boolean;
 }) {
-	const textByKey = tagTextByKey(tags);
+	const textByKey = tagTextByKey(tags, locale);
 	return {
 		options: [...textByKey]
 			.filter(([key]) => isOffered(key))
 			.map(([key, text]) => ({ value: key, label: text }))
 			.sort((a, b) => a.label.localeCompare(b.label)),
-		resolveLabel: (key: string) => textByKey.get(key),
+		resolveLabel: (key: string) => tagLabel(textByKey, key),
 	};
 }

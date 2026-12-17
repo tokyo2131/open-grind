@@ -17,6 +17,8 @@ vi.mock("#lib/presence/online-clock.ts", () => ({
 	markOnlineRefreshed: markOnlineRefreshedMock,
 }));
 
+const { clearAccountCaches } = await import("#lib/api/account-caches.ts");
+
 const { getRightNowFeed, rightNowFeedVersion } = await import("./feed");
 
 function requestedUrl() {
@@ -92,6 +94,14 @@ describe("getRightNowFeed", () => {
 		await getRightNowFeed({ version: "v4", query: {} });
 
 		expect(markOnlineRefreshedMock).toHaveBeenCalledOnce();
+	});
+
+	it("ignores successful presence acknowledgements from a signed-out account", async () => {
+		const request = getRightNowFeed({ version: "v4", query: {} });
+		clearAccountCaches();
+		await request;
+
+		expect(markOnlineRefreshedMock).not.toHaveBeenCalled();
 	});
 
 	it("does not mark the caller online when the request fails", async () => {

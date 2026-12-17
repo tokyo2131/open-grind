@@ -1,10 +1,10 @@
 /* eslint max-lines: ["error", { "max": 634, "skipBlankLines": true, "skipComments": true }] -- Keep lifecycle guards with the state they protect. */
 
 import { page } from "$app/state";
+import { SvelteSet } from "svelte/reactivity";
 
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import {
-	deleteConversationForMe,
 	getConversations,
 	setConversationMuted,
 	setConversationPinned,
@@ -13,13 +13,13 @@ import { onProfileEdit } from "#lib/api/users/profiles.ts";
 import { RememberedConversationFlags } from "#lib/chat/conversation-flags.ts";
 import { sortConversations } from "#lib/chat/conversation-order.ts";
 import { ConversationReadRequests } from "#lib/chat/conversation-read-requests.ts";
+import { deleteConversationsBatch } from "#lib/chat/delete-conversations.ts";
 import { InboxViewedMarker } from "#lib/chat/inbox-last-viewed.svelte.ts";
 import { onInboxResync } from "#lib/chat/inbox-resync.ts";
 import {
 	type ConversationFlagField,
 	mergeConversation,
 } from "#lib/chat/merge-conversation.ts";
-import { applyOptimisticBatch } from "#lib/chat/optimistic-batch.ts";
 import { t } from "#lib/i18n/index.ts";
 import { previewFromMessage } from "#lib/model/messaging/message-preview.ts";
 import { below } from "#lib/util/breakpoints.svelte.ts";
@@ -43,7 +43,11 @@ import {
 	ConversationReads,
 	type FetchedReadsHandler,
 } from "./conversation-reads";
-import { fetchConversationWindow } from "./conversation-window";
+import {
+	fetchConversationWindow,
+	nextInboxPage,
+	uniqueInboxPage,
+} from "./conversation-window";
 import { Drafts } from "./drafts.svelte";
 import { FetchEpochs } from "./fetch-epochs";
 import { PendingDeletes } from "./pending-deletes";
@@ -257,13 +261,13 @@ class ConversationsState {
 				(min, e) => Math.min(min, e.data.lastActivityTimestamp),
 				Number.POSITIVE_INFINITY,
 			);
-			const { fetched, oldestFetchedTs, reachedEnd, nextPage } =
+			const { fetched, windowFloor, nextPage } =
 				await fetchConversationWindow({
 					oldestLoadedTs,
 					filters: this.filters.request,
 				});
 			if (this.#fetches.isStale(fetchEpoch)) return;
-			this.nextPage = reachedEnd ? null : nextPage;
+			this.nextPage = nextPage;
 
 			const activeId = this.#activeClaim?.conversationId;
 			for (const id of [...this.#messageCache.keys()]) {
@@ -289,9 +293,6 @@ class ConversationsState {
 				}
 			}
 
-			const windowFloor = reachedEnd
-				? Number.NEGATIVE_INFINITY
-				: oldestFetchedTs;
 			for (const entry of [...this.entries]) {
 				const id = entry.data.conversationId;
 				if (fetched.has(id)) continue;
@@ -366,10 +367,7 @@ class ConversationsState {
 			this.entries,
 		);
 		try {
-			const result = await getConversations({
-				page: 1,
-				filters: this.filters.request,
-			});
+			const result = await this.#fetchPage(1);
 			if (this.#fetches.isStale(fetchEpoch)) return !this.#destroyed;
 			this.#reads.reportFresh(result.entries);
 			for (const incoming of result.entries) {
@@ -402,12 +400,13 @@ class ConversationsState {
 		}
 	}
 
+	#fetchPage(page: number) {
+		return getConversations({ page, filters: this.filters.request });
+	}
+
 	async #load(page: number): Promise<void> {
 		const fetchEpoch = this.#fetches.next();
-		const result = await getConversations({
-			page,
-			filters: this.filters.request,
-		});
+		const result = uniqueInboxPage(await this.#fetchPage(page));
 		if (this.#fetches.isStale(fetchEpoch)) return;
 		this.#reads.reportFresh(result.entries);
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- function-local lookup, never mutated after construction
@@ -421,7 +420,7 @@ class ConversationsState {
 				this.entries.push(entry);
 			}
 		}
-		this.nextPage = result.nextPage;
+		this.nextPage = nextInboxPage(page, result.nextPage);
 		this.#sortEntries();
 		this.#reads.readOpenChat();
 	}
@@ -588,30 +587,25 @@ class ConversationsState {
 		});
 	}
 
-	async deleteConversations(conversationIds: string[]): Promise<void> {
-		for (const id of conversationIds) this.#pendingDeletes.mark(id);
+	async deleteConversations(conversationIds: string[]): Promise<string[]> {
+		const ids = [...new SvelteSet(conversationIds)];
+		for (const id of ids) this.#pendingDeletes.mark(id);
 		try {
-			const rolledBack = await applyOptimisticBatch({
-				items: conversationIds.map((conversationId) => ({
-					conversationId,
-					revert: this.remove(conversationId).revert,
-				})),
-				request: async ({ conversationId }) => {
-					await deleteConversationForMe({ conversationId });
-					this.drafts.forget(conversationId);
-				},
-				rollback: ({ revert }) => revert(),
-				errorLabel: "chat.conversations.errors.deleteFailed",
+			const { confirmed, rolledBack } = await deleteConversationsBatch({
+				ids,
+				remove: (id) => this.remove(id).revert,
+				onDeleted: (id) => this.drafts.forget(id),
 			});
 			if (rolledBack) this.#sortEntries();
+			return confirmed;
 		} finally {
-			for (const id of conversationIds) {
+			for (const id of ids) {
 				this.#pendingDeletes.settle({
 					conversationId: id,
 					fetchEpoch: this.#fetches.current,
 				});
 			}
-			this.#releaseAfterInFlightFetches(conversationIds);
+			this.#releaseAfterInFlightFetches(ids);
 		}
 	}
 

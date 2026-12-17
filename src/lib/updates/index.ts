@@ -20,8 +20,30 @@ import {
 	settingsSchema,
 	type Unsupported,
 } from "./types";
+import {
+	NIGHTGILT_INSTALLER,
+	upstreamAppUpdaterEnabled,
+} from "./upstream-updater";
 
 export * from "./types";
+export { upstreamAppUpdaterEnabled } from "./upstream-updater";
+
+function managedByNightgilt(): Unsupported {
+	return {
+		reason: "externallyManaged",
+		detail: { installer: NIGHTGILT_INSTALLER },
+	};
+}
+
+function appUpdaterBlocked(component: ComponentKey): boolean {
+	return component === APP_COMPONENT && !upstreamAppUpdaterEnabled();
+}
+
+function blockedAppUpdate(): Error {
+	return new Error(
+		"Nightgilt does not install upstream Open Grind app updates",
+	);
+}
 
 function notPackaged(): Unsupported {
 	return {
@@ -77,6 +99,8 @@ export function updatesAvailableHere(): boolean {
 export async function getUpdateCapability(): Promise<Capability> {
 	if (!updatesAvailableHere())
 		return { state: "unsupported", detail: notPackaged() };
+	if (!upstreamAppUpdaterEnabled())
+		return { state: "unsupported", detail: managedByNightgilt() };
 	return parsed("updater_capability", capabilitySchema);
 }
 
@@ -97,6 +121,8 @@ export async function checkForUpdate({
 	trigger: "manual" | "launch" | "automatic";
 	component?: ComponentKey;
 }): Promise<CheckResult> {
+	if (appUpdaterBlocked(component))
+		return { available: false, currentVersion: null, release: null };
 	return parsed("updater_check", checkResultSchema, { component, trigger });
 }
 
@@ -104,6 +130,7 @@ export async function startUpdateDownload(
 	component: ComponentKey,
 	{ trigger }: { trigger: "manual" | "launch" | "automatic" },
 ): Promise<Progress> {
+	if (appUpdaterBlocked(component)) throw blockedAppUpdate();
 	return parsed("updater_download", progressSchema, { component, trigger });
 }
 
@@ -128,6 +155,7 @@ export async function getUpdateReadiness(
 export async function installUpdate(
 	component: ComponentKey = APP_COMPONENT,
 ): Promise<void> {
+	if (appUpdaterBlocked(component)) throw blockedAppUpdate();
 	await invoke("updater_install", { component });
 }
 

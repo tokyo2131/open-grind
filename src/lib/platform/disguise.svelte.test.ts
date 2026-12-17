@@ -110,15 +110,66 @@ describe("the disguise state", () => {
 		expect(tauri.invoke).toHaveBeenCalledTimes(1);
 	});
 
-	it("does not reach for the backend on iOS, which offers no disguises", async () => {
+	it("offers no iPhone icon when the native bridge is unavailable", async () => {
 		runningOn("ios");
+		tauri.invoke.mockRejectedValueOnce(
+			new Error("native bridge unavailable"),
+		);
+		const { hydrateDisguiseState, disguiseAvailable, disguisePresets } =
+			await import("./disguise.svelte");
+		await hydrateDisguiseState();
+		expect(tauri.invoke).toHaveBeenCalledWith("disguise_state");
+		expect(disguiseAvailable()).toBe(false);
+		expect(disguisePresets()).toEqual([]);
+	});
+
+	it("can recover an iPhone icon probe on the next route load", async () => {
+		runningOn("ios");
+		tauri.invoke
+			.mockRejectedValueOnce(new Error("bridge still starting"))
+			.mockResolvedValueOnce({
+				available: true,
+				current: "original",
+				presets: [{ id: "night-index", name: "Night Index" }],
+				renameNeedsAdmin: false,
+			});
 		const { hydrateDisguiseState, disguiseAvailable } =
 			await import("./disguise.svelte");
 
 		await hydrateDisguiseState();
-
-		expect(tauri.invoke).not.toHaveBeenCalled();
 		expect(disguiseAvailable()).toBe(false);
+		await hydrateDisguiseState();
+		expect(disguiseAvailable()).toBe(true);
+		expect(tauri.invoke).toHaveBeenCalledTimes(2);
+	});
+
+	it("uses the native iPhone selection and can restore the original", async () => {
+		runningOn("ios");
+		let current = "original";
+		tauri.invoke.mockImplementation((command, options) => {
+			if (command === "disguise_select") {
+				current = options.id;
+				return Promise.resolve();
+			}
+			return Promise.resolve({
+				available: true,
+				current,
+				presets: [{ id: "night-index", name: "Night Index" }],
+				renameNeedsAdmin: false,
+			});
+		});
+		const {
+			hydrateDisguiseState,
+			selectDisguise,
+			currentDisguise,
+			disguisePresets,
+		} = await import("./disguise.svelte");
+		await hydrateDisguiseState();
+		expect(disguisePresets().map(({ id }) => id)).toEqual(["night-index"]);
+		await selectDisguise("night-index", { resume: null });
+		expect(currentDisguise()).toBe("night-index");
+		await selectDisguise("original", { resume: null });
+		expect(currentDisguise()).toBe("original");
 	});
 
 	it("selects a disguise and re-reads, so the picker shows what applied", async () => {

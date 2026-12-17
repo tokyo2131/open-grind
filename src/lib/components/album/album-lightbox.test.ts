@@ -15,6 +15,7 @@ vi.mock("#lib/platform/media-failure.ts", async (importOriginal) => ({
 vi.mock("#lib/util/media-dimensions.ts", () => dimensions);
 vi.mock("#lib/util/photoswipe/index.ts", () => ({}));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { albumProcessingPlaceholderUrl } from "#lib/demo/mock/albums.ts";
 import { proxyMediaUrl } from "#lib/util/media.ts";
 import {
@@ -105,6 +106,24 @@ describe("loadAlbumSlides", () => {
 		expect(dimensions.measureImage).not.toHaveBeenCalled();
 	});
 
+	it("does not measure album images after the user closes a pending open", async () => {
+		const response = Promise.withResolvers<unknown>();
+		api.getAlbumContent.mockReturnValueOnce(response.promise);
+		const controller = new AbortController();
+		const result = loadAlbumSlides(ALBUM_ID, {
+			fresh: true,
+			signal: controller.signal,
+		});
+		controller.abort();
+		response.resolve({
+			albumId: ALBUM_ID,
+			albumViewable: true,
+			content: [playedOutVideo(7)],
+		});
+		await expect(result).resolves.toEqual([]);
+		expect(dimensions.measureImage).not.toHaveBeenCalled();
+	});
+
 	it("opens an album of photos and playable videos without downloading any of them", async () => {
 		serveAlbum([
 			readyItem({ contentId: 1, contentType: "image/jpeg" }),
@@ -174,6 +193,22 @@ describe("loadAlbumSlides", () => {
 		await loadAlbumSlides(ALBUM_ID);
 
 		expect(api.getAlbumContent).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not return or measure private media when the account changed during the request", async () => {
+		const pending = Promise.withResolvers<unknown>();
+		api.getAlbumContent.mockReturnValueOnce(pending.promise);
+		const loading = loadAlbumSlides(ALBUM_ID, { fresh: true });
+
+		clearAccountCaches();
+		pending.resolve({
+			albumId: ALBUM_ID,
+			albumViewable: true,
+			content: [playedOutVideo(1)],
+		});
+
+		await expect(loading).resolves.toEqual([]);
+		expect(dimensions.measureImage).not.toHaveBeenCalled();
 	});
 
 	it("serves a fully ready album from the cache", async () => {
@@ -263,6 +298,50 @@ describe("albumPhotoRenewal", () => {
 
 		expect(refresh).not.toHaveBeenCalled();
 		expect(api.getAlbumContent).toHaveBeenCalledOnce();
+	});
+
+	it("does not request a new signed URL for a viewer from the previous account", async () => {
+		const { slides, items } = await openedAlbum([
+			readyItem({ contentId: 1, contentType: "image/jpeg" }),
+		]);
+		failures.mediaFailure.mockResolvedValue(refused);
+		const refresh = vi.fn();
+		const renew = albumPhotoRenewal({ albumId: ALBUM_ID, slides, items });
+
+		clearAccountCaches();
+		await renew({ index: 0, refresh });
+
+		expect(failures.mediaFailure).not.toHaveBeenCalled();
+		expect(api.getAlbumContent).toHaveBeenCalledOnce();
+		expect(refresh).not.toHaveBeenCalled();
+	});
+
+	it("stops the viewer when renewal confirms the share has been revoked", async () => {
+		const { slides, items } = await openedAlbum([
+			readyItem({ contentId: 1, contentType: "image/jpeg" }),
+		]);
+		failures.mediaFailure.mockResolvedValue(refused);
+		api.getAlbumContent.mockResolvedValueOnce({
+			albumId: ALBUM_ID,
+			albumViewable: false,
+			content: [readyItem({ contentId: 1, contentType: "image/jpeg" })],
+		});
+		const refresh = vi.fn();
+		const onAccessLost = vi.fn();
+		const renew = albumPhotoRenewal({
+			albumId: ALBUM_ID,
+			freshAccess: true,
+			slides,
+			items,
+			onAccessLost,
+		});
+
+		await renew({ index: 0, refresh });
+		await renew({ index: 0, refresh });
+
+		expect(onAccessLost).toHaveBeenCalledOnce();
+		expect(api.getAlbumContent).toHaveBeenCalledTimes(2);
+		expect(refresh).not.toHaveBeenCalled();
 	});
 
 	it("never renews a video slide", async () => {

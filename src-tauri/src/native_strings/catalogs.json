@@ -171,16 +171,16 @@
 		"en": {
 			"facebook_sign_in_title": "Sign In with Facebook",
 			"google_sign_in_title": "Sign In with Google",
-			"location_description": "Open Grind updates itself in place, so it has to run from {{folder}}.",
+			"location_description": "Nightgilt updates itself in place, so it has to run from {{folder}}.",
 			"location_quit": "Quit",
-			"location_title": "Move Open Grind to Applications",
-			"predecessor_description": "An older version of Open Grind is still open. Quit it, then open Open Grind again.",
+			"location_title": "Move Nightgilt to Applications",
+			"predecessor_description": "An older version of Nightgilt is still open. Quit it, then open Nightgilt again.",
 			"predecessor_quit": "Quit",
-			"predecessor_title": "Quit the older Open Grind",
-			"push_paused": "Notifications are paused until you open Open Grind.",
-			"webkitgtk_description": "Open Grind needs WebKitGTK {{minimumVersion}} or newer to display correctly (found {{version}}).",
+			"predecessor_title": "Quit the older Nightgilt",
+			"push_paused": "Notifications are paused until you open Nightgilt.",
+			"webkitgtk_description": "Nightgilt needs WebKitGTK {{minimumVersion}} or newer to display correctly (found {{version}}).",
 			"webkitgtk_update": "Update webkit2gtk / your distribution, then restart the app.",
-			"webview2_description": "Open Grind needs Microsoft Edge WebView2 {{minimumVersion}} or newer to display correctly (found {{version}}).",
+			"webview2_description": "Nightgilt needs Microsoft Edge WebView2 {{minimumVersion}} or newer to display correctly (found {{version}}).",
 			"webview2_update": "Update the WebView2 Runtime, then restart the app.",
 			"webview_warning_title": "WebView may be too old"
 		}

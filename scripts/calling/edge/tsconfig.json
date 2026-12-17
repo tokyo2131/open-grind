@@ -1,0 +1,6 @@
+{
+	"extends": "../../../tsconfig.tools.json",
+	"compilerOptions": { "types": ["@cloudflare/workers-types"] },
+	"include": ["worker.ts"],
+	"exclude": []
+}

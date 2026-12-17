@@ -15,6 +15,7 @@
 	import { getRightNowFeedState } from "./right-now-feed-state.svelte";
 	import { getRightNowPostState } from "./right-now-post-state.svelte";
 	import RightNowFeedList from "./RightNowFeedList.svelte";
+	import RightNowRequests from "./RightNowRequests.svelte";
 	import QuickFilters from "./top-bar/QuickFilters.svelte";
 
 	let { ourProfileId, geohash }: { ourProfileId: number; geohash: string } =
@@ -70,6 +71,11 @@
 	<QuickFiltersBar inline={ios} contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
+		<RightNowRequests
+			postId={ownPost.status === "active"
+				? (ownPost.post?.id ?? null)
+				: null}
+		/>
 	</QuickFiltersBar>
 {/snippet}
 
@@ -133,7 +139,7 @@
 	<div
 		data-slot="right-now-action-shelf"
 		class={{
-			"mx-auto flex min-h-14 w-full max-w-160 shrink-0 flex-wrap items-center gap-2 bg-background px-3 py-1":
+			"mx-auto flex min-h-12 w-full max-w-160 shrink-0 flex-nowrap items-center justify-between gap-2 px-3 py-0.5":
 				ios,
 			contents: !ios,
 		}}

@@ -29,7 +29,7 @@
 >
 	<ArrowBendUpLeftIcon class="shrink-0 text-muted-foreground" size={16} />
 	<span
-		class="min-w-0 flex-1 truncate text-sm text-muted-foreground"
+		class="line-clamp-1 min-w-0 flex-1 text-sm wrap-anywhere text-muted-foreground in-data-[text-scale-tier=accessibility]:line-clamp-2"
 		translate={userText ? "no" : undefined}
 	>
 		{label}
@@ -37,7 +37,7 @@
 	<Button
 		variant="ghost"
 		size="icon-xs"
-		class="rounded-full text-muted-foreground"
+		class="relative rounded-full text-muted-foreground after:absolute after:-inset-2.5"
 		aria-label={t("chat.composer.replyPreview.a11y.cancel")}
 		onclick={onCancel}
 	>

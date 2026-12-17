@@ -7,6 +7,7 @@ export class Drafts {
 	// Kept apart from the text: save() deletes a draft whose text is empty, and
 	// the composer's unmount cleanup calls exactly that.
 	#replyTargets = new SvelteMap<string, string>();
+	#replyReservations = new SvelteMap<string, symbol>();
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- gates writes from open composers, never read from a template or $derived
 	#forgotten = new Set<string>();
 	#editing: { conversationId: string; text: string } | null = null;
@@ -46,7 +47,7 @@ export class Drafts {
 			this.#stopAutosave();
 		this.#forgotten.add(conversationId);
 		this.#texts.delete(conversationId);
-		this.#replyTargets.delete(conversationId);
+		this.clearReplyTo(conversationId);
 	}
 
 	replyTo(conversationId: string): string | null {
@@ -61,11 +62,27 @@ export class Drafts {
 		messageId: string;
 	}): void {
 		if (this.#destroyed || this.#forgotten.has(conversationId)) return;
+		this.#replyReservations.delete(conversationId);
 		this.#replyTargets.set(conversationId, messageId);
 	}
 
 	clearReplyTo(conversationId: string): void {
+		this.#replyReservations.delete(conversationId);
 		this.#replyTargets.delete(conversationId);
+	}
+
+	reserveAttachmentReply(
+		conversationId: string,
+		messageId: string,
+	): (restore: boolean) => void {
+		this.clearReplyTo(conversationId);
+		const token = Symbol();
+		this.#replyReservations.set(conversationId, token);
+		return (restore) => {
+			if (this.#replyReservations.get(conversationId) !== token) return;
+			this.#replyReservations.delete(conversationId);
+			if (restore) this.setReplyTo({ conversationId, messageId });
+		};
 	}
 
 	autosave({
@@ -91,6 +108,7 @@ export class Drafts {
 		this.#stopAutosave();
 		this.#texts.clear();
 		this.#replyTargets.clear();
+		this.#replyReservations.clear();
 		this.#forgotten.clear();
 	}
 

@@ -16,7 +16,12 @@ const EXTENSION_LIBRARIES: [&str; 4] = [
 fn main() {
 	declare_demo_build();
 	println!("cargo:rerun-if-env-changed=NIGHTGILT_PRIVATE_PUSH_TEST");
-	for name in ["NIGHTGILT_PUSH_REQUIRED", "NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGILT_PUSH_VAPID_KEY"] {
+	for name in [
+		"NIGHTGILT_PUSH_REQUIRED",
+		"NIGHTGILT_PUSH_URL",
+		"NIGHTGILT_PUSH_RELAY_KEY",
+		"NIGHTGILT_PUSH_VAPID_KEY",
+	] {
 		println!("cargo:rerun-if-env-changed={name}");
 	}
 	let target_os =
@@ -40,7 +45,8 @@ fn main() {
 		] {
 			println!("cargo:rerun-if-env-changed={name}");
 		}
-		if std::env::var("TAURI_NIGHTGILT_PUSH_REQUIRED").as_deref() == Ok("1") {
+		if std::env::var("TAURI_NIGHTGILT_PUSH_REQUIRED").as_deref() == Ok("1")
+		{
 			for name in [
 				"TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN",
 				"TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT",
@@ -55,9 +61,11 @@ fn main() {
 		}
 		println!("cargo:rerun-if-changed=native/glass_dock.m");
 		println!("cargo:rerun-if-changed=native/relay_access.m");
+		println!("cargo:rerun-if-changed=native/alternate_icon.m");
 		cc::Build::new()
 			.file("native/glass_dock.m")
 			.file("native/relay_access.m")
+			.file("native/alternate_icon.m")
 			.flag("-fobjc-arc")
 			.compile("og_glass_dock");
 		println!("cargo:rustc-link-lib=framework=CoreGraphics");

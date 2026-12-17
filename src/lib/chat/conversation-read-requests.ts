@@ -1,12 +1,19 @@
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import { markConversationAsRead } from "#lib/api/messaging/conversations.ts";
+import { readReceiptPolicyRevision } from "#lib/chat/read-receipt-policy.ts";
 import { t } from "#lib/i18n/index.ts";
 import type { Conversation } from "#lib/model/messaging/conversations.ts";
 
 type Restore = () => void;
+type PendingRead = { restore: Restore; revision: number };
 
 export class ConversationReadRequests {
-	readonly #waiting = new Map<string, Restore[]>();
+	readonly #account = accountEpoch();
+	readonly #waiting = new Map<string, PendingRead[]>();
 	readonly #sending = new Set<string>();
 	readonly #snapshots = new Map<string, number>();
 	readonly #unlistedUnread = new Set<string>();
@@ -43,8 +50,9 @@ export class ConversationReadRequests {
 	}
 
 	#queue(conversationId: string, restore: Restore): Promise<void> {
+		if (!isAccountEpochCurrent(this.#account)) return Promise.resolve();
 		const waiting = this.#waiting.get(conversationId) ?? [];
-		waiting.push(restore);
+		waiting.push({ restore, revision: readReceiptPolicyRevision() });
 		this.#waiting.set(conversationId, waiting);
 		if (this.#sending.has(conversationId)) return Promise.resolve();
 		return this.#send(conversationId);
@@ -58,19 +66,27 @@ export class ConversationReadRequests {
 				batch.length > 0;
 				batch = this.#take(conversationId)
 			) {
+				const revision = readReceiptPolicyRevision();
+				if (!isAccountEpochCurrent(this.#account)) break;
+				if (!batch.some((read) => read.revision === revision)) continue;
 				try {
 					await markConversationAsRead({ conversationId });
 				} catch (error) {
+					if (
+						!isAccountEpochCurrent(this.#account) ||
+						revision !== readReceiptPolicyRevision()
+					)
+						continue;
 					console.error(error);
 					showErrorToast({
 						label: t("chat.conversations.errors.markReadFailed"),
 						error,
 					});
-					for (const restore of [
+					for (const read of [
 						...batch,
 						...this.#take(conversationId),
 					])
-						restore();
+						if (read.revision === revision) read.restore();
 					return;
 				}
 			}
@@ -79,7 +95,7 @@ export class ConversationReadRequests {
 		}
 	}
 
-	#take(conversationId: string): Restore[] {
+	#take(conversationId: string): PendingRead[] {
 		const batch = this.#waiting.get(conversationId) ?? [];
 		this.#waiting.delete(conversationId);
 		return batch;

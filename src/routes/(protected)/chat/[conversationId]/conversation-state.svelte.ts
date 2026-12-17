@@ -2,14 +2,16 @@
 
 import { createContext } from "svelte";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import { errorUrn } from "#lib/api/error-urn.ts";
-import { markConversationAsRead } from "#lib/api/messaging/conversations.ts";
 import {
 	ConversationUnavailableError,
 	reactToMessage,
 } from "#lib/api/messaging/messages.ts";
-import { getPreferences } from "#lib/app-data/preferences.svelte.ts";
 import {
 	offerEntitlementBypass,
 	reportRefusedDespiteBypass,
@@ -31,6 +33,7 @@ import type {
 } from "#lib/model/messaging/messages.ts";
 import { DynamicMessagesRefresh } from "./dynamic-refresh";
 import {
+	asSent,
 	isOlderThanDelivered,
 	matchPendingEcho,
 	mergeServerMessages,
@@ -40,23 +43,21 @@ import {
 	sentMessages,
 } from "./merge-messages";
 import { getConversation } from "./messages";
+import { shareOlderPage } from "./older-page-flight";
 import {
 	inboxPreviews,
+	markFailedMessage,
 	type MessageDelivery,
-	pendingMessage,
+	queueMessageBatch,
 	sendBeforeSuspending,
 } from "./outgoing-messages";
-import { ReadReceiptQueue } from "./read-receipts";
+import { createReadReceiptQueue } from "./read-receipts";
 
 export type { OptimisticMessage };
 
 export type ConversationProfile = Awaited<
 	ReturnType<typeof getConversation>
 >["profile"];
-
-function asSent(message: ApiResponseMessage): OptimisticMessage {
-	return { ...message, status: "sent" };
-}
 
 export class ConversationState {
 	messages: OptimisticMessage[] = $state([]);
@@ -86,9 +87,7 @@ export class ConversationState {
 
 	#conversations: ConversationsState;
 	#releaseActive: () => void;
-	#readReceipts = new ReadReceiptQueue({
-		markRead: (messageId) => this.#markRead(messageId),
-	});
+	#readReceipts = createReadReceiptQueue(() => this.conversationId);
 	#unsubscribeReconcile: () => void;
 	readonly dynamicRefresh: DynamicMessagesRefresh;
 
@@ -338,10 +337,12 @@ export class ConversationState {
 		}
 	}
 
-	async loadMore({
+	readonly loadMore = shareOlderPage(this.#loadMore.bind(this));
+
+	async #loadMore({
 		commit = (apply) => apply(),
 	}: { commit?: (apply: () => void) => void } = {}): Promise<void> {
-		if (this.loadingMore || this.pageKey === null) return;
+		if (this.#destroyed || this.pageKey === null) return;
 		this.loadingMore = true;
 		try {
 			const result = await getConversation({
@@ -391,32 +392,28 @@ export class ConversationState {
 	// message of a multi-photo reply quotes it, not just the first.
 	send(drafts: MessageDraft[], { includeReply = true } = {}): void {
 		if (!this.profile) return;
-		const replyToMessage = includeReply ? this.replyTo : null;
-		for (const draft of drafts) {
-			const optimistic = pendingMessage({
-				draft,
-				conversationId: this.conversationId,
-				senderId: this.ourProfileId,
-				replyToMessage,
-			});
-			this.messages = removeDuplicateMessages([
-				optimistic,
-				...this.messages,
-			]);
-			this.#updatePreview(optimistic);
-			void this.#deliverMessage({
-				tempId: optimistic.messageId,
-				draft,
-				replyToMessageId: replyToMessage?.messageId,
-			});
-		}
-		if (replyToMessage) this.clearReplyTo();
+		queueMessageBatch({
+			drafts,
+			store: this.#conversations.drafts,
+			state: this,
+			reply: includeReply ? this.replyTo : null,
+			enqueue: (message, delivery) => {
+				this.messages = removeDuplicateMessages([
+					message,
+					...this.messages,
+				]);
+				this.#updatePreview(message);
+				void this.#deliverMessage(delivery);
+			},
+		});
 	}
 
 	async #deliverMessage(delivery: MessageDelivery): Promise<void> {
+		const epoch = accountEpoch();
 		try {
-			await this.#attemptSend(delivery);
+			await this.#attemptSend(delivery, epoch);
 		} catch (error) {
+			if (!isAccountEpochCurrent(epoch)) return;
 			const urn = errorUrn(error);
 			console.error(
 				`Failed to send message${urn === null ? "" : ` (${urn})`}`,
@@ -432,32 +429,30 @@ export class ConversationState {
 					reason: "chat.conversation.bypassReason.expiringPhotoLimit",
 				});
 				if (lease === null) return;
-				await this.#attemptSend(delivery)
+				await this.#attemptSend(delivery, epoch)
 					.catch(reportRefusedDespiteBypass)
 					.finally(lease.release);
 			}
 		}
 	}
 
-	async #attemptSend({
-		tempId,
-		draft: { outbound, onFailed },
-		replyToMessageId,
-	}: MessageDelivery): Promise<void> {
-		if (this.#destroyed) return;
+	async #attemptSend(delivery: MessageDelivery, epoch: number) {
+		const { tempId } = delivery;
+		const current = () => !this.#destroyed && isAccountEpochCurrent(epoch);
+		if (!current()) return;
 		const findOptimistic = () =>
 			this.messages.find((m) => m.messageId === tempId);
 		const sending = findOptimistic();
 		if (!sending) return;
-		sending.status = "pending";
-		sending.sendError = undefined;
 		try {
-			const sent = await sendBeforeSuspending({
-				toUserId: this.profile!.profileId,
-				message: outbound,
-				replyToMessageId,
-			});
-			if (this.#destroyed) return;
+			const to = this.profile!.profileId;
+			const sent = await sendBeforeSuspending(
+				delivery,
+				sending,
+				to,
+				epoch,
+			);
+			if (!sent || !current()) return;
 			const msg = findOptimistic();
 			if (msg) {
 				this.#adoptServerVersion({ message: msg, server: sent });
@@ -466,12 +461,10 @@ export class ConversationState {
 			}
 			void this.#conversations.ensureLoaded(this.conversationId);
 		} catch (error) {
+			if (!isAccountEpochCurrent(epoch)) return;
 			const msg = findOptimistic();
 			const visible = !!msg && !this.#destroyed && !this.error;
-			if (msg) {
-				msg.status = "error";
-				msg.sendError = error;
-			}
+			markFailedMessage(msg, sending, error);
 			if (
 				!this.#destroyed ||
 				inboxPreviews({
@@ -480,7 +473,8 @@ export class ConversationState {
 				})
 			)
 				this.#updatePreview();
-			if (sending.messageId === tempId) onFailed?.({ error, visible });
+			if (sending.messageId === tempId)
+				delivery.draft.onFailed?.({ error, visible });
 			throw error;
 		}
 	}
@@ -584,23 +578,6 @@ export class ConversationState {
 		)
 			return;
 		this.#readReceipts.push({ messageId, timestamp });
-	}
-
-	async #markRead(messageId: string): Promise<void> {
-		const { incognitoMode, revealMessageRead } = await getPreferences();
-		if (incognitoMode || !revealMessageRead) return;
-		try {
-			await markConversationAsRead({
-				conversationId: this.conversationId,
-				messageId,
-			});
-		} catch (error) {
-			console.error(error);
-			showErrorToast({
-				label: t("chat.conversations.errors.markReadFailed"),
-				error,
-			});
-		}
 	}
 
 	async reactTo({

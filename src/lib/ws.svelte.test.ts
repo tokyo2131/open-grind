@@ -1,14 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import z from "zod";
 
-const { invokeMock, listeners } = vi.hoisted(() => ({
+const { invokeMock, listeners, attach } = vi.hoisted(() => ({
 	invokeMock: vi.fn(),
+	attach: { gate: null as Promise<void> | null },
 	listeners: new Map<string, ((event: { payload: unknown }) => void)[]>(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/api/event", () => ({
-	listen: (name: string, handler: (event: { payload: unknown }) => void) => {
+	listen: async (
+		name: string,
+		handler: (event: { payload: unknown }) => void,
+	) => {
+		if (attach.gate !== null) await attach.gate;
 		const forName = listeners.get(name) ?? [];
 		forName.push(handler);
 		listeners.set(name, forName);
@@ -21,6 +26,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 	},
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { apiResponseMessageSchema } from "#lib/model/messaging/messages.ts";
 import { ws } from "#lib/ws.svelte.ts";
@@ -66,6 +72,7 @@ describe("ws.sendCommand", () => {
 		invokeMock.mockReset();
 		invokeMock.mockResolvedValue(undefined);
 		listeners.clear();
+		attach.gate = null;
 	});
 
 	afterEach(async () => {
@@ -79,6 +86,50 @@ describe("ws.sendCommand", () => {
 		await emitResponse(frame());
 
 		await expect(pending).resolves.toEqual({ messageId: "msg-1" });
+	});
+
+	it("waits for the receiver before sending a reply that can be acknowledged immediately", async () => {
+		const gate = Promise.withResolvers<void>();
+		attach.gate = gate.promise;
+		invokeMock.mockImplementation(() => emitResponse(frame()));
+		const pending = sendCommand();
+		const dispatchedEarly = invokeMock.mock.calls.length;
+		gate.resolve();
+		expect(dispatchedEarly).toBe(0);
+		await expect(pending).resolves.toEqual({ messageId: "msg-1" });
+	});
+
+	it("does not dispatch after the receiver becomes ready too late", async () => {
+		vi.useFakeTimers();
+		const gate = Promise.withResolvers<void>();
+		attach.gate = gate.promise;
+		const pending = ws.sendCommand({
+			type: "chat.v1.message.send",
+			payload: {},
+			responseSchema,
+			timeoutMs: 50,
+		});
+		const assertion = expect(pending).rejects.toThrow("timed out");
+		await vi.advanceTimersByTimeAsync(50);
+		await assertion;
+		gate.resolve();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(invokeMock).not.toHaveBeenCalled();
+		expect(listeners.get(RESPONSE_EVENT) ?? []).toHaveLength(0);
+	});
+
+	it("does not dispatch a waiting reply from the previous account", async () => {
+		const gate = Promise.withResolvers<void>();
+		attach.gate = gate.promise;
+		const pending = sendCommand();
+		const assertion = expect(pending).rejects.toMatchObject({
+			kind: "SessionStale",
+		});
+		clearAccountCaches();
+		gate.resolve();
+		await assertion;
+		expect(invokeMock).not.toHaveBeenCalled();
+		expect(listeners.get(RESPONSE_EVENT) ?? []).toHaveLength(0);
 	});
 
 	it("treats a missing status as success, the way the official client does", async () => {
@@ -98,6 +149,35 @@ describe("ws.sendCommand", () => {
 			name: "ApiError",
 			response: { status: 400 },
 		});
+	});
+
+	it("ignores even a matching acknowledgement from the previous account", async () => {
+		const pending = sendCommand();
+		await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledOnce());
+		clearAccountCaches();
+		await emitResponse(frame());
+
+		await expect(pending).rejects.toMatchObject({ kind: "SessionStale" });
+		expect(listeners.get(RESPONSE_EVENT) ?? []).toHaveLength(0);
+	});
+
+	it("does not send the rejected reply body into console diagnostics", async () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			const pending = sendCommand();
+			await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledOnce());
+			await emitResponse(
+				frame({ payload: { text: "synthetic private content" } }),
+			);
+
+			await expect(pending).rejects.toThrow("unexpected payload");
+			expect(log).toHaveBeenCalledOnce();
+			expect(JSON.stringify(log.mock.calls)).not.toContain(
+				"synthetic private content",
+			);
+		} finally {
+			log.mockRestore();
+		}
 	});
 
 	it("keeps an error frame's payload as the response body", async () => {
@@ -187,6 +267,7 @@ describe("ws in the demo", () => {
 		invokeMock.mockReset();
 		invokeMock.mockResolvedValue(undefined);
 		listeners.clear();
+		attach.gate = null;
 		vi.stubGlobal("__DEMO__", true);
 	});
 

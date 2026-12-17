@@ -64,7 +64,7 @@ describe("the unexpected error page", () => {
 	});
 
 	it("names the error in the window title", () => {
-		expect(document.title).toBe("Unexpected error — Open Grind");
+		expect(document.title).toBe("Unexpected error — Nightgilt");
 	});
 
 	it("asks whether to redact the error before copying anything", async () => {

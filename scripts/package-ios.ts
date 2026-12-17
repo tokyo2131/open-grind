@@ -98,27 +98,47 @@ console.log(
 const iosConfig = await Bun.file(
 	`${root}/src-tauri/tauri.ios.conf.json`,
 ).json();
-const appConfig = await Bun.file(`${root}/src-tauri/tauri.conf.json`).json();
 const { bundle } = iosConfig;
 const bundleVersion: string = bundle.iOS.bundleVersion;
 const identity = {
 	bundleIdentifier: iosConfig.identifier as string,
 	developerTeam: bundle.iOS.developmentTeam as string,
 	appGroup: "group.dev.estopia.free-grind.v7ZC5GS4A6N",
-	marketingVersion: appConfig.version as string,
+	marketingVersion: iosConfig.version as string,
 };
 
 const exportOptions = Bun.file(EXPORT_OPTIONS);
 const committedExportOptions = await exportOptions.text();
-const managesVersion = await $`/usr/bin/plutil -extract manageAppVersionAndBuildNumber raw -o - ${EXPORT_OPTIONS}`.nothrow().quiet();
-if (managesVersion.exitCode !== 0 || managesVersion.stdout.toString().trim() !== "false")
+const managesVersion =
+	await $`/usr/bin/plutil -extract manageAppVersionAndBuildNumber raw -o - ${EXPORT_OPTIONS}`
+		.nothrow()
+		.quiet();
+if (
+	managesVersion.exitCode !== 0 ||
+	managesVersion.stdout.toString().trim() !== "false"
+)
 	fail("TestFlight export must preserve the declared CFBundleVersion");
+const internalOnly =
+	await $`/usr/bin/plutil -extract testFlightInternalTestingOnly raw -expect bool -o - ${EXPORT_OPTIONS}`
+		.nothrow()
+		.quiet();
+if (
+	internalOnly.exitCode !== 0 ||
+	internalOnly.stdout.toString().trim() !== "true"
+)
+	fail("TestFlight export must be internal-only");
 if (!/^[1-9][0-9]*$/.test(bundleVersion))
 	fail("Invalid declared iOS build number");
+if (!/^\d+\.\d+\.\d+$/.test(identity.marketingVersion))
+	fail("Invalid declared iOS marketing version");
 
-const relayValues = ["NIGHTGILT_PUSH_URL", "NIGHTGILT_PUSH_RELAY_KEY", "NIGHTGILT_PUSH_VAPID_KEY"]
-	.map((name) => environment[name] ?? "");
-const independent = environment.NIGHTGILT_PUSH_REQUIRED === "1" || relayValues.some(Boolean);
+const relayValues = [
+	"NIGHTGILT_PUSH_URL",
+	"NIGHTGILT_PUSH_RELAY_KEY",
+	"NIGHTGILT_PUSH_VAPID_KEY",
+].map((name) => environment[name] ?? "");
+const independent =
+	environment.NIGHTGILT_PUSH_REQUIRED === "1" || relayValues.some(Boolean);
 if (independent && !relayValues.every(Boolean))
 	fail("Independent relay build is missing public configuration");
 if (independent) {
@@ -136,9 +156,15 @@ if (independent) {
 // Tauri 2.12.4 forwards TAURI-prefixed non-secret variables to xcode-script.
 // Explicitly allow only the public configuration, never arbitrary credentials.
 environment.TAURI_NIGHTGILT_PUSH_REQUIRED = independent ? "1" : "0";
-environment.TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN = independent ? relayValues[0]! : "";
-environment.TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT = independent ? relayValues[1]! : "";
-environment.TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT = independent ? relayValues[2]! : "";
+environment.TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN = independent
+	? relayValues[0]!
+	: "";
+environment.TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT = independent
+	? relayValues[1]!
+	: "";
+environment.TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT = independent
+	? relayValues[2]!
+	: "";
 console.log(`PASS: export will preserve declared build ${bundleVersion}`);
 const licenseSource = `${root}/LICENSE`;
 const licenseTarget = `${root}/src-tauri/gen/apple/assets/Open-Grind-LICENSE.txt`;

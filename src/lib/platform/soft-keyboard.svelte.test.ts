@@ -249,3 +249,42 @@ describe("the root marks a shrunk page", () => {
 		},
 	);
 });
+
+describe("document scroll after the keyboard", () => {
+	afterEach(() => {
+		document.documentElement.scrollTop = 0;
+	});
+
+	it.each([
+		{ platform: "ios", resets: true },
+		{ platform: "android", resets: false },
+	] satisfies { platform: SupportedPlatform; resets: boolean }[])(
+		"on $platform $resets puts back a document WebKit left scrolled when the keyboard closes",
+		async ({ platform, resets }) => {
+			runningOn(platform);
+			const { noteSoftKeyboardOpen, applySoftKeyboardLayout } =
+				await loadSoftKeyboard();
+			noteSoftKeyboardOpen(true);
+			applySoftKeyboardLayout();
+			// While the keyboard is up WebKit scrolls the page to reveal the field.
+			document.documentElement.scrollTop = 120;
+
+			noteSoftKeyboardOpen(false);
+			applySoftKeyboardLayout();
+
+			expect(document.documentElement.scrollTop).toBe(resets ? 0 : 120);
+		},
+	);
+
+	it("leaves the document alone while the keyboard opens", async () => {
+		runningOn("ios");
+		const { noteSoftKeyboardOpen, applySoftKeyboardLayout } =
+			await loadSoftKeyboard();
+		document.documentElement.scrollTop = 80;
+
+		noteSoftKeyboardOpen(true);
+		applySoftKeyboardLayout();
+
+		expect(document.documentElement.scrollTop).toBe(80);
+	});
+});

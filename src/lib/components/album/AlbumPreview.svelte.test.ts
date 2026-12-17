@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const lightbox = vi.hoisted(() => ({
@@ -18,6 +19,7 @@ vi.mock("#lib/api/current-session.ts", () => ({
 	signedInProfileId: () => Promise.resolve(858049792),
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { runningOn } from "#lib/test/platform.ts";
@@ -149,6 +151,7 @@ describe("album preview", () => {
 
 		expect(lightbox.loadAlbumSlides).toHaveBeenCalledWith(900, {
 			fresh: true,
+			signal: expect.any(AbortSignal),
 		});
 		expect(lightbox.openAlbumLightbox).not.toHaveBeenCalled();
 		expect(sonner.toast.info).not.toHaveBeenCalled();
@@ -193,9 +196,13 @@ describe("album preview", () => {
 			expect.objectContaining({ freshAccess: true }),
 		);
 		expect(lightbox.loadAlbumSlides.mock.calls).toEqual([
-			[900, { fresh: true }],
-			[900, { fresh: true }],
+			[900, { fresh: true, signal: expect.any(AbortSignal) }],
+			[900, { fresh: true, signal: expect.any(AbortSignal) }],
 		]);
+		const first = lightbox.loadAlbumSlides.mock.calls[0]?.[1]?.signal;
+		const second = lightbox.loadAlbumSlides.mock.calls[1]?.[1]?.signal;
+		expect(first).not.toBe(second);
+		expect(first?.aborted).toBe(true);
 	});
 
 	it("says when the album fails to load", async () => {
@@ -269,6 +276,93 @@ describe("album preview", () => {
 		expect(document.activeElement).toBe(preview);
 	});
 
+	it("aborts an already open album viewer when the account cache resets", async () => {
+		lightbox.loadAlbumSlides.mockResolvedValue([{ contentId: 1 }]);
+		lightbox.openAlbumLightbox.mockResolvedValue(undefined);
+		const preview = renderPreview();
+		await fireEvent.click(preview);
+		await vi.waitFor(() =>
+			expect(lightbox.openAlbumLightbox).toHaveBeenCalledOnce(),
+		);
+		const args = lightbox.openAlbumLightbox.mock.calls[0]?.[0] as {
+			signal: AbortSignal;
+		};
+		expect(args.signal.aborted).toBe(false);
+
+		clearAccountCaches();
+
+		expect(args.signal.aborted).toBe(true);
+		await vi.waitFor(() =>
+			expect(preview.getAttribute("aria-disabled")).toBe("false"),
+		);
+	});
+
+	it("closes an open viewer when the album target changes and requires a new click", async () => {
+		lightbox.loadAlbumSlides.mockResolvedValueOnce([{ contentId: 1 }]);
+		lightbox.loadAlbumSlides.mockResolvedValueOnce([{ contentId: 2 }]);
+		lightbox.openAlbumLightbox.mockResolvedValue(undefined);
+		const { getByRole, rerender } = render(AlbumPreview, {
+			props: {
+				albumId: 900,
+				coverUrl: null,
+				hasPhoto: true,
+				hasVideo: false,
+			},
+		});
+		const opener = () => getByRole("button", { name: "Open album" });
+		await fireEvent.click(opener());
+		await vi.waitFor(() =>
+			expect(lightbox.openAlbumLightbox).toHaveBeenCalledOnce(),
+		);
+		const old = lightbox.openAlbumLightbox.mock.calls[0]?.[0] as {
+			signal: AbortSignal;
+			onClosed: () => void;
+		};
+		await rerender({ albumId: 901 });
+		expect(old.signal.aborted).toBe(true);
+		expect(lightbox.openAlbumLightbox).toHaveBeenCalledOnce();
+		expect(opener().getAttribute("aria-disabled")).toBe("false");
+
+		await fireEvent.click(opener());
+		await vi.waitFor(() =>
+			expect(lightbox.openAlbumLightbox).toHaveBeenCalledTimes(2),
+		);
+		old.onClosed();
+		await tick();
+		expect(opener().getAttribute("aria-disabled")).toBe("true");
+		expect(lightbox.openAlbumLightbox).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				albumId: 901,
+				slides: [{ contentId: 2 }],
+			}),
+		);
+	});
+
+	it("does not carry a pending open into a different item in the same album", async () => {
+		const pending = Promise.withResolvers<unknown[]>();
+		lightbox.loadAlbumSlides.mockReturnValue(pending.promise);
+		const { getByRole, rerender } = render(AlbumPreview, {
+			props: {
+				albumId: 900,
+				albumContentId: 1,
+				coverUrl: null,
+				hasPhoto: true,
+				hasVideo: false,
+			},
+		});
+		await fireEvent.click(getByRole("button", { name: "Open album" }));
+		await rerender({ albumContentId: 2 });
+		pending.resolve([{ contentId: 1 }, { contentId: 2 }]);
+		await pending.promise;
+		await tick();
+		expect(lightbox.openAlbumLightbox).not.toHaveBeenCalled();
+		expect(
+			getByRole("button", { name: "Open album" }).getAttribute(
+				"aria-disabled",
+			),
+		).toBe("false");
+	});
+
 	it("lets go of focus when a pointer opens the album", async () => {
 		lightbox.loadAlbumSlides.mockReturnValue(new Promise(() => {}));
 		const preview = focusPreview({
@@ -297,7 +391,7 @@ describe("album preview", () => {
 
 			expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(
 				900,
-				{ fresh: true },
+				{ fresh: true, signal: expect.any(AbortSignal) },
 			);
 			expect(document.activeElement).not.toBe(preview);
 		} finally {
@@ -316,6 +410,7 @@ describe("album preview", () => {
 
 		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900, {
 			fresh: true,
+			signal: expect.any(AbortSignal),
 		});
 		expect(document.activeElement).toBe(preview);
 	});
@@ -357,7 +452,10 @@ describe("album preview on Google Play", () => {
 
 		await fireEvent.click(getByRole("button", { name: "Open album" }));
 
-		expect(lightbox.loadAlbumSlides).toHaveBeenCalledWith(900);
+		expect(lightbox.loadAlbumSlides).toHaveBeenCalledWith(900, {
+			fresh: false,
+			signal: expect.any(AbortSignal),
+		});
 	});
 });
 
@@ -437,5 +535,8 @@ it("opens the album editor preview immediately on a pointer click", async () => 
 	lightbox.loadAlbumSlides.mockResolvedValue([]);
 	const button = previewWithCover(null, { ourAlbum: true });
 	await fireEvent.click(button, { detail: 1 });
-	expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900);
+	expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(900, {
+		fresh: false,
+		signal: expect.any(AbortSignal),
+	});
 });

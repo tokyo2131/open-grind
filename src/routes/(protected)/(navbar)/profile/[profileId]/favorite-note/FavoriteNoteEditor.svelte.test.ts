@@ -5,17 +5,22 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+	lockedMock,
 	putFavoriteNoteMock,
 	deleteFavoriteNoteMock,
 	showErrorToastMock,
 	toastSuccessMock,
 } = vi.hoisted(() => ({
+	lockedMock: vi.fn<() => boolean>(),
 	putFavoriteNoteMock: vi.fn(),
 	deleteFavoriteNoteMock: vi.fn(),
 	showErrorToastMock: vi.fn(),
 	toastSuccessMock: vi.fn(),
 }));
 
+vi.mock("#lib/platform/app-lock.svelte.ts", () => ({
+	appLockLocked: lockedMock,
+}));
 vi.mock("#lib/api/users/favorites.ts", () => ({
 	putFavoriteNote: putFavoriteNoteMock,
 	deleteFavoriteNote: deleteFavoriteNoteMock,
@@ -25,6 +30,7 @@ vi.mock("#lib/api/error-toast.ts", () => ({
 }));
 vi.mock("svelte-sonner", () => ({ toast: { success: toastSuccessMock } }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { runBackGestureHandlers } from "#lib/platform/back-gesture-event.svelte.ts";
@@ -125,6 +131,7 @@ function phoneField(): HTMLElement {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	lockedMock.mockReturnValue(false);
 	vi.spyOn(console, "error").mockImplementation(() => {});
 	putFavoriteNoteMock.mockResolvedValue(undefined);
 	deleteFavoriteNoteMock.mockResolvedValue(undefined);
@@ -189,6 +196,37 @@ describe("FavoriteNoteEditor", () => {
 			expect(toastSuccessMock).not.toHaveBeenCalled();
 		},
 	);
+
+	it("does not publish a delayed save after the account resets", async () => {
+		const pending = Promise.withResolvers<void>();
+		putFavoriteNoteMock.mockReturnValueOnce(pending.promise);
+		const { onSave, stored } = renderEditor();
+		await save({ notes: EDITED_NOTE });
+
+		clearAccountCaches();
+		pending.resolve();
+		await pending.promise;
+		flushSync();
+
+		expect(onSave).not.toHaveBeenCalled();
+		expect(toastSuccessMock).not.toHaveBeenCalled();
+		expect(stored.open).toBe(false);
+	});
+
+	it("does not publish a delayed save after the editor unmounts", async () => {
+		const pending = Promise.withResolvers<void>();
+		putFavoriteNoteMock.mockReturnValueOnce(pending.promise);
+		const { onSave } = renderEditor();
+		await save({ notes: EDITED_NOTE });
+
+		cleanup();
+		pending.resolve();
+		await pending.promise;
+		flushSync();
+
+		expect(onSave).not.toHaveBeenCalled();
+		expect(toastSuccessMock).not.toHaveBeenCalled();
+	});
 
 	it("words the dialog and its fields in the active locale", async () => {
 		renderEditor();
@@ -334,4 +372,36 @@ describe("opening the note editor on a wide window", () => {
 			expect(document.activeElement).toBe(notesField()),
 		);
 	});
+});
+
+it("has a permanent accessible name for the note text", () => {
+	renderEditor();
+	expect(screen.getByRole("textbox", { name: /^Note$/ })).toBe(notesField());
+});
+
+it("closes private notes at PIN lock and ignores a held save", async () => {
+	const lock = $state({ value: false });
+	lockedMock.mockImplementation(() => lock.value);
+	const pending = Promise.withResolvers<void>();
+	putFavoriteNoteMock.mockReturnValueOnce(pending.promise);
+	const { onSave, stored } = renderEditor();
+	await save({ notes: EDITED_NOTE });
+	expect(putFavoriteNoteMock).toHaveBeenCalledOnce();
+	flushSync(() => {
+		lock.value = true;
+	});
+	expect(stored.open).toBe(false);
+	flushSync(() => {
+		stored.open = true;
+	});
+	expect(stored.open).toBe(false);
+	pending.resolve();
+	await pending.promise;
+	expect(onSave).not.toHaveBeenCalled();
+	expect(toastSuccessMock).not.toHaveBeenCalled();
+	flushSync(() => {
+		lock.value = false;
+		stored.open = true;
+	});
+	expect(notesField().value).toBe("old note");
 });

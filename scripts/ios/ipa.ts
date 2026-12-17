@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { $ } from "bun";
 
 import { XCRUN } from "../lib/xcrun";
+import { validateTestFlightIconNames } from "./ipa-icons";
 import {
 	type Plist,
 	PUSH_ENVIRONMENT,
@@ -82,14 +83,18 @@ async function provisioningProfile(bundle: string): Promise<Plist> {
 
 	// A full provisioning plist contains dates and certificate data that
 	// plutil cannot convert to JSON. Keep only the verifier's input fields.
-	const script = fileURLToPath(new URL("./profile-fields.py", import.meta.url));
+	const script = fileURLToPath(
+		new URL("./profile-fields.py", import.meta.url),
+	);
 	const parsed = Bun.spawnSync(["/usr/bin/python3", script], {
 		stdin: decoded.stdout,
 		stdout: "pipe",
 		stderr: "pipe",
 	});
 	if (parsed.exitCode !== 0)
-		throw new Error(`${bundle} decoded provisioning profile has an invalid plist`);
+		throw new Error(
+			`${bundle} decoded provisioning profile has an invalid plist`,
+		);
 	return JSON.parse(parsed.stdout.toString()) as Plist;
 }
 
@@ -350,14 +355,45 @@ export async function verifyIpa({
 				);
 			}
 		}
+		if (distribution === "testflight") {
+			validateTestFlightIconNames({
+				primary: await infoPlistValue({
+					bundle: app,
+					key: "CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName",
+				}),
+				alternate: await infoPlistValue({
+					bundle: app,
+					key: "CFBundleIcons.CFBundleAlternateIcons.NightIndex.CFBundleIconName",
+				}),
+			});
+		}
 		if (relayValues !== undefined) {
-			const executable = await infoPlistValue({ bundle: app, key: "CFBundleExecutable" });
-			if (!executable || executable.includes("/") || executable === "." || executable === "..")
+			const executable = await infoPlistValue({
+				bundle: app,
+				key: "CFBundleExecutable",
+			});
+			if (
+				!executable ||
+				executable.includes("/") ||
+				executable === "." ||
+				executable === ".."
+			)
 				throw new Error("Invalid signed app executable name");
-			const bytes = Buffer.from(await Bun.file(`${app}/${executable}`).arrayBuffer());
-			if (relayValues.length !== 3 || relayValues.some((value) => !value || !bytes.includes(Buffer.from(value))))
-				throw new Error("Signed app is missing the requested independent relay configuration");
-			console.log("PASS: signed app contains all three requested public relay values");
+			const bytes = Buffer.from(
+				await Bun.file(`${app}/${executable}`).arrayBuffer(),
+			);
+			if (
+				relayValues.length !== 3 ||
+				relayValues.some(
+					(value) => !value || !bytes.includes(Buffer.from(value)),
+				)
+			)
+				throw new Error(
+					"Signed app is missing the requested independent relay configuration",
+				);
+			console.log(
+				"PASS: signed app contains all three requested public relay values",
+			);
 		}
 		await requireDeclaredReasons({ unpacked, bundle: APP });
 		await requireDistribution({ unpacked, distribution, identity });

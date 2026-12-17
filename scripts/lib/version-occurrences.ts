@@ -5,9 +5,11 @@ export type Occurrence = { file: string; literal: string };
 export function versionOccurrences({
 	version,
 	code,
+	iosBuildNumber,
 }: {
 	version: string;
 	code: number;
+	iosBuildNumber: string;
 }): Occurrence[] {
 	const { major, minor, patch } = requireVersion(version);
 	const shortVersion = `${major}.${minor}.${patch}`;
@@ -24,7 +26,11 @@ export function versionOccurrences({
 		},
 		{
 			file: "src-tauri/tauri.ios.conf.json",
-			literal: `"bundleVersion": "${code}"`,
+			literal: `"version": "${shortVersion}"`,
+		},
+		{
+			file: "src-tauri/tauri.ios.conf.json",
+			literal: `"bundleVersion": "${iosBuildNumber}"`,
 		},
 		{
 			file: "src-tauri/gen/apple/project.yml",
@@ -32,7 +38,7 @@ export function versionOccurrences({
 		},
 		{
 			file: "src-tauri/gen/apple/project.yml",
-			literal: `CFBundleVersion: &bundleVersion "${code}"\n`,
+			literal: `CFBundleVersion: &bundleVersion "${iosBuildNumber}"\n`,
 		},
 		{
 			file: "src-tauri/gen/apple/open-grind_iOS/Info.plist",
@@ -40,7 +46,7 @@ export function versionOccurrences({
 		},
 		{
 			file: "src-tauri/gen/apple/open-grind_iOS/Info.plist",
-			literal: `<key>CFBundleVersion</key>\n\t<string>${code}</string>`,
+			literal: `<key>CFBundleVersion</key>\n\t<string>${iosBuildNumber}</string>`,
 		},
 		{
 			file: "src-tauri/gen/apple/NotificationService/Info.plist",
@@ -48,7 +54,7 @@ export function versionOccurrences({
 		},
 		{
 			file: "src-tauri/gen/apple/NotificationService/Info.plist",
-			literal: `<key>CFBundleVersion</key>\n\t<string>${code}</string>`,
+			literal: `<key>CFBundleVersion</key>\n\t<string>${iosBuildNumber}</string>`,
 		},
 		{
 			file: "src-tauri/Cargo.lock",

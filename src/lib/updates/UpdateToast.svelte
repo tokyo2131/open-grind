@@ -62,6 +62,6 @@
 >
 	<Progress
 		value={percent}
-		class={["mt-2", { "animate-pulse": indeterminate }]}
+		class={["mt-2", { "motion-safe:animate-pulse": indeterminate }]}
 	/>
 </ToastCard>

@@ -2,26 +2,38 @@
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import Distance from "./Distance.svelte";
 	import OnlineStatus from "./OnlineStatus.svelte";
-	import ProfileHeading from "./ProfileHeading.svelte";
+	import ProfileSummary from "./ProfileSummary.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 
-	let { row, ourProfile }: { row: RenderedGridProfile; ourProfile: boolean } =
-		$props();
+	let {
+		row,
+		ourProfile,
+		featured = false,
+		reserveActions = false,
+	}: {
+		row: RenderedGridProfile;
+		ourProfile: boolean;
+		featured?: boolean;
+		reserveActions?: boolean;
+	} = $props();
 </script>
 
 <div class="flex flex-col p-4">
-	<ProfileHeading displayName={row.displayName} age={row.age} />
-	<div
-		data-slot="profile-preview-status"
-		class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+	<ProfileSummary
+		headline={{ displayName: row.displayName, age: row.age }}
+		{featured}
+		{reserveActions}
+		statusSlot="profile-preview-status"
 	>
-		<OnlineStatus
-			onlineUntil={row.onlineUntil}
-			seen={row.seen}
-			self={ourProfile}
-			isVisiting={row.isVisiting}
-		/>
-		<Distance distance={row.distance} />
-		<RightNowBadge status={row.rightNow} />
-	</div>
+		{#snippet status()}
+			<OnlineStatus
+				onlineUntil={row.onlineUntil}
+				seen={row.seen}
+				self={ourProfile}
+				isVisiting={row.isVisiting}
+			/>
+			<Distance distance={row.distance} />
+			<RightNowBadge status={row.rightNow} />
+		{/snippet}
+	</ProfileSummary>
 </div>

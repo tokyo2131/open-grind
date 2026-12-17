@@ -32,6 +32,23 @@ pub(crate) fn entry(name: &str) -> Result<Entry, AppError> {
 	entry.map(Entry).map_err(|e| AppError::Auth(e.to_string()))
 }
 
+#[cfg(target_os = "ios")]
+pub(super) fn protected_local_entry(name: &str) -> Result<Entry, AppError> {
+	let entry = if cfg!(demo) {
+		keyring_core::Entry::new(SERVICE, name)
+	} else {
+		keyring_core::Entry::new_with_modifiers(
+			SERVICE,
+			name,
+			&std::collections::HashMap::from([(
+				"access-policy",
+				"when-unlocked-this-device-only",
+			)]),
+		)
+	};
+	entry.map(Entry).map_err(|e| AppError::Auth(e.to_string()))
+}
+
 impl Entry {
 	pub(crate) fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
 		let _exclusive = exclusive();

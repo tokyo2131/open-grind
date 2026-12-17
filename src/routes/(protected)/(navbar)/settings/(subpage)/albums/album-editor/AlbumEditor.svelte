@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import { showErrorToast } from "#lib/api/error-toast.ts";
@@ -36,11 +36,16 @@
 		ourProfileId: number;
 	} = $props();
 
+	let active = true;
+	onDestroy(() => {
+		active = false;
+	});
 	const initial = untrack(() => album);
 	const uploads = untrack(() => getAlbumUploads(ourProfileId));
 	const draft = new AlbumDraftState({
 		...initial,
 		uploadsPending: () => uploads.hasPending(initial.albumId),
+		ownerActive: () => active,
 	});
 	const shares = new AlbumSharedWith({
 		albumId: initial.albumId,
@@ -68,8 +73,12 @@
 	function save() {
 		draft
 			.save()
-			.then(() => toast.success(t("media.albums.editor.saved")))
+			.then((saved) => {
+				if (saved && draft.owned)
+					toast.success(t("media.albums.editor.saved"));
+			})
 			.catch((error: unknown) => {
+				if (!draft.owned) return;
 				console.error(error);
 				if (error instanceof StillProcessingError) {
 					toast.error(

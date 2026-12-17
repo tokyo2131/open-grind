@@ -1,4 +1,3 @@
-import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { DEV_SERVER_URL } from "../playwright.config";
@@ -25,6 +24,8 @@ import {
 } from "./support/app";
 import { DRAWER, MEDIA_TILE } from "./support/drawer";
 import { readPseudoText } from "./support/pseudo";
+import { openErrorPage, openNotFoundPage } from "./support/pseudo-error-pages";
+import { openRightNowFromGrid } from "./support/right-now";
 import {
 	DEMO_GIPHY_EMPTY_QUERY,
 	GAYMOJI_TAB,
@@ -36,11 +37,6 @@ import { ACTIVE_SURFACE, CLIP, LIGHTBOX } from "./support/video";
 
 test.use({ baseURL: DEV_SERVER_URL });
 
-const FAILING_ROUTE = "/interest";
-const FAILING_LOAD = /\/interest\/\+page\.ts(?:\?|$)/;
-const THROWING_LOAD =
-	'export const load = () => { throw new Error("pseudo-locale check"); };';
-const MISSING_ROUTE = "/no-such-page";
 const DEMO_PROFILE = "/profile/100001";
 const PROFILE_NAVIGATIONS = 4;
 const REPORT_MENU_ITEM = 1;
@@ -68,35 +64,6 @@ const MAP_SEARCH = '[data-slot="map-controls"] input';
 const ACCOUNT_STATUS_MODULE_URL = "/src/lib/api/account-status-state.svelte.ts";
 
 test.describe.configure({ timeout: 180_000 });
-
-async function waitForErrorContent(page: Page): Promise<Locator> {
-	const content = page.getByRole("main");
-	await content
-		.locator('[data-slot="empty-title"]')
-		.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
-	return content;
-}
-
-async function openErrorPage(
-	page: Page,
-	{ locale }: { locale: string },
-): Promise<Locator> {
-	await installTauriShim(page, { platform: "macos" });
-	await page.route(FAILING_LOAD, (route) =>
-		route.fulfill({ contentType: "text/javascript", body: THROWING_LOAD }),
-	);
-	await page.goto(`${FAILING_ROUTE}?locale=${locale}`);
-	return waitForErrorContent(page);
-}
-
-async function openNotFoundPage(
-	page: Page,
-	{ locale }: { locale: string },
-): Promise<Locator> {
-	await installTauriShim(page, { platform: "macos" });
-	await page.goto(`${MISSING_ROUTE}?locale=${locale}`);
-	return waitForErrorContent(page);
-}
 
 test.describe("error pages under en-XA", () => {
 	const errorPages = [

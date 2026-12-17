@@ -7,11 +7,13 @@
 		locked = false,
 		initialView,
 		describedBy,
+		goTo,
 	}: {
 		pinPos?: Coordinates;
 		locked?: boolean;
 		initialView?: Coordinates & { zoom: number };
 		describedBy?: string;
+		goTo?: Coordinates & { zoom: number };
 	} = $props();
 </script>
 
@@ -20,5 +22,5 @@
 		<Spinner class="size-8" />
 	</div>
 {:then { default: GeoMap }}
-	<GeoMap bind:pinPos {initialView} {locked} {describedBy} />
+	<GeoMap bind:pinPos {initialView} {locked} {describedBy} {goTo} />
 {/await}

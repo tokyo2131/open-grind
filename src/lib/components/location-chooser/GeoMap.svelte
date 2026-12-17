@@ -39,11 +39,15 @@
 		locked = false,
 		initialView,
 		describedBy,
+		goTo,
 	}: {
 		pinPos?: { lat: number; lon: number };
 		locked?: boolean;
 		initialView?: { lat: number; lon: number; zoom: number };
 		describedBy?: string;
+		// A new object moves the map and its pin there, as picking a search
+		// result does; saved places use it.
+		goTo?: { lat: number; lon: number; zoom: number };
 	} = $props();
 
 	const initial = untrack(() => initialView);
@@ -64,7 +68,6 @@
 	const interactions = [
 		"dragging",
 		"touchZoom",
-		"doubleClickZoom",
 		"scrollWheelZoom",
 		"boxZoom",
 		"keyboard",
@@ -135,6 +138,12 @@
 		const { lat, lng } = at.wrap();
 		pinPos = { lat, lon: lng };
 	}
+
+	$effect(() => {
+		const target = goTo;
+		if (!target || !map || locked) return;
+		untrack(() => movePin(target));
+	});
 
 	$effect(() => {
 		if (!locked || !fix || !map) return;
@@ -210,12 +219,31 @@
 	$effect(() => {
 		if (!map || locked) return;
 		const instance = map;
-		const onMapClick: LeafletMouseEventHandlerFn = ({ latlng }) => {
-			movePin({
-				lat: latlng.lat,
-				lon: latlng.lng,
-				zoom: instance.getZoom(),
-			});
+		// Leaflet's own double-click zoom is off: a double tap used to drop
+		// the pin twice and zoom at once. The first tap drops the pin, the
+		// second click of the pair is ignored, and the dblclick zooms in on the
+		// spot that was tapped (shift zooms out, as Leaflet's did).
+		let lastTap: { lat: number; lon: number } | undefined;
+		const onMapClick: LeafletMouseEventHandlerFn = ({
+			latlng,
+			originalEvent,
+		}) => {
+			if ((originalEvent?.detail ?? 1) >= 2) return;
+			lastTap = { lat: latlng.lat, lon: latlng.lng };
+			movePin({ ...lastTap, zoom: instance.getZoom() });
+		};
+		const onMapDoubleClick: LeafletMouseEventHandlerFn = ({
+			latlng,
+			originalEvent,
+		}) => {
+			const spot = lastTap ?? { lat: latlng.lat, lon: latlng.lng };
+			const step = originalEvent?.shiftKey ? -1 : 1;
+			const zoom = Math.min(
+				Math.max(instance.getZoom() + step, instance.getMinZoom()),
+				Math.min(instance.getMaxZoom(), MAX_ZOOM),
+			);
+			lastTap = undefined;
+			movePin({ ...spot, zoom });
 		};
 		const selectCenter = () => {
 			if (resizing || movingToSelection) return;
@@ -226,11 +254,13 @@
 			if (!resizing) movingToSelection = false;
 		};
 		instance.on("click", onMapClick);
+		instance.on("dblclick", onMapDoubleClick);
 		instance.on("move", selectCenter);
 		instance.on("moveend", finishMove);
 		return () => {
 			movingToSelection = false;
 			instance.off("click", onMapClick);
+			instance.off("dblclick", onMapDoubleClick);
 			instance.off("move", selectCenter);
 			instance.off("moveend", finishMove);
 		};
@@ -249,6 +279,7 @@
 					: DEFAULT_CENTER,
 			zoom: initial?.zoom ?? 2,
 			trackResize: false,
+			doubleClickZoom: false,
 			attributionControl: false,
 			zoomAnimation: !prefersReducedMotion.current,
 		}}
@@ -336,6 +367,34 @@
 </div>
 
 <style>
+	/* Zoom buttons: Leaflet's 30px squares are below the 44pt touch target
+	   iOS asks for; give them full-size targets with the same glyphs. */
+	.nightgilt-map :global(.leaflet-control-zoom a) {
+		width: 44px;
+		height: 44px;
+		line-height: 44px;
+		font-size: 22px;
+	}
+	/* Match the app's floating controls (search bar, locate button):
+	   popover surface, soft shadow, rounded pill, no hairline border. */
+	.nightgilt-map :global(.leaflet-control-zoom.leaflet-bar) {
+		border: none;
+		border-radius: 9999px;
+		overflow: hidden;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a) {
+		background: var(--popover);
+		color: var(--popover-foreground);
+		border-bottom-color: var(--border);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a:hover) {
+		background: var(--muted);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a.leaflet-disabled) {
+		background: var(--popover);
+		opacity: 0.5;
+	}
 	:global(.dark) .nightgilt-map :global(.leaflet-tile-pane) {
 		filter: invert(0.91) hue-rotate(180deg) saturate(0.32) brightness(1.16);
 	}

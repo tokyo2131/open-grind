@@ -17,6 +17,7 @@ vi.mock("#lib/api/messaging/conversations.ts", () => ({
 	setConversationMuted: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: true }),
 }));
 vi.mock("#lib/util/breakpoints.svelte.ts", () => ({

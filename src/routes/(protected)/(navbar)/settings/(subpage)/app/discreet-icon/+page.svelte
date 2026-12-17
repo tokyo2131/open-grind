@@ -4,7 +4,7 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
-	import { t } from "#lib/i18n/index.ts";
+	import { sourceText, t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import {
 		currentDisguise,
@@ -25,7 +25,7 @@
 
 	const original: DisguisePreset = {
 		id: ORIGINAL_DISGUISE,
-		name: "Open Grind",
+		name: sourceText("settings.me.brandName"),
 	};
 
 	let pending = $state<DisguisePreset | null>(null);
@@ -62,7 +62,7 @@
 			case "linux":
 				return t("settings.app.discreetAppIcon.stillShown.linux");
 			case "ios":
-				return "";
+				return t("settings.app.discreetAppIcon.stillShown.ios");
 		}
 	}
 

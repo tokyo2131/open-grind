@@ -119,6 +119,58 @@ describe("getGrid", () => {
 			.mockImplementation((request) => request());
 	});
 
+	it("does not replay a queued favorites request into a replacement account", async () => {
+		const openGate = gateHomeLocation();
+		const pending = getGrid({ nearbyGeoHash: NEARBY, favorites: true });
+		const cancelled = expect(pending).rejects.toMatchObject({
+			name: "AbortError",
+		});
+		clearAccountCaches();
+		openGate();
+		await cancelled;
+		expect(updateLocationMock).not.toHaveBeenCalled();
+		expect(getCascadeV4Mock).not.toHaveBeenCalled();
+	});
+
+	it("does not start a cascade after an old account's favorites location write", async () => {
+		const write = Promise.withResolvers<void>();
+		updateLocationMock.mockReturnValueOnce(write.promise);
+		const pending = getGrid({ nearbyGeoHash: NEARBY, favorites: true });
+		const cancelled = expect(pending).rejects.toMatchObject({
+			name: "AbortError",
+		});
+		await vi.waitFor(() =>
+			expect(updateLocationMock).toHaveBeenCalledOnce(),
+		);
+		clearAccountCaches();
+		const replacement = rendered({ id: 222 });
+		setCachedProfile(replacement);
+		write.resolve();
+		await cancelled;
+		expect(getCascadeV4Mock).not.toHaveBeenCalled();
+		expect(getCachedProfile(222)).toEqual(replacement);
+	});
+
+	it("does not publish old results or clear the replacement account's cache", async () => {
+		const response = Promise.withResolvers<{
+			items: unknown[];
+			nextPage: null;
+			shuffled: boolean;
+		}>();
+		getCascadeV4Mock.mockReturnValueOnce(response.promise);
+		const pending = getGrid({ nearbyGeoHash: NEARBY });
+		const cancelled = expect(pending).rejects.toMatchObject({
+			name: "AbortError",
+		});
+		await vi.waitFor(() => expect(getCascadeV4Mock).toHaveBeenCalledOnce());
+		clearAccountCaches();
+		const replacement = rendered({ id: 223 });
+		setCachedProfile(replacement);
+		response.resolve({ items: [], nextPage: null, shuffled: false });
+		await cancelled;
+		expect(getCachedProfile(223)).toEqual(replacement);
+	});
+
 	it("moves the stored location to the grid geohash before a favorites cascade", async () => {
 		let finishMove!: () => void;
 		updateLocationMock.mockReturnValue(

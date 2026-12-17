@@ -17,6 +17,7 @@ import {
 	driveInOneGesture,
 	openInbox,
 	refreshButton,
+	revealButtonOver,
 	topOf,
 } from "./support/pull";
 
@@ -89,18 +90,6 @@ const roomAboveComposer = (scroller: Locator) =>
 		(el: HTMLElement, room) => el.style.getPropertyValue(room),
 		ROOM_ABOVE_COMPOSER_PROPERTY,
 	);
-
-async function revealButtonOver(
-	page: Page,
-	{ row, towardBoundary = -100 }: { row: Locator; towardBoundary?: number },
-) {
-	const box = await row.boundingBox();
-	if (!box) throw new Error("the row is not on screen");
-	const pointer = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-	await wheel(page, pointer, towardBoundary);
-	await expect(refreshButton(page)).toBeVisible();
-	return pointer;
-}
 
 test.describe("pull to refresh", () => {
 	test("a band pull arms, waits for the lift, then refreshes", async ({
@@ -414,7 +403,9 @@ test.describe("pull to refresh", () => {
 		await expect
 			.poll(async () => (await refreshButton(page).boundingBox())?.height)
 			.toBe(48);
-		await page.evaluate(() => document.body.style.removeProperty("--text-rem"));
+		await page.evaluate(() =>
+			document.body.style.removeProperty("--text-rem"),
+		);
 		await expect.poll(inset).toBe(BUTTON_ROW_PX);
 	});
 

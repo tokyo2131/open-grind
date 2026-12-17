@@ -32,7 +32,10 @@ export class DynamicMessagesRefresh {
 	#lastPeriodicAt = Number.NEGATIVE_INFINITY;
 	#lastRenewalAt = Number.NEGATIVE_INFINITY;
 	#renewal: Promise<void> | null = null;
-	#renewalTimer: ReturnType<typeof setTimeout> | undefined;
+	#renewalDelay: {
+		timer: ReturnType<typeof setTimeout>;
+		finish: () => void;
+	} | null = null;
 	#running: Promise<void> | null = null;
 	#queuedAll: Promise<void> | null = null;
 	#destroyed = false;
@@ -80,6 +83,7 @@ export class DynamicMessagesRefresh {
 	}
 
 	renewMedia(): Promise<void> {
+		if (this.#destroyed) return Promise.resolve();
 		this.#renewal ??= this.#nextRenewal().finally(() => {
 			this.#renewal = null;
 		});
@@ -88,10 +92,15 @@ export class DynamicMessagesRefresh {
 
 	async #nextRenewal(): Promise<void> {
 		const wait = this.#lastRenewalAt + RENEWAL_COOLDOWN_MS - now();
-		if (wait > 0)
-			await new Promise((resolve) => {
-				this.#renewalTimer = setTimeout(resolve, wait);
+		if (wait > 0) {
+			await new Promise<void>((finish) => {
+				this.#renewalDelay = {
+					timer: setTimeout(finish, wait),
+					finish,
+				};
 			});
+			this.#renewalDelay = null;
+		}
 		if (this.#destroyed) return;
 		this.#lastRenewalAt = now();
 		await Promise.all([this.#reconcile(), this.#refresh("all")]);
@@ -100,7 +109,11 @@ export class DynamicMessagesRefresh {
 	destroy(): void {
 		this.#destroyed = true;
 		clearInterval(this.#timer);
-		clearTimeout(this.#renewalTimer);
+		const delay = this.#renewalDelay;
+		if (delay !== null) {
+			clearTimeout(delay.timer);
+			delay.finish();
+		}
 		stopListening(this.#listeners);
 	}
 

@@ -184,10 +184,13 @@
 		inert={hiddenPanes[0]}
 		aria-hidden={hiddenPanes[0] ? "true" : undefined}
 		data-slot="interest-pane-views"
-		class="w-full shrink-0 snap-start -outline-offset-2"
+		class="w-full shrink-0 snap-start snap-always -outline-offset-2"
 	>
 		{#if mounted[0]}
-			<ViewsGrid {ourProfileId} />
+			<ViewsGrid
+				{ourProfileId}
+				active={routed === 0 && !hiddenPanes[0]}
+			/>
 		{/if}
 	</div>
 	<div
@@ -198,7 +201,7 @@
 		inert={hiddenPanes[1]}
 		aria-hidden={hiddenPanes[1] ? "true" : undefined}
 		data-slot="interest-pane-taps"
-		class="w-full shrink-0 snap-start -outline-offset-2"
+		class="w-full shrink-0 snap-start snap-always -outline-offset-2"
 	>
 		{#if mounted[1]}
 			<TapsReceivedList {ourProfileId} active={routed === 1} />

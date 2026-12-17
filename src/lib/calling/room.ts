@@ -30,13 +30,19 @@ function readSignal(input: string): Signal | null {
 
 export function createCallRoom({
 	lifetimeMs = 120_000,
+	activeLifetimeMs = 2_700_000,
 	now = Date.now,
-}: { lifetimeMs?: number; now?: () => number } = {}) {
+}: {
+	lifetimeMs?: number;
+	activeLifetimeMs?: number;
+	now?: () => number;
+} = {}) {
 	const callerSecret = generateSecret();
 	const calleeSecret = generateSecret();
 	const expiresAt = now() + lifetimeMs;
 	const listeners = new Map<Side, Deliver>();
 	let callStage: "new" | "offered" | "active" | "closed" = "new";
+	let activeUntil: number | undefined;
 	let pendingOffer: Extract<Signal, { sdp: string }> | undefined;
 
 	function close() {
@@ -48,9 +54,15 @@ export function createCallRoom({
 		for (const notify of deliver) notify({ type: "hangup" });
 	}
 
+	function reap(): boolean {
+		if (callStage === "closed") return true;
+		if (now() < (activeUntil ?? expiresAt)) return false;
+		close();
+		return true;
+	}
+
 	function join(secret: string, receive: Deliver) {
-		const valid = callStage === "active" || now() < expiresAt;
-		if (!valid) close();
+		if (reap()) return null;
 		const side =
 			secret === callerSecret
 				? "caller"
@@ -66,11 +78,7 @@ export function createCallRoom({
 
 		return {
 			send(input: string) {
-				if (!listeners.has(side)) return false;
-				if (callStage !== "active" && now() >= expiresAt) {
-					close();
-					return false;
-				}
+				if (reap() || !listeners.has(side)) return false;
 				const signal = readSignal(input);
 				if (signal === null) return false;
 				if (signal.type === "hangup") {
@@ -94,6 +102,7 @@ export function createCallRoom({
 					signal.type === "answer"
 				) {
 					callStage = "active";
+					activeUntil = now() + activeLifetimeMs;
 					listeners.get("caller")?.(signal);
 					return true;
 				}
@@ -103,5 +112,5 @@ export function createCallRoom({
 		};
 	}
 
-	return { callerSecret, calleeSecret, join, close };
+	return { callerSecret, calleeSecret, join, close, reap };
 }

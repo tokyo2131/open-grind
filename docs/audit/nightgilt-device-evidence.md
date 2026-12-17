@@ -1,0 +1,19 @@
+# Nightgilt physical-device and release evidence
+
+None of the rows below are closed by Chromium, a successful archive, or token registration alone.
+
+For each run capture the source SHA, version/build, app and extension IDs, model/iOS version, settings, success criterion and evidence reference. Use authorised test devices/accounts and synthetic chats/media. Redact tokens, message contents, profile identifiers and GPS coordinates from shared evidence. Log skips and failures against their exact row; do not convert “not run” to pass.
+
+| Register rows | Device scenario and pass criterion |
+| --- | --- |
+| 02.01, 02.09, 02.15, 02.23, 02.25, 03.25; dock 01.01–01.18 | Scroll long Browse, Activity and Inbox lists, open a profile, switch each tab and return. Repeat with native glass on, increased text size, and Reduce Motion. One reachable dock throughout, no obscured control, no position jump from a tab switch; record frames and any slow spans. Confirm selection/impact feedback when supported, and no effect when haptics is disabled. |
+| 10.10–10.13, 10.15–10.16 | With an authorised release call transport only, use two phones on separate networks. Verify audio/video both ways, permission denied and later granted, output routing, camera switch, clean hangup and OS indicators turn off. If the transport is absent in the candidate, mark blocked. A local fixture is not a pass. |
+| 12.16, 12.18, 13.10–13.14, 20.21 | Use a shared test album and a correctly flagged test photo. Verify authorised viewing, revoke from the second account, then try the grid, album cover, chat quote and reader after refresh and resume. No protected image in unauthorised fetches or previews/switcher; no global unblurring. Record only synthetic captures. |
+| 14.20, 18.05, 18.06, 18.09, 18.10, 18.18 | With PIN/Face ID on, lock/background during a protected album, open app switcher, resume and cancel/deny biometrics, then use the PIN. The switcher stays obscured, locked content stays covered, and the authorised unlock works. Repeat with the supported PIN lengths and test the documented limits when app PIN is off. |
+| 16.04, 16.10, 16.12–16.17, 16.25–16.26 | For the signed candidate and authorised sender, record private test registration, then send real synthetic message and tap events. With permissions granted and denied, exercise foreground, background/suspended, locked and closed cases. Record actual alerts, expected permission behaviour and the correct tap destination after unlock. Mark denied/suppressed events as expected, not as delivered. Report a distinct result for registration, enrollment and delivery. |
+| 18.15 | Compare privacy controls from an authorised second account before and after toggling. Record only what the service actually shows. Never infer server-side hiding or paid capability from a local toggle. |
+| 19.11, 19.13, 19.21 | Turn VoiceOver on; visit the four tabs, composer, map, settings, permission and PIN surfaces. Confirm accessible names, focus restoration and no hidden controls in the reading order. Repeat portrait/landscape where supported, with larger Dynamic Type, then test fallback and reduced-transparency rendering. |
+| 21.24, 21.25, 23.23, 23.24 | Exercise the documented native features on the oldest available supported iOS and the current version, and run the relevant non-iOS baseline without changing its feature contract. Report any platform not available. |
+| 22.14–22.18 | Validate app and notification extension signatures and entitlements; verify recorded SHA against the archive manifest and build numbers. Confirm Apple processing, scope of tester group and installation on the target iPhone. Keep separate from App Store release; do not upload without release authorisation. |
+
+Do not reuse a build to validate a change made after its source SHA. Re-run only the affected cases on a new signed candidate, while retaining the applicable release gates.

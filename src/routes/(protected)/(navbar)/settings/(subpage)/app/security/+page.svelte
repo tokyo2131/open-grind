@@ -4,9 +4,11 @@
 	import { toast } from "svelte-sonner";
 
 	import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
+	import SettingsGlyph from "#lib/components/shared/SettingsGlyph.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { disguiseAvailable } from "#lib/platform/disguise.svelte.ts";
+	import { looksLikeIos } from "#lib/platform/os.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import type { UnimplementedMessageKey } from "#lib/components/feedback/unimplemented.ts";
 
@@ -19,7 +21,10 @@
 	});
 </script>
 
-{#snippet rowContent({ title }: { title: string })}
+{#snippet rowContent({ title, kind }: { title: string; kind: string })}
+	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"
+		><SettingsGlyph {kind} /></Item.Media
+	>
 	<Item.Content class="max-cramped:min-w-0">
 		<Item.Title class="inline-block max-w-full min-w-0 truncate">
 			{title}
@@ -51,12 +56,16 @@
 				}}
 				{@attach rows.item(key)}
 			>
-				{@render rowContent({ title })}
+				{@render rowContent({ title, kind: key })}
 			</a>
 		{/snippet}
 	</Item.Root>
 {/snippet}
-<div class="contents" {@attach rows.container}>
+<div
+	class="contents"
+	data-ios-list={looksLikeIos() || undefined}
+	{@attach rows.container}
+>
 	{#if disguiseAvailable()}
 		<Item.Root variant="outline">
 			{#snippet child({ props })}
@@ -67,6 +76,7 @@
 				>
 					{@render rowContent({
 						title: t("settings.app.discreetAppIcon.title"),
+						kind: "discreetIcon",
 					})}
 				</a>
 			{/snippet}
@@ -84,7 +94,10 @@
 	<Item.Root variant="outline">
 		{#snippet child({ props })}
 			<a href="/settings/app/pin" {...props} {@attach rows.item("pin")}>
-				{@render rowContent({ title: t("settings.app.pin.title") })}
+				{@render rowContent({
+					title: t("settings.app.pin.title"),
+					kind: "pin",
+				})}
 			</a>
 		{/snippet}
 	</Item.Root>

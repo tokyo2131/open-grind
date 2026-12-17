@@ -19,9 +19,12 @@ function stackHeight(toaster: HTMLElement): number {
 	return height;
 }
 
-export function anchorToastsAbove(edge: () => number | null): () => void {
-	const host = document.querySelector<HTMLElement>(TOAST_HOST);
-	if (host === null) return () => {};
+type ReadEdge = () => number | null;
+
+const hosts = new WeakMap<HTMLElement, (edge: ReadEdge) => () => void>();
+
+function followHost(host: HTMLElement): (edge: ReadEdge) => () => void {
+	const edges = new Set<{ read: ReadEdge }>();
 	let toaster: HTMLElement | null = null;
 	let written = { anchor: "", stack: "" };
 	let frame: number | undefined;
@@ -35,7 +38,16 @@ export function anchorToastsAbove(edge: () => number | null): () => void {
 			written = { anchor: "", stack: "" };
 		}
 		if (toaster === null) return;
-		const top = edge();
+
+		// More than one sheet can own a live lease (including during a
+		// transition). Position above all visible edges, independently of
+		// registration order; releasing one must not clear another.
+		let top: number | null = null;
+		for (const { read } of edges) {
+			const edge = read();
+			if (edge !== null && Number.isFinite(edge))
+				top = top === null ? edge : Math.min(top, edge);
+		}
 		if (top === null) {
 			release(toaster);
 			written = { anchor: "", stack: "" };
@@ -52,14 +64,40 @@ export function anchorToastsAbove(edge: () => number | null): () => void {
 		frame = requestAnimationFrame(follow);
 	};
 
+	function update() {
+		if (frame !== undefined) cancelAnimationFrame(frame);
+		follow();
+	}
+
 	const observer = new MutationObserver(() => {
-		if (frame === undefined) follow();
+		if (frame === undefined && edges.size > 0) follow();
 	});
 	observer.observe(host, { childList: true, subtree: true });
-	follow();
-	return () => {
-		observer.disconnect();
-		if (frame !== undefined) cancelAnimationFrame(frame);
-		release(toaster);
+	return (read) => {
+		const entry = { read };
+		edges.add(entry);
+		update();
+		return () => {
+			if (!edges.delete(entry)) return;
+			if (edges.size > 0) {
+				update();
+				return;
+			}
+			observer.disconnect();
+			if (frame !== undefined) cancelAnimationFrame(frame);
+			release(toaster);
+			hosts.delete(host);
+		};
 	};
+}
+
+export function anchorToastsAbove(edge: ReadEdge): () => void {
+	const host = document.querySelector<HTMLElement>(TOAST_HOST);
+	if (host === null) return () => {};
+	let attach = hosts.get(host);
+	if (!attach) {
+		attach = followHost(host);
+		hosts.set(host, attach);
+	}
+	return attach(edge);
 }

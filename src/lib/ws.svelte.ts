@@ -2,6 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import z from "zod";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import { asAppError, diagnosticMessage } from "#lib/api/methods.ts";
 import { demoSendCommand } from "#lib/demo/index.ts";
@@ -175,6 +179,7 @@ class WsState {
 			return responseSchema.parse(demoSendCommand({ type, payload }));
 		}
 		const ref_id = crypto.randomUUID();
+		const owner = accountEpoch();
 
 		return new Promise<T>((resolve, reject) => {
 			let unlisten: (() => void) | undefined;
@@ -214,11 +219,23 @@ class WsState {
 					),
 				);
 
+			const stillOwnsCommand = () => {
+				if (isAccountEpochCurrent(owner)) return true;
+				failed(
+					new ApiError({
+						message: "The command belongs to a previous account",
+						request,
+						kind: "SessionStale",
+					}),
+				);
+				return false;
+			};
+
 			this.on(
 				`${type}.response`,
 				commandResponseEventSchema,
 				(response) => {
-					if (response.ref !== ref_id) return;
+					if (response.ref !== ref_id || !stillOwnsCommand()) return;
 					settle(() => {
 						const status = response.status ?? 0;
 						if (status >= 400) {
@@ -243,8 +260,7 @@ class WsState {
 						}
 						console.error(
 							`[ws] unexpected ${type} response payload:`,
-							result.error,
-							response.payload,
+							result.error.issues.map(({ code }) => code),
 						);
 						reject(
 							new ApiError({
@@ -256,12 +272,20 @@ class WsState {
 					});
 				},
 			)
-				.then((fn) => (settled ? fn() : (unlisten = fn)))
+				.then(async (stop) => {
+					if (settled) {
+						stop();
+						return;
+					}
+					unlisten = stop;
+					if (!stillOwnsCommand()) return;
+					// Register the receiver before submitting: a fast reply
+					// can arrive as soon as native accepts the command.
+					await invoke("ws_send", {
+						command: { type, ref_id, payload },
+					});
+				})
 				.catch(failed);
-
-			invoke("ws_send", { command: { type, ref_id, payload } }).catch(
-				failed,
-			);
 		});
 	}
 

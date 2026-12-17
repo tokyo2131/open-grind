@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onDestroy } from "svelte";
+
 	import { isTagKeyOfferedNow } from "#lib/api/feature-flags-state.svelte.ts";
 	import { getTags } from "#lib/api/users/tags.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -6,8 +8,12 @@
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.ts";
 	import { formatList } from "#lib/i18n/format.ts";
-	import { t } from "#lib/i18n/index.ts";
+	import { getLocale, t } from "#lib/i18n/index.ts";
 	import { tagCatalog } from "#lib/model/browse/grid/filters.ts";
+	import {
+		type ProfileTagsResponse,
+		readableTagKey,
+	} from "#lib/model/users/tags.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import FilterDropdown from "./FilterDropdown.svelte";
@@ -34,14 +40,36 @@
 		return () => clearTimeout(timeout);
 	});
 
-	let catalog = $state.raw<ReturnType<typeof tagCatalog> | null>(null);
-	const tagsPromise = getTags().then((languages) => {
-		const loaded = tagCatalog({ languages, isOffered: isTagKeyOfferedNow });
-		const keys = loaded.keysOf(value);
-		if (!deepEqual(keys, value)) value = keys;
-		catalog = loaded;
-		return loaded;
+	let languages = $state.raw<ProfileTagsResponse | null>(null);
+	const catalog = $derived(
+		languages === null
+			? null
+			: tagCatalog({
+					languages,
+					locale: getLocale(),
+					isOffered: isTagKeyOfferedNow,
+				}),
+	);
+	let disposed = false;
+	onDestroy(() => {
+		disposed = true;
 	});
+	function loadTags() {
+		const loading = getTags().then((fetched) => {
+			if (disposed) return;
+			const loaded = tagCatalog({
+				languages: fetched,
+				isOffered: isTagKeyOfferedNow,
+			});
+			const keys = loaded.keysOf(value);
+			if (!deepEqual(keys, value)) value = keys;
+			languages = fetched;
+		});
+		// The dropdown can be closed when the request fails.
+		void loading.catch(() => {});
+		return loading;
+	}
+	let tagsPromise = $state.raw(loadTags());
 
 	type CatalogTag = ReturnType<typeof tagCatalog>["flat"][number];
 
@@ -52,7 +80,9 @@
 		tag.textsLower.some((text) => text.startsWith(query));
 
 	const valueLabel = $derived(
-		formatList(value.map((key) => catalog?.textOf(key) ?? key)),
+		formatList(
+			value.map((key) => catalog?.textOf(key) ?? readableTagKey(key)),
+		),
 	);
 
 	const filtered = $derived(
@@ -204,9 +234,16 @@
 				</Button>
 			{/if}
 		{:catch}
-			<div class="text-sm text-destructive">
+			<div class="text-sm text-destructive" role="status">
 				{t("browse.filters.tags.errors.loadFailed")}
 			</div>
+			<Button
+				variant="secondary"
+				class="mt-2 w-fit"
+				onclick={() => (tagsPromise = loadTags())}
+			>
+				{t("common.actions.retry")}
+			</Button>
 		{/await}
 	</div>
 </FilterDropdown>

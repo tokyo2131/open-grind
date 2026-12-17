@@ -6,8 +6,8 @@
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
 	import { holdScreenLanding } from "#lib/components/navigation/stack/screen-root.ts";
-	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { keyboardDragDismiss } from "#lib/platform/keyboard-drag-dismiss.ts";
+	import { isMobilePlatform } from "#lib/platform/os.ts";
 	import { answerStatusBarTaps } from "#lib/platform/status-bar-tap.ts";
 	import { preferredScrollBehavior } from "#lib/util/reduced-motion.ts";
 	import {
@@ -15,6 +15,10 @@
 		jumpThenGlideToTop,
 	} from "#lib/util/scroll.ts";
 	import { getConversationState } from "../conversation-state.svelte";
+	import {
+		watchChatContent,
+		watchChatViewport,
+	} from "./chat-resize-observers";
 	import ConversationError from "./ConversationError.svelte";
 	import ConversationPaginationSentinel from "./ConversationPaginationSentinel.svelte";
 	import MessagesList from "./MessagesList.svelte";
@@ -27,9 +31,15 @@
 	}: { composerHeight: number; lockHintShowing: boolean } = $props();
 
 	const conversationState = $derived(getConversationState()());
+	const mobile = isMobilePlatform();
 
 	let container: HTMLDivElement | null = $state(null);
 	let refreshControl: DataRefreshControl | undefined = $state();
+	let pager = $state<ReturnType<typeof ConversationPaginationSentinel>>();
+
+	export function loadEarlier(): Promise<boolean> {
+		return pager?.loadMore() ?? Promise.resolve(false);
+	}
 
 	const releaseLanding = holdScreenLanding();
 	onDestroy(releaseLanding);
@@ -224,64 +234,67 @@
 				el.scrollHeight - el.clientHeight - restingFloorDistance;
 	}
 
-	function retargetRestScroll(): void {
-		if (scrollingToRest) refreshControl?.scrollToRest("smooth");
-	}
+	let viewport: ReturnType<typeof watchChatViewport> | undefined;
 
-	let observedScrollerSize: { width: number; height: number } | null = null;
-
-	// A resize can clamp scrollTop before the observer below runs, and the
-	// observer's own writes scroll too. Neither is the reader's scroll.
+	// Neither browser clamping before resize notification nor the
+	// correction's own scroll event represents the reader moving.
 	function readerScrolled(): boolean {
-		return (
-			!scrollerResizePending() && container?.scrollTop !== ownScrollTop
-		);
+		return !viewport?.pending() && container?.scrollTop !== ownScrollTop;
 	}
 
-	function scrollerResizePending(): boolean {
-		const observed = observedScrollerSize;
-		return (
-			container !== null &&
-			observed !== null &&
-			(container.offsetWidth !== observed.width ||
-				container.offsetHeight !== observed.height)
-		);
-	}
-
-	$effect(keepBottomOnScrollerResize);
-
-	function keepBottomOnScrollerResize() {
+	$effect(() => {
 		const el = container;
 		if (!el) return;
-		observedScrollerSize = null;
-		const observer = new ResizeObserver(() => {
-			const previous = observedScrollerSize;
-			const resized = scrollerResizePending();
-			observedScrollerSize = {
-				width: el.offsetWidth,
-				height: el.offsetHeight,
-			};
-			if (!resized || !previous) return;
+		const observer = watchChatViewport(el, (heightChange) => {
 			if (atFloor || scrollingToRest) holdFloor(el);
-			else
-				keepBottomEdge({
-					scroller: el,
-					heightChange: el.offsetHeight - previous.height,
-				});
+			else keepBottomEdge({ scroller: el, heightChange });
 		});
-		observer.observe(el, { box: "border-box" });
-		return () => observer.disconnect();
-	}
+		viewport = observer;
+		return () => {
+			observer.disconnect();
+			viewport = undefined;
+		};
+	});
+
+	let content: HTMLDivElement | null = $state(null);
+
+	// Keep the newest message visible as media or related content loads.
+	$effect(() => {
+		const el = container;
+		const body = content;
+		if (!el || !body) return;
+		return watchChatContent(body, () => {
+			if (!scrollDone || !(atFloor || scrollingToRest)) return;
+			holdFloor(el);
+			ownScrollTop = el.scrollTop;
+		});
+	});
 
 	$effect(keepFloorOnComposerResize);
 
+	let lastComposerHeight: number | null = null;
+
+	// The composer changes the scroller's padding, not its viewport. Desktop
+	// readers keep their existing scroll position when only the composer grows.
+	// Mobile composition or a real height change still anchors at the lower edge.
 	function keepFloorOnComposerResize(): void {
-		void composerHeight;
+		const height = composerHeight;
 		const el = container;
 		if (!el) return;
 		untrack(() => {
+			const change =
+				lastComposerHeight === null ? 0 : height - lastComposerHeight;
+			lastComposerHeight = height;
 			if (atFloor || scrollingToRest) holdFloor(el);
-			else if (!scrollerResizePending()) recordRestingPlace();
+			else {
+				const viewportChange = viewport?.takeChange() ?? 0;
+				if (viewportChange !== 0 || (mobile && change !== 0))
+					keepBottomEdge({
+						scroller: el,
+						heightChange: viewportChange - change,
+					});
+				else recordRestingPlace();
+			}
 		});
 	}
 </script>
@@ -307,16 +320,15 @@
 			<ConversationError />
 		{:else}
 			<div
+				bind:this={content}
 				data-refresh-content
 				class="min-h-overscrollable flex shrink-0 flex-col justify-end gap-1"
 			>
-				<div class="flex h-10 shrink-0 items-center justify-center">
-					{#if conversationState.loadingMore}
-						<Spinner />
-					{/if}
-				</div>
-				<ConversationPaginationSentinel {container} />
 				{#key conversationState.conversationId}
+					<ConversationPaginationSentinel
+						bind:this={pager}
+						{container}
+					/>
 					<MessagesList {seenMessageIds} />
 				{/key}
 			</div>
@@ -332,7 +344,9 @@
 			hintOffset={8}
 			position="bottom"
 			onrefresh={() => void conversationState.refresh()}
-			oninsetchange={retargetRestScroll}
+			oninsetchange={() => {
+				if (scrollingToRest) refreshControl?.scrollToRest("smooth");
+			}}
 		/>
 		<div class="contents" style:--composer-height="{composerHeight}px">
 			{#if !atFloor && !lockHintShowing}

@@ -24,6 +24,7 @@ vi.mock("#lib/api/users/profiles.ts", () => ({
 	},
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { HISTORY_METADATA_KEY } from "#lib/util/history-index.ts";
 import {
@@ -369,6 +370,35 @@ describe("trackScreenSnapshots", () => {
 		stop();
 	});
 
+	it("drops account snapshots immediately and rejects capture from the previous history entry", () => {
+		const stop = tracking();
+		try {
+			expect(screenSnapshots.behind("screen")?.path).toBe("/");
+
+			clearAccountCaches();
+
+			expect(screenSnapshots.behind("screen")).toBeUndefined();
+			enter({ path: "/settings", index: 2 });
+			expect(
+				screenSnapshots.remember({
+					snapshot: picture("/profile/1"),
+					kind: "screen",
+				}),
+			).toBe(false);
+		} finally {
+			stop();
+		}
+	});
+
+	it("discards pictures when the protected layout unmounts", () => {
+		const stop = tracking();
+		expect(screenSnapshots.behind("screen")).toBeDefined();
+
+		stop();
+
+		expect(screenSnapshots.behind("screen")).toBeUndefined();
+	});
+
 	it("lets go of a profile's picture once that profile is edited, keeping the others", () => {
 		const stop = tracking();
 
@@ -409,6 +439,29 @@ describe("trackScreenSnapshots", () => {
 
 		vi.stubGlobal("innerWidth", innerWidth + 200);
 		window.dispatchEvent(new Event("resize"));
+		expect(screenSnapshots.behind("screen")).toBeUndefined();
+		stop();
+	});
+
+	it("lets go of every snapshot when the page comes back from the back-forward cache", () => {
+		const stop = tracking();
+
+		window.dispatchEvent(
+			Object.assign(new Event("pageshow"), { persisted: false }),
+		);
+		expect(screenSnapshots.behind("screen")?.path).toBe("/");
+
+		window.dispatchEvent(
+			Object.assign(new Event("pageshow"), { persisted: true }),
+		);
+		expect(screenSnapshots.behind("screen")).toBeUndefined();
+		stop();
+	});
+
+	it("starts over after a reload, so Back never slides in a picture from before it", () => {
+		const stop = tracking();
+
+		for (const callback of hooks.afterNavigate) callback({ type: "enter" });
 		expect(screenSnapshots.behind("screen")).toBeUndefined();
 		stop();
 	});

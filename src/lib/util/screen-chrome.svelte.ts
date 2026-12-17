@@ -41,6 +41,18 @@ function edgeChrome(edge: Edge) {
 
 	const attach: Attachment<HTMLElement> = (element) => {
 		const remeasure = () => measure(element);
+		// Every scroll in the app reaches a sticky bar's capture listener, often
+		// several per frame (nested lists, momentum). Measuring on each one read
+		// layout and woke the clearance readers far more often than anything
+		// can paint, so scrolling coalesces to one measure per frame.
+		let scrollFrame = 0;
+		const remeasureOnScroll = () => {
+			if (scrollFrame) return;
+			scrollFrame = requestAnimationFrame(() => {
+				scrollFrame = 0;
+				measure(element);
+			});
+		};
 		clearances.set(element, 0);
 		element.dataset.screenChrome = edge;
 		const movesWithItsScroller =
@@ -51,7 +63,7 @@ function edgeChrome(edge: Edge) {
 		element.addEventListener("introend", remeasure);
 		element.addEventListener("outrostart", remeasure);
 		if (movesWithItsScroller)
-			window.addEventListener("scroll", remeasure, {
+			window.addEventListener("scroll", remeasureOnScroll, {
 				capture: true,
 				passive: true,
 			});
@@ -60,7 +72,10 @@ function edgeChrome(edge: Edge) {
 			window.removeEventListener("resize", remeasure);
 			element.removeEventListener("introend", remeasure);
 			element.removeEventListener("outrostart", remeasure);
-			window.removeEventListener("scroll", remeasure, { capture: true });
+			window.removeEventListener("scroll", remeasureOnScroll, {
+				capture: true,
+			});
+			cancelAnimationFrame(scrollFrame);
 			clearances.delete(element);
 			delete element.dataset.screenChrome;
 		};

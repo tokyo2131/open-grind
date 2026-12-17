@@ -102,7 +102,7 @@ export class CallRoom extends DurableObject<Env> {
 		await this.ctx.storage.setAlarm(expires);
 	}
 
-	async fetch(): Promise<Response> {
+	override async fetch(): Promise<Response> {
 		const state = await this.ctx.storage.get<State>("room");
 		if (
 			!state ||
@@ -115,7 +115,7 @@ export class CallRoom extends DurableObject<Env> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
+	override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
 		const state = await this.ctx.storage.get<State>("room");
 		if (
 			!state ||
@@ -187,12 +187,12 @@ export class CallRoom extends DurableObject<Env> {
 		}
 	}
 
-	async webSocketClose(ws: WebSocket) {
+	override async webSocketClose(ws: WebSocket) {
 		const role: unknown = ws.deserializeAttachment();
 		if (role === 0 || role === 1) await this.alarm();
 	}
 
-	async alarm() {
+	override async alarm() {
 		await this.ctx.storage.deleteAll();
 		for (const socket of this.ctx.getWebSockets()) {
 			if (socket.readyState !== WebSocket.OPEN) continue;

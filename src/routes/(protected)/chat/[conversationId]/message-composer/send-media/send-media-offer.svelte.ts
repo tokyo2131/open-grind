@@ -1,6 +1,7 @@
 import { createContext, onDestroy, untrack } from "svelte";
 import { toast } from "svelte-sonner";
 
+import { registerAccountCache } from "#lib/api/account-caches.ts";
 import {
 	chatMediaFailureMessage,
 	uploadChatMediaFile,
@@ -17,6 +18,7 @@ import {
 	type ScreenedMedia,
 	screenMedia,
 } from "#lib/platform/media-intake.svelte.ts";
+import { Generation } from "#lib/util/generation.ts";
 import { createSerialQueue } from "#lib/util/serial-queue.ts";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import { sendNowDraft } from "../attachments/media/media-messages";
@@ -38,24 +40,23 @@ async function upload({ media, inspection }: ScreenedMedia): Promise<number> {
 
 export class SendMediaOffer {
 	items = $state<OfferedMedia[]>([]);
-	#conversationId = $state<string | null>(null);
+	#activeConversationId = $state<string | null>(null);
 	#composers = $state.raw<MessageComposerContext[]>([]);
+	readonly #selections = new Generation();
 
 	get sendable(): boolean {
-		const composer = this.#composer();
-		return composer !== undefined && !composer().disabled;
+		return this.#composer() !== undefined;
 	}
 
 	#composer(): MessageComposerContext | undefined {
-		return this.#composers.findLast(
-			(composer) => composer().conversationId === this.#conversationId,
-		);
-	}
-
-	#lent(conversationId: string): boolean {
-		return this.#composers.some(
-			(composer) => composer().conversationId === conversationId,
-		);
+		return this.#composers.findLast((composer) => {
+			const { conversationId, disabled, recording } = composer();
+			return (
+				conversationId === this.#activeConversationId &&
+				!disabled &&
+				!recording
+			);
+		});
 	}
 
 	lend(composer: MessageComposerContext): void {
@@ -76,14 +77,20 @@ export class SendMediaOffer {
 		conversationId: string;
 		media: PickedMedia[];
 	}): Promise<void> {
-		const screened = await screenMedia({ media, videos: true });
-		if (screened.length === 0) return;
-		if (!this.#lent(conversationId)) {
+		const scope = this.#selections.current;
+		const ownsScope = () =>
+			!this.#selections.isStale(scope) &&
+			this.#activeConversationId === conversationId;
+		const isCurrent = () => ownsScope() && this.#composer() !== undefined;
+		if (!isCurrent()) {
+			await discardStagedMedia(media);
+			return;
+		}
+		const screened = await screenMedia({ media, videos: true, isCurrent });
+		if (!isCurrent()) {
 			await discardStagedMedia(screened.map((item) => item.media));
 			return;
 		}
-		if (this.#conversationId !== conversationId) this.cancel();
-		this.#conversationId = conversationId;
 		const start = this.items.length;
 		this.items.push(
 			...screened.map((item) => ({
@@ -93,14 +100,19 @@ export class SendMediaOffer {
 			})),
 		);
 		for (const item of this.items.slice(start)) {
-			if (item.previewing) void this.#loadPreview(item);
+			if (item.previewing) void this.#loadPreview(item, ownsScope);
 		}
 	}
 
-	async #loadPreview(item: OfferedMedia): Promise<void> {
+	async #loadPreview(
+		item: OfferedMedia,
+		isCurrent: () => boolean,
+	): Promise<void> {
 		try {
-			item.preview = await previewMedia(item.media);
+			const preview = await previewMedia(item.media);
+			if (isCurrent()) item.preview = preview;
 		} catch (error) {
+			if (!isCurrent()) return;
 			console.error(error);
 			toast.error(
 				uploadRefusalMessage({
@@ -111,14 +123,19 @@ export class SendMediaOffer {
 			this.items = this.items.filter((offered) => offered !== item);
 			void discardStagedMedia([item.media]);
 		} finally {
-			item.previewing = false;
+			if (isCurrent()) item.previewing = false;
 		}
 	}
 
 	send(): void {
 		const composer = this.#composer();
-		if (composer === undefined) return;
+		if (
+			composer === undefined ||
+			this.items.some((item) => item.previewing)
+		)
+			return;
 		const items = this.items;
+		this.#selections.next();
 		this.items = [];
 		const inTurn = createSerialQueue();
 		void composer().sendMessages(
@@ -133,14 +150,18 @@ export class SendMediaOffer {
 	}
 
 	cancel(): void {
+		this.#selections.next();
 		const items = this.items;
 		this.items = [];
-		void discardStagedMedia(items.map(({ media }) => media));
+		if (items.length > 0)
+			void discardStagedMedia(items.map(({ media }) => media));
 	}
 
 	keepFor(conversationId: string | null): void {
 		untrack(() => {
-			if (this.#conversationId !== conversationId) this.cancel();
+			if (this.#activeConversationId === conversationId) return;
+			this.#activeConversationId = conversationId;
+			this.cancel();
 		});
 	}
 }
@@ -152,6 +173,12 @@ export { getSendMediaOffer };
 export function provideSendMediaOffer(): SendMediaOffer {
 	const offer = new SendMediaOffer();
 	setSendMediaOffer(offer);
-	onDestroy(() => offer.cancel());
+	const unregister = registerAccountCache({
+		reset: () => offer.keepFor(null),
+	});
+	onDestroy(() => {
+		unregister();
+		offer.keepFor(null);
+	});
 	return offer;
 }

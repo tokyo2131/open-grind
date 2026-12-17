@@ -162,6 +162,7 @@ describe("AlbumContentReply", () => {
 
 		expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(7, {
 			fresh: true,
+			signal: expect.any(AbortSignal),
 		});
 	});
 
@@ -187,9 +188,10 @@ describe("AlbumContentReply", () => {
 
 		await fireEvent.click(button);
 		await vi.waitFor(() => {
-			expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(7, {
-				fresh: true,
-			});
+			expect(lightbox.loadAlbumSlides).toHaveBeenCalledExactlyOnceWith(
+				7,
+				{ fresh: true, signal: expect.any(AbortSignal) },
+			);
 			expect(button.hasAttribute("disabled")).toBe(false);
 		});
 		expect(lightbox.openAlbumLightbox).not.toHaveBeenCalled();

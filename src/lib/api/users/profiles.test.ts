@@ -32,15 +32,18 @@ import {
 	onProfileEdit,
 	patchOwnProfile,
 	ProfileUnavailableError,
-	type ProfileUpdate,
 	saveProfilePhotos,
 	updateOwnProfile,
 	uploadProfilePhoto,
 } from "#lib/api/users/profiles.ts";
 import { resetNowForTesting, setNowForTesting } from "#lib/util/clock.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
-
-const PROFILE_ID = 123;
+import {
+	fullProfile,
+	maskedProfile,
+	PROFILE_ID,
+	update,
+} from "./profiles-test-fixtures";
 
 function ok(data: unknown) {
 	return {
@@ -78,71 +81,6 @@ function httpError(status: number, body: unknown) {
 			throw new Error(`API request failed with status ${status}`);
 		},
 		text: () => (typeof body === "string" ? body : JSON.stringify(body)),
-	};
-}
-
-function update(patch: Partial<ProfileUpdate> = {}): ProfileUpdate {
-	return { approximateDistance: false, profileTags: [], ...patch };
-}
-
-function fullProfile() {
-	return {
-		profileId: PROFILE_ID,
-		age: 25,
-		socialNetworks: {
-			twitter: { userId: "tw" },
-			facebook: { userId: "fb" },
-		},
-		medias: [{ mediaHash: "a" }, { mediaHash: "b" }],
-	};
-}
-
-function maskedProfile(displayName: string) {
-	const emptied = Object.fromEntries(
-		[
-			"aboutMe",
-			"age",
-			"ethnicity",
-			"relationshipStatus",
-			"bodyType",
-			"sexualPosition",
-			"hivStatus",
-			"lastTestedDate",
-			"height",
-			"weight",
-			"seen",
-			"onlineUntil",
-			"distance",
-			"profileImageMediaHash",
-			"identity",
-			"lastChatTimestamp",
-			"lastViewed",
-			"nsfw",
-			"lastUpdatedTime",
-			"genders",
-			"pronouns",
-			"tapType",
-			"lastReceivedTapTimestamp",
-		].map((field) => [field, null]),
-	);
-	return {
-		...emptied,
-		profileId: PROFILE_ID,
-		displayName,
-		showAge: false,
-		showDistance: false,
-		approximateDistance: false,
-		isFavorite: false,
-		isNew: false,
-		tapped: false,
-		grindrTribes: [],
-		lookingFor: [],
-		medias: [],
-		hashtags: [],
-		profileTags: [],
-		meetAt: [],
-		vaccines: [],
-		socialNetworks: {},
 	};
 }
 
@@ -421,6 +359,59 @@ describe("updateOwnProfile", () => {
 		const cached = await getProfile(PROFILE_ID);
 		expect(cached.displayName).toBe("Neo");
 		expect(cached.aboutMe).toBe("the one");
+	});
+
+	it("keeps every saved field on the next read and tells open screens", async () => {
+		await getProfile(PROFILE_ID);
+		const edits: { profileId: number; patch: Partial<Profile> }[] = [];
+		const unsubscribe = onProfileEdit((edit) => edits.push(edit));
+
+		await updateOwnProfile({
+			cacheProfileId: PROFILE_ID,
+			profile: update({
+				displayName: "Neo",
+				aboutMe: "the one",
+				age: 31,
+				showAge: false,
+				height: 183,
+				weight: 80_000,
+				profileTags: ["coffee"],
+				socialNetworks: { instagram: { userId: "ig" } },
+			}),
+		});
+		unsubscribe();
+
+		const cached = await getProfile(PROFILE_ID);
+		expect(cached).toMatchObject({
+			displayName: "Neo",
+			aboutMe: "the one",
+			age: 31,
+			showAge: false,
+			height: 183,
+			weight: 80_000,
+			profileTags: ["coffee"],
+		});
+		expect(cached.socialNetworks.instagram?.userId).toBe("ig");
+		expect(countRequests("/v7/profiles/")).toBe(1);
+		expect(edits).toHaveLength(1);
+		expect(edits[0]?.profileId).toBe(PROFILE_ID);
+	});
+
+	it("leaves the cached profile as it was when the save fails", async () => {
+		await getProfile(PROFILE_ID);
+		const before = await getProfile(PROFILE_ID);
+		fetchRestMock.mockImplementationOnce(() =>
+			Promise.resolve(httpError(500, { type: "urn:gr:err:server" })),
+		);
+
+		await updateOwnProfile({
+			cacheProfileId: PROFILE_ID,
+			profile: update({ displayName: "Neo", age: 99 }),
+		}).catch(() => undefined);
+
+		const after = await getProfile(PROFILE_ID);
+		expect(after.displayName).toBe(before.displayName);
+		expect(after.age).toBe(before.age);
 	});
 
 	it("merges a moderated edit made after the cache entry expired", async () => {

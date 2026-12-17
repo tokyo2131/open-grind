@@ -4,9 +4,15 @@ import z from "zod";
 
 import { backdropBlurCalibrationSchema } from "#lib/blur/calibration/decide.ts";
 import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
+import {
+	beginReadReceiptPreferenceWrite,
+	readReceiptPreferencePending,
+} from "#lib/chat/read-receipt-policy.ts";
 import { getRegionalSettings, t } from "#lib/i18n/index.ts";
+import { savedLocationsSchema } from "#lib/location/saved-locations.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { coarsenGeohash, geohashSchema } from "#lib/model/geohash.ts";
+import { hiddenInboxSchema } from "#lib/model/messaging/hidden-inbox.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -16,12 +22,19 @@ import {
 	regionalSettingsArrived,
 	regionalSettingsArrivedInTime,
 } from "#lib/platform/regional-settings.ts";
+import { beginPresenceRevocation } from "#lib/presence/presence-preferences.ts";
+import {
+	quietHoursActive,
+	quietHoursSchema,
+} from "#lib/presence/quiet-hours.ts";
+import { appearanceModeSchema } from "#lib/theme/appearance-mode.ts";
 import { appearanceSchema } from "#lib/theme/appearance.ts";
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
 
 const preferencesSchema = z.object({
 	appearance: appearanceSchema,
+	appearanceMode: appearanceModeSchema,
 	autoUpdateLocation: z.boolean().default(false),
 	backdropBlurCalibration: backdropBlurCalibrationSchema
 		.nullable()
@@ -34,6 +47,7 @@ const preferencesSchema = z.object({
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
+	hiddenInbox: hiddenInboxSchema,
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
@@ -42,9 +56,11 @@ const preferencesSchema = z.object({
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
+	savedLocations: savedLocationsSchema,
 	showMatureContent: z.boolean().default(false),
 	stayOnline: z.boolean().default(true),
 	incognitoMode: z.boolean().default(false),
+	quietHours: quietHoursSchema.nullable().default(null).catch(null),
 	systemUnitsPending: z.boolean().default(false),
 	units: unitSystemSchema.default("metric"),
 });
@@ -73,14 +89,21 @@ function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
 let cache: Preferences | null = null;
 let hydrating: Promise<Preferences> | null = null;
 
-// A precision-12 geohash is a few centimeters. The location APIs already
-// send the ~110 m cell from `coarsenGeohash`. Persist that cell so
-// preferences.data does not keep a finer fix than the app shares.
+// Persist only the coarse cell used by the location APIs, including saved
+// places parsed from older preferences that already contain a finer fix.
 function coarsePreferences(preferences: Preferences): Preferences {
-	if (preferences.geohash === null) return preferences;
-	const geohash = coarsenGeohash(preferences.geohash);
-	if (geohash === preferences.geohash) return preferences;
-	return { ...preferences, geohash };
+	const geohash =
+		preferences.geohash === null
+			? null
+			: coarsenGeohash(preferences.geohash);
+	let changed = geohash !== preferences.geohash;
+	const savedLocations = preferences.savedLocations.map((place) => {
+		const cell = coarsenGeohash(place.geohash);
+		if (cell === place.geohash) return place;
+		changed = true;
+		return { ...place, geohash: cell };
+	});
+	return changed ? { ...preferences, geohash, savedLocations } : preferences;
 }
 
 function publish(preferences: Preferences): void {
@@ -143,14 +166,11 @@ async function readFromDisk(): Promise<Preferences> {
 	const stored = await readStoredPreferences();
 	const snapped =
 		stored === undefined ? undefined : coarsePreferences(stored);
-	const geohashChanged =
-		stored !== undefined &&
-		snapped !== undefined &&
-		snapped.geohash !== stored.geohash;
-	if (snapped !== undefined && !snapped.systemUnitsPending) {
-		if (geohashChanged)
+	if (snapped !== undefined) {
+		// Precision migration should not wait for the native regional read.
+		if (snapped !== stored)
 			await writePreferences(snapped).catch(console.error);
-		return snapped;
+		if (!snapped.systemUnitsPending) return snapped;
 	}
 	const preferences = coarsePreferences(await withSystemUnits(snapped ?? {}));
 	if (!preferences.systemUnitsPending)
@@ -195,19 +215,87 @@ export async function hydratePreferences(): Promise<void> {
 	await getPreferences();
 }
 
+let pendingProfileViewRevocations = 0;
+
+export function profileViewSharingAllowed(): boolean {
+	return (
+		pendingProfileViewRevocations === 0 &&
+		snapshot.revealProfileViews &&
+		!snapshot.incognitoMode &&
+		!quietHoursActive(snapshot.quietHours)
+	);
+}
+
+export function readReceiptSharingAllowed(): boolean {
+	return (
+		!readReceiptPreferencePending() &&
+		snapshot.revealMessageRead &&
+		!snapshot.incognitoMode &&
+		!quietHoursActive(snapshot.quietHours)
+	);
+}
+
 export async function setPreferences(
 	newValues: Partial<Preferences>,
+	canWrite: () => boolean = () => true,
 ): Promise<void> {
+	if (!canWrite()) return;
+	const scheduleChange = newValues.quietHours !== undefined;
+	const finishPresenceRevocation =
+		newValues.stayOnline === false ||
+		newValues.incognitoMode === true ||
+		scheduleChange
+			? beginPresenceRevocation()
+			: undefined;
+	const revokesViews =
+		newValues.revealProfileViews === false ||
+		newValues.incognitoMode === true ||
+		scheduleChange;
+	if (revokesViews) pendingProfileViewRevocations++;
+	const finishReadPreference =
+		newValues.revealMessageRead !== undefined ||
+		newValues.incognitoMode !== undefined ||
+		scheduleChange
+			? beginReadReceiptPreferenceWrite()
+			: undefined;
+	try {
+		await enqueueWrite(async () => {
+			const oldValues = await getPreferences();
+			if (!canWrite()) return;
+			const preferences = preferencesSchema.parse({
+				...oldValues,
+				...newValues,
+				systemUnitsPending:
+					oldValues.systemUnitsPending &&
+					newValues.units === undefined,
+			});
+			await writePreferences(preferences);
+			if (canWrite()) publish(preferences);
+		});
+	} finally {
+		if (revokesViews) pendingProfileViewRevocations--;
+		finishReadPreference?.();
+		finishPresenceRevocation?.();
+	}
+}
+
+// Read-modify-write inside the write queue, so two quick edits to a list
+// preference (saved locations) never drop one another.
+export async function updatePreferences(
+	update: (current: Preferences) => Partial<Preferences>,
+	canWrite: () => boolean = () => true,
+): Promise<void> {
+	if (!canWrite()) return;
 	await enqueueWrite(async () => {
+		if (!canWrite()) return;
 		const oldValues = await getPreferences();
+		if (!canWrite()) return;
 		const preferences = preferencesSchema.parse({
 			...oldValues,
-			...newValues,
-			systemUnitsPending:
-				oldValues.systemUnitsPending && newValues.units === undefined,
+			...update(oldValues),
 		});
 		await writePreferences(preferences);
-		publish(preferences);
+		if (canWrite()) publish(preferences);
 	});
 }
 
@@ -224,8 +312,13 @@ const accountPreferenceKeys = [
 	"autoUpdateLocation",
 	"geohash",
 	"gridSearchFilters",
+	"hiddenInbox",
 	"notificationsEnabled",
+	"quietHours",
+	"revealMessageRead",
+	"revealProfileViews",
 	"rightNowFeedFilters",
+	"savedLocations",
 ] as const;
 
 export async function clearAccountPreferences(): Promise<void> {

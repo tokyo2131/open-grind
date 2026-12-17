@@ -65,7 +65,7 @@
 		<Button
 			variant={removed ? "secondary" : "destructive"}
 			size="icon-sm"
-			class="absolute top-1.5 right-1.5 rounded-full bg-background/80 scrim backdrop-filter-(--bd-veil) hover:bg-background dark:bg-background/80 dark:hover:bg-background"
+			class="absolute top-1.5 right-1.5 rounded-full after:absolute after:-inset-1.5 bg-background/80 scrim backdrop-filter-(--bd-veil) hover:bg-background dark:bg-background/80 dark:hover:bg-background"
 			tabindex={deleteFocusable ? undefined : -1}
 			onclick={onDelete}
 			aria-label={removed ? (undoLabel ?? deleteLabel) : deleteLabel}

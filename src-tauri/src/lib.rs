@@ -1,4 +1,6 @@
 pub mod api;
+#[cfg(target_os = "ios")]
+mod app_bundle;
 mod app_data;
 mod app_language;
 mod app_lock;
@@ -6,8 +8,6 @@ mod app_origin;
 #[cfg(any(mobile, target_os = "macos"))]
 mod app_settings;
 mod appearance;
-#[cfg(target_os = "ios")]
-mod native_glass;
 #[cfg(target_os = "linux")]
 mod appimage;
 #[cfg(any(target_os = "ios", test))]
@@ -32,6 +32,8 @@ pub mod media;
 mod media_drag;
 #[cfg(mobile)]
 mod media_picker;
+#[cfg(target_os = "ios")]
+mod native_glass;
 #[cfg(any(desktop, target_os = "ios"))]
 mod native_strings;
 #[cfg(any(target_os = "ios", test))]
@@ -293,6 +295,32 @@ pub fn run() {
             api::auth::sign_in_with_google,
             api::auth::sign_in_with_google_token,
             api::auth::backend_ready,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_consent,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_set_enabled,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_open_thread,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_read_thread,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_replace_thread,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::chat_archive_close_thread,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_open,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_close,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_enable,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_erase,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_list,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_add,
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::iphone_access::journal::private_journal_remove,
             api::auth::google_handoff_pending,
             api::auth::sign_in_with_google_handoff,
             api::auth::discard_google_handoff,
@@ -444,6 +472,8 @@ pub fn run() {
             native_glass::set_native_glass_dock,
             #[cfg(target_os = "ios")]
             native_glass::native_system_text_scale,
+            #[cfg(target_os = "ios")]
+            app_bundle::ios_release_version,
             appearance::webview_engine,
             regional::regional_settings,
             app_language::app_languages,
@@ -570,6 +600,14 @@ pub fn run() {
                     .expect("failed to build GrindrClient")
             });
 
+            #[cfg(target_os = "ios")]
+            storage::chat_archive_session::install_lifecycle(app.handle());
+            #[cfg(target_os = "ios")]
+            app.manage(storage::chat_archive_session::IphoneChatArchive::new(
+                &app.path().app_local_data_dir()?,
+                client.session_receiver().borrow().as_ref(),
+            ));
+
             {
                 let mut session_rx = client.session_receiver();
                 let mut stored = credentials;
@@ -589,6 +627,18 @@ pub fn run() {
                                 }),
                             )
                         };
+
+                        #[cfg(target_os = "ios")]
+                        {
+                            let account = next.as_ref().and_then(|credentials| {
+                                credentials.profile_id.as_deref()?.parse().ok()
+                            });
+                            if handle.state::<storage::chat_archive_session::IphoneChatArchive>()
+                                .observe(account).is_err()
+                            {
+                                tracing::warn!("[chat-archive] account cleanup was incomplete");
+                            }
+                        }
 
                         if next_restriction != restriction {
                             if let Some(r) = &next_restriction {

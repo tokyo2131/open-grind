@@ -1,5 +1,6 @@
 import path from "path";
 import tauriConfJson from "../src-tauri/tauri.conf.json";
+import iosConfJson from "../src-tauri/tauri.ios.conf.json";
 import { requireVersion } from "./lib/semver";
 import { versionOccurrences } from "./lib/version-occurrences";
 
@@ -18,15 +19,23 @@ if (versionCode % 10 !== 0) {
 	);
 }
 
+const iosBuildNumber = iosConfJson.bundle.iOS.bundleVersion;
+if (!/^[1-9][0-9]*$/.test(iosBuildNumber)) {
+	throw new Error(
+		"bundle.iOS.bundleVersion must be a positive integer string",
+	);
+}
+
 for (const { file, literal } of versionOccurrences({
 	version: configVersion,
 	code: versionCode,
+	iosBuildNumber,
 })) {
 	const text = await Bun.file(path.join(root, file)).text();
 	const copies = text.split(literal).length - 1;
 	if (copies !== 1) {
 		throw new Error(
-			`${file} holds ${copies} copies of ${JSON.stringify(literal)}, expected 1: every version copy must match tauri.conf.json (${configVersion}, versionCode ${versionCode})`,
+			`${file} holds ${copies} copies of ${JSON.stringify(literal)}, expected 1: every version copy must match tauri.conf.json (${configVersion}, Android versionCode ${versionCode}, iOS build ${iosBuildNumber})`,
 		);
 	}
 }
@@ -42,4 +51,6 @@ if (!isDev) {
 	);
 }
 
-console.log(`version ${configVersion} (versionCode ${versionCode}) ok`);
+console.log(
+	`version ${configVersion} (Android ${versionCode}; iOS ${iosBuildNumber}) ok`,
+);

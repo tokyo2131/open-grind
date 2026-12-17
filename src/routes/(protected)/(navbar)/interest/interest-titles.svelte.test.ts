@@ -39,10 +39,10 @@ afterEach(async () => {
 
 describe("interest layout", () => {
 	it.each([
-		["/interest/taps", "Taps — Open Grind"],
-		["/interest/views", "Views — Open Grind"],
+		["/interest/taps", "Taps — Nightgilt"],
+		["/interest/views", "Views — Nightgilt"],
 	])("titles %s as %s, replacing the previous title", (pathname, title) => {
-		document.title = "Edit Album — Open Grind";
+		document.title = "Edit Album — Nightgilt";
 
 		openInterest(pathname);
 
@@ -55,7 +55,7 @@ describe("interest layout", () => {
 		(page.url as URL).pathname = "/interest/views";
 		flushSync();
 
-		expect(document.title).toBe("Views — Open Grind");
+		expect(document.title).toBe("Views — Nightgilt");
 
 		await setLocale({ locale: "en-XA" });
 

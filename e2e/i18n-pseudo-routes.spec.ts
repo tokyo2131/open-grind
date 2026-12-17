@@ -1,4 +1,3 @@
-import { openRightNowFromGrid } from "./support/right-now";
 import { expect, type Page, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
 import { sep } from "node:path";
@@ -15,6 +14,7 @@ import {
 } from "./support/app";
 import { AVATAR_HOST, CHAT_MEDIA_HOST, serveImages } from "./support/media";
 import { readPseudoText } from "./support/pseudo";
+import { openRightNowFromGrid } from "./support/right-now";
 
 test.use({ baseURL: DEV_SERVER_URL });
 

@@ -116,3 +116,83 @@ describe("Interest layout", () => {
 		expect(clicksPrevented).toEqual([true, false]);
 	});
 });
+
+describe("Interest tab highlight", () => {
+	it("is positioned against the tab row, not the whole header with the Right Now link", () => {
+		renderLayout();
+		const chip = document.querySelector<HTMLElement>(
+			'[data-slot="interest-tab-chip"]',
+		);
+		expect(chip).not.toBeNull();
+		let containing = chip?.parentElement ?? null;
+		while (
+			containing &&
+			!/(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(
+				containing.className,
+			)
+		)
+			containing = containing.parentElement;
+		expect(containing?.getAttribute("role")).toBe("tablist");
+		expect(
+			containing?.contains(
+				screen.getByRole("link", { name: "Right Now" }),
+			),
+		).toBe(false);
+	});
+});
+
+describe("Interest header clearance fallback", () => {
+	it("covers the safe area, the Right Now row and the tab row before the header is measured", async () => {
+		const { default: source } = await import("./+layout.svelte?raw");
+		const fallback = /--interest-header-clearance:\s*calc\(([^;]*)\);/.exec(
+			source,
+		)?.[1];
+		expect(fallback).toBeDefined();
+		expect(fallback).toContain("var(--safe-area-top");
+		expect(fallback).toContain("var(--control-growth");
+		const rem = Number(/([\d.]+)rem/.exec(fallback ?? "")?.[1]);
+		// pt-fixed-header 1rem + min-h-11 2.75rem + mb-1 0.25rem + h-9 2.25rem + pb-2 0.5rem
+		expect(rem).toBeGreaterThanOrEqual(6.75);
+	});
+});
+
+describe("Interest footer clearance", () => {
+	it("clears the nav plus the floating scroll-to-top chip in both panes", async () => {
+		const { default: layout } = await import("./+layout.svelte?raw");
+		const footer = /--interest-footer-clearance:\s*calc\(([^;]*)\);/.exec(
+			layout,
+		)?.[1];
+		expect(footer).toContain("var(--nav-clear)");
+		expect(footer).toContain("var(--safe-area-bottom");
+		// ScrollJumpButton icon-lg is size-10 (2.5rem); leave breathing room.
+		expect(Number(/([\d.]+)rem/.exec(footer ?? "")?.[1])).toBeGreaterThan(2.5);
+
+		const panes = await Promise.all([
+			import("./views/ViewsGrid.svelte?raw"),
+			import("./taps/TapsReceivedList.svelte?raw"),
+		]);
+		for (const { default: pane } of panes) {
+			expect(pane).toContain("pb-(--interest-footer-clearance)");
+			expect(pane).toContain("scroll-pb-(--interest-footer-clearance)");
+			expect(pane).not.toMatch(/\bpb-nav-clear\b/);
+		}
+	});
+});
+
+describe("Activity header layout", () => {
+	it("styles the switch to Right Now like the Right Now header's switch back to Interest", async () => {
+		renderLayout();
+		const link = screen.getByRole("link", { name: "Right Now" });
+		expect(link.dataset.slot).toBe("activity-section-switch");
+
+		const { default: rightNow } = await import(
+			"../right-now/top-bar/QuickFilters.svelte?raw"
+		);
+		const other = /data-slot="activity-section-switch"\s*class="([^"]*)"/.exec(
+			rightNow,
+		)?.[1];
+		expect(other).toBeDefined();
+		for (const name of other!.split(/\s+/))
+			expect(link.classList).toContain(name);
+	});
+});

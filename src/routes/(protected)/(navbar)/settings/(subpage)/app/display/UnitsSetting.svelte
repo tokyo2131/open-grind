@@ -17,6 +17,7 @@
 	);
 
 	let pending = $state<UnitSystem | null>(null);
+	let revision = 0;
 	const value = $derived(pending ?? preferencesSnapshot().units);
 </script>
 
@@ -37,13 +38,18 @@
 			(next: string) => {
 				const units = next as UnitSystem;
 				pending = units;
-				setPreferences({ units }).catch((error) => {
-					pending = null;
-					showErrorToast({
-						label: t("settings.setting.errors.saveFailed"),
-						error,
+				const current = ++revision;
+				setPreferences({ units })
+					.catch((error) => {
+						if (current !== revision) return;
+						showErrorToast({
+							label: t("settings.setting.errors.saveFailed"),
+							error,
+						});
+					})
+					.finally(() => {
+						if (current === revision) pending = null;
 					});
-				});
 			}
 		}
 	>

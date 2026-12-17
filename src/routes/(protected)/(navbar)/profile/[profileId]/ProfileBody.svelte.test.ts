@@ -82,3 +82,13 @@ describe("ProfileBody", () => {
 		expect(row && within(row).queryByTitle("Visiting")).not.toBeNull();
 	});
 });
+
+describe("ProfileBody profile ID", () => {
+	it("shows the profile's ID as visible, selectable text", () => {
+		const container = renderBody({});
+
+		const id = container.querySelector("[data-slot=profile-id]");
+		expect(id?.textContent?.trim()).toBe(`ID: ${PROFILE_ID}`);
+		expect(id?.className).toContain("select-text");
+	});
+});

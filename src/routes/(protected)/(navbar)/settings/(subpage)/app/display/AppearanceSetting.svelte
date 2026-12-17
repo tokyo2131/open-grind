@@ -1,8 +1,15 @@
 <script lang="ts">
+	import { onDestroy } from "svelte";
+
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
 	import {
 		preferencesLoaded,
 		preferencesSnapshot,
-		setPreferences,
+		updatePreferences,
 	} from "#lib/app-data/preferences.svelte.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -17,25 +24,46 @@
 		editColors,
 		PRESET_COLORS,
 		removeTheme,
+		SAVED_THEME_LIMIT,
 		selectSavedTheme,
 		storeTheme,
 		type ThemeColors,
 		themeTokens,
 	} from "#lib/theme/appearance.ts";
+	import {
+		PaletteChangedError,
+		sameSavedPalette,
+		type SavedPalette,
+		savedPalette,
+		writeSavedPalette,
+	} from "#lib/theme/palette-preferences.ts";
+	import {
+		type AppearanceDockStatus,
+		observeAppearanceDock,
+	} from "./appearance-dock-status";
+	import DisplayBackup from "./DisplayBackup.svelte";
+	import ThemeBackup from "./ThemeBackup.svelte";
 
 	const ios = currentPlatform() === "ios";
 	let draft = $state<Appearance>({ ...DEFAULT_APPEARANCE, savedThemes: [] });
 	let dirty = $state(false);
 	let busy = $state(false);
-	let failed = $state(false);
-	let saved = $state(false);
+	let failure = $state<"saveFailed" | "undoFailed" | "paletteChanged" | null>(
+		null,
+	);
+	let saved = $state<"applied" | "undone" | null>(null);
+	type PaletteUndo = {
+		before: SavedPalette;
+		after: SavedPalette;
+		epoch: number;
+	};
+	let lastSave = $state.raw<PaletteUndo | null>(null);
+	let mounted = true;
 	let name = $state("");
 	let confirmDelete = $state(false);
 	let glassBusy = $state(false);
 	let glassFailed = $state(false);
-	let dockStatus = $state<
-		"nativeGlassActive" | "nativeGlassFallback" | "nativeGlassHidden"
-	>("nativeGlassHidden");
+	let dockStatus = $state<AppearanceDockStatus>("nativeGlassHidden");
 	const nativeGlass = $derived(preferencesSnapshot().appearance.nativeGlass);
 	const colors = $derived(colorsOf(draft));
 	const active = $derived(
@@ -48,6 +76,28 @@
 			.join(";"),
 	);
 	const fields = ["accent", "background", "glass"] as const;
+	const paletteCurrent = $derived(
+		lastSave !== null &&
+			sameSavedPalette(
+				savedPalette(preferencesSnapshot().appearance),
+				lastSave.after,
+			),
+	);
+	const canUndo = $derived(
+		paletteCurrent && !dirty && name === (active?.name ?? ""),
+	);
+
+	onDestroy(() => {
+		mounted = false;
+	});
+	$effect(() =>
+		registerAccountCache({
+			reset: () => {
+				lastSave = null;
+				cancel();
+			},
+		}),
+	);
 
 	function clone(value: Appearance): Appearance {
 		return {
@@ -56,50 +106,19 @@
 		};
 	}
 	$effect(() => {
-		if (!ios) return;
-		function readDock() {
-			const docks = document.querySelectorAll<HTMLElement>(
-				'[data-slot="navbar"] .reference-tabs',
-			);
-			const visibleDock = Array.from(docks).find((dock) => {
-				const rect = dock.getBoundingClientRect();
-				return (
-					rect.width > 0 &&
-					rect.height > 0 &&
-					dock.contains(
-						document.elementFromPoint(
-							rect.x + rect.width / 2,
-							rect.y + rect.height / 2,
-						),
-					)
-				);
+		if (ios)
+			return observeAppearanceDock((status) => {
+				dockStatus = status;
 			});
-			dockStatus = !visibleDock
-				? "nativeGlassHidden"
-				: visibleDock.hasAttribute("data-native-painted")
-					? "nativeGlassActive"
-					: "nativeGlassFallback";
-		}
-		readDock();
-		const observer = new MutationObserver(readDock);
-		observer.observe(document.body, {
-			subtree: true,
-			childList: true,
-			attributes: true,
-			attributeFilter: ["data-native-painted", "hidden", "inert"],
-		});
-		return () => observer.disconnect();
 	});
+
 	async function setNativeGlass(checked: boolean) {
 		glassBusy = true;
 		glassFailed = false;
 		try {
-			await setPreferences({
-				appearance: {
-					...preferencesSnapshot().appearance,
-					nativeGlass: checked,
-				},
-			});
+			await updatePreferences(({ appearance }) => ({
+				appearance: { ...appearance, nativeGlass: checked },
+			}));
 		} catch {
 			glassFailed = true;
 		} finally {
@@ -117,8 +136,8 @@
 	});
 	function update(next: Appearance) {
 		dirty = true;
-		saved = false;
-		failed = false;
+		saved = null;
+		failure = null;
 		confirmDelete = false;
 		draft = next;
 	}
@@ -140,30 +159,50 @@
 		update(selectSavedTheme(draft, theme));
 		name = theme.name;
 	}
-	async function commit(next: Appearance) {
+	async function changePalette(next: SavedPalette, undo?: PaletteUndo) {
 		if (busy || glassBusy || !preferencesLoaded()) return;
+		const before =
+			undo?.after ?? savedPalette(preferencesSnapshot().appearance);
+		const epoch = undo?.epoch ?? accountEpoch();
+		const stillCurrent = () => mounted && isAccountEpochCurrent(epoch);
 		busy = true;
-		saved = false;
-		failed = false;
+		saved = null;
+		failure = null;
 		try {
-			await setPreferences({
-				appearance: { ...clone(next), nativeGlass },
-			});
-			draft = clone(next);
-			dirty = false;
-			saved = true;
-		} catch {
-			failed = true;
+			await writeSavedPalette({ expected: before, next, stillCurrent });
+			if (!stillCurrent()) return;
+			if (undo) lastSave = null;
+			else if (!sameSavedPalette(before, next))
+				lastSave = { before, after: next, epoch };
+			cancel();
+			saved = undo ? "undone" : "applied";
+		} catch (error) {
+			if (!stillCurrent()) return;
+			if (error instanceof PaletteChangedError) {
+				if (undo) lastSave = null;
+				failure = "paletteChanged";
+			} else {
+				// A storage failure leaves the previous change available to retry.
+				failure = undo ? "undoFailed" : "saveFailed";
+			}
 		} finally {
 			busy = false;
 		}
+	}
+	function commit(next: Appearance) {
+		return changePalette(savedPalette(next));
+	}
+	function undo() {
+		if (lastSave && canUndo)
+			return changePalette(lastSave.before, lastSave);
 	}
 	async function saveNamed(asNew = false) {
 		const title = name.trim();
 		if (
 			!title ||
 			busy ||
-			((!active || asNew) && draft.savedThemes.length >= 24)
+			((!active || asNew) &&
+				draft.savedThemes.length >= SAVED_THEME_LIMIT)
 		)
 			return;
 		const id = !asNew && active ? active.id : crypto.randomUUID();
@@ -176,8 +215,8 @@
 			draft.savedThemes.find((theme) => theme.id === draft.activeThemeId)
 				?.name ?? "";
 		dirty = false;
-		failed = false;
-		saved = false;
+		failure = null;
+		saved = null;
 		confirmDelete = false;
 	}
 	async function deleteActive() {
@@ -188,7 +227,6 @@
 		}
 		const next = removeTheme(draft, active.id);
 		confirmDelete = false;
-		name = "";
 		await commit(next);
 	}
 </script>
@@ -315,7 +353,7 @@
 			>
 			<p class="help">
 				{t(
-					!active && draft.savedThemes.length >= 24
+					!active && draft.savedThemes.length >= SAVED_THEME_LIMIT
 						? "settings.app.appearance.themeLimit"
 						: "settings.app.appearance.saveNamedHelp",
 				)}
@@ -333,7 +371,8 @@
 					type="button"
 					class="secondary"
 					disabled={!name.trim() ||
-						(!active && draft.savedThemes.length >= 24)}
+						(!active &&
+							draft.savedThemes.length >= SAVED_THEME_LIMIT)}
 					onclick={() => void saveNamed()}
 					>{t(
 						active
@@ -345,7 +384,7 @@
 						type="button"
 						class="secondary"
 						disabled={!name.trim() ||
-							draft.savedThemes.length >= 24}
+							draft.savedThemes.length >= SAVED_THEME_LIMIT}
 						onclick={() => void saveNamed(true)}
 						>{t("settings.app.appearance.saveCopy")}</button
 					><button
@@ -373,14 +412,29 @@
 				>
 			</div>
 		{/if}
+		{#if lastSave}
+			<button
+				type="button"
+				class="secondary"
+				disabled={!canUndo}
+				onclick={() => void undo()}
+				>{t("settings.app.appearance.undo")}</button
+			>
+		{/if}
 		{#if busy}<p role="status">
 				{t("settings.app.appearance.saving")}
-			</p>{:else if failed}<p role="alert" class="delete">
-				{t("settings.app.appearance.saveFailed")}
+			</p>{:else if failure}<p role="alert" class="delete">
+				{t(`settings.app.appearance.${failure}`)}
 			</p>{:else if saved}<p role="status">
-				{t("settings.app.appearance.applied")}
+				{t(`settings.app.appearance.${saved}`)}
 			</p>{/if}
 	</fieldset>
+	<DisplayBackup
+		disabled={busy || glassBusy || dirty || name !== (active?.name ?? "")}
+	/>
+	<ThemeBackup
+		disabled={busy || glassBusy || dirty || name !== (active?.name ?? "")}
+	/>
 </section>
 
 <style lang="postcss">

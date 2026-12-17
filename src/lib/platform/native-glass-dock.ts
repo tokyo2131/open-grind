@@ -55,7 +55,11 @@ export function nativeDockPayload(
 	);
 	if (links.length !== 4) return null;
 	const active = links.findIndex((link) => link.dataset.active === "true");
-	if (active < 0 || links.filter((link) => link.dataset.active === "true").length !== 1) return null;
+	if (
+		active < 0 ||
+		links.filter((link) => link.dataset.active === "true").length !== 1
+	)
+		return null;
 	// Only paint above the currently visible, unobstructed navigation.
 	const rtl = getComputedStyle(dock).direction === "rtl";
 	for (const [index, link] of links.entries()) {
@@ -98,6 +102,52 @@ let nextPaintToken = 0;
 const paintAttribute = "data-native-painted";
 const paintLeaseMs = 1500;
 const fallbackDeadlineMs = 1850;
+const handoffMs = 350;
+const blockingSelector =
+	'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]';
+
+type PaintClaim = DockPayload & { paintToken: string; paintDeadlineMs: number };
+const replyTimedOut = Symbol("native dock reply timed out");
+
+async function dockReply(
+	payload: PaintClaim | { hideToken: string },
+): Promise<boolean | typeof replyTimedOut> {
+	let watchdog: number | undefined;
+	try {
+		return await Promise.race([
+			invoke<boolean>("set_native_glass_dock", { payload }),
+			new Promise<typeof replyTimedOut>((resolve) => {
+				watchdog = window.setTimeout(
+					() => resolve(replyTimedOut),
+					fallbackDeadlineMs,
+				);
+			}),
+		]);
+	} finally {
+		window.clearTimeout(watchdog);
+	}
+}
+
+// When one NavBar unmounts and another mounts (Browse -> Inbox swaps the
+// layout that owns the dock), the outgoing dock leaves its native paint
+// claim here briefly instead of hiding it. The incoming dock adopts it, so
+// UIKit keeps drawing one bar rather than hiding, showing the HTML pill and
+// repainting. Unclaimed, it is hidden after handoffMs; UIKit's own lease
+// still expires it regardless.
+let handoff: {
+	token: string;
+	timer: number;
+	releaseFallback: () => void;
+} | null = null;
+
+function takeHandoff(): string | undefined {
+	if (!handoff) return undefined;
+	window.clearTimeout(handoff.timer);
+	const { token, releaseFallback } = handoff;
+	releaseFallback();
+	handoff = null;
+	return token;
+}
 
 /** Paint and forward native tab taps only while the underlying links are usable. */
 export function startNativeGlassDock(
@@ -112,7 +162,10 @@ export function startNativeGlassDock(
 	let epoch = 0;
 	let token: string | undefined;
 	let privacyVerified = false;
+	let privacyKnown = false;
 	let bridgeStalled = false;
+	let recoveryUsed = false;
+	let adoptWatchdog: number | undefined;
 
 	function releasePaint(owner: string): void {
 		if (dock.getAttribute(paintAttribute) === owner)
@@ -129,24 +182,31 @@ export function startNativeGlassDock(
 		const owner = token;
 		token = undefined;
 		hiding = true;
-		const watchdog = window.setTimeout(() => {
-			bridgeStalled = true;
-			releasePaint(owner);
-		}, fallbackDeadlineMs);
+		const deadline = performance.now() + fallbackDeadlineMs;
 		try {
-			await invoke("set_native_glass_dock", {
-				payload: { hideToken: owner },
-			});
+			if ((await dockReply({ hideToken: owner })) === replyTimedOut)
+				stall();
 		} catch {
-			// If IPC stalls, allow the native lease to expire before repainting HTML.
-			await new Promise((resolve) => window.setTimeout(resolve, 1550));
+			// A rejected hide is not proof UIKit has removed the old claim.
+			const remaining = deadline - performance.now();
+			await new Promise((resolve) =>
+				window.setTimeout(
+					resolve,
+					Math.max(0, Math.min(1550, remaining)),
+				),
+			);
+			if (remaining <= 1550) stall();
 		} finally {
-			window.clearTimeout(watchdog);
 			releasePaint(owner);
 			hiding = false;
 			drain();
 		}
 	}
+	function stall(): void {
+		bridgeStalled = true;
+		pending = false;
+	}
+
 	function hide(): void {
 		epoch++;
 		pending = false;
@@ -154,7 +214,8 @@ export function startNativeGlassDock(
 	}
 	async function sync(): Promise<void> {
 		if (stopped) return;
-		if (running || hiding) {
+		if (running || hiding || (token && !privacyKnown)) {
+			// An adopted claim waits for this dock's own lock check.
 			pending = true;
 			return;
 		}
@@ -174,19 +235,20 @@ export function startNativeGlassDock(
 			dock.setAttribute(paintAttribute, owner);
 		running = true;
 		const paintDeadlineMs = Date.now() + paintLeaseMs;
-		// If the webview never receives an IPC response, preserve navigation
-		// after UIKit's absolute lease deadline rather than leaving a blank dock.
-		const watchdog = window.setTimeout(() => {
-			bridgeStalled = true;
-			pending = false;
-			releasePaint(owner);
-		}, fallbackDeadlineMs);
 		let mustHide = false;
 		try {
-			const painted = await invoke<boolean>("set_native_glass_dock", {
-				payload: { ...payload, paintToken: owner, paintDeadlineMs },
+			const painted = await dockReply({
+				...payload,
+				paintToken: owner,
+				paintDeadlineMs,
 			});
-			if (!painted) {
+			if (painted === replyTimedOut) {
+				// The native deadline is already past. Retire the ownership so
+				// neither a late reply nor the heartbeat can revive this claim.
+				stall();
+				releasePaint(owner);
+				token = undefined;
+			} else if (!painted) {
 				releasePaint(owner);
 				token = undefined;
 			} else {
@@ -200,7 +262,6 @@ export function startNativeGlassDock(
 		} catch {
 			mustHide = true;
 		} finally {
-			window.clearTimeout(watchdog);
 			running = false;
 			if (mustHide) void hideClaim();
 			else drain();
@@ -208,24 +269,65 @@ export function startNativeGlassDock(
 	}
 	const check = () => {
 		if (!enabled() || !nativeDockPayload(dock, appearance())) hide();
-		else void sync();
+		// A routine layout update is not a privacy interruption. Keep the
+		// fallback steady while a foreground lock check is in flight.
+		else if (!bridgeStalled) void sync();
 	};
+	function onVisibilityChange(): void {
+		if (
+			!bridgeStalled ||
+			recoveryUsed ||
+			stopped ||
+			running ||
+			hiding ||
+			document.visibilityState !== "visible" ||
+			!enabled() ||
+			!nativeDockPayload(dock, appearance())
+		) {
+			check();
+			return;
+		}
+
+		// One new attempt, on foreground only, after the old lease expired.
+		// Leave the web controls visible until this mount has a fresh lock verdict.
+		recoveryUsed = true;
+		privacyVerified = false;
+		const stamp = epoch;
+		void invoke<{ enabled?: boolean }>("app_lock_status")
+			.then((status) => {
+				if (
+					status?.enabled !== false ||
+					stopped ||
+					stamp !== epoch ||
+					!enabled() ||
+					!nativeDockPayload(dock, appearance())
+				)
+					return;
+				privacyVerified = true;
+				bridgeStalled = false;
+				void sync();
+			})
+			.catch(() => {});
+	}
+
 	// Heartbeat is a native lease, not an animation loop. A native timer removes
 	// stale chrome if the webview freezes, navigates away or stops communicating.
 	const timer = window.setInterval(check, 500);
 	const observer = new MutationObserver((records) => {
-		if (
-			document.querySelector(
-				'[aria-modal="true"], dialog[open], .pswp, [data-slot="app-lock"]',
-			)
-		) {
+		if (document.querySelector(blockingSelector)) {
 			hide();
 		} else if (
-			records.some(({ target, attributeName }) =>
-				dock.contains(target) ||
-				(["inert", "data-covered", "data-leaving", "hidden"].includes(attributeName ?? "") &&
-					target instanceof Element &&
-					target.contains(dock)),
+			records.some(
+				({ target, attributeName }) =>
+					dock.contains(target) ||
+					([
+						"inert",
+						"data-covered",
+						"data-leaving",
+						"hidden",
+					].includes(attributeName ?? "") &&
+						target instanceof Element &&
+						target.contains(dock)),
 			)
 		) {
 			check();
@@ -249,25 +351,73 @@ export function startNativeGlassDock(
 	});
 	const resize = new ResizeObserver(check);
 	resize.observe(dock);
-	document.addEventListener("visibilitychange", check);
+	document.addEventListener("visibilitychange", onVisibilityChange);
 	document.addEventListener("focusin", check);
 	document.addEventListener("focusout", check);
 	window.addEventListener("resize", check);
 	window.addEventListener("pagehide", hide);
 	// A failed or not-yet-hydrated lock read must never enable a native overlay.
+	const adopted = takeHandoff();
+	if (adopted) {
+		token = adopted;
+		dock.setAttribute(paintAttribute, adopted);
+		// Never leave an adopted claim hiding the web dock without a verdict.
+		adoptWatchdog = window.setTimeout(() => {
+			if (privacyKnown) return;
+			privacyKnown = true;
+			hide();
+		}, fallbackDeadlineMs);
+	}
 	void invoke<{ enabled?: boolean }>("app_lock_status")
 		.then((status) => {
 			privacyVerified = status?.enabled === false;
-			if (!stopped && privacyVerified) void sync();
 		})
-		.catch(() => {});
+		.catch(() => {})
+		.finally(() => {
+			window.clearTimeout(adoptWatchdog);
+			privacyKnown = true;
+			if (stopped) return;
+			pending = false;
+			if (privacyVerified) void sync();
+			else hide();
+		});
 	return () => {
 		stopped = true;
-		hide();
+		window.clearTimeout(adoptWatchdog);
+		const owner = token;
+		if (
+			owner &&
+			!running &&
+			!hiding &&
+			!bridgeStalled &&
+			enabled() &&
+			!document.querySelector(blockingSelector)
+		) {
+			// Navigation, not a block: let the next dock take over the paint.
+			token = undefined;
+			epoch++;
+			pending = false;
+			takeHandoff();
+			handoff = {
+				token: owner,
+				releaseFallback: () => releasePaint(owner),
+				timer: window.setTimeout(() => {
+					if (handoff?.token !== owner) return;
+					handoff = null;
+					// The old NavBar can stay mounted under another layout.
+					// Release its web paint marker after the native hide or
+					// the existing bridge watchdog, exactly like a normal hide.
+					token = owner;
+					void hideClaim();
+				}, handoffMs),
+			};
+		} else {
+			hide();
+		}
 		window.clearInterval(timer);
 		observer.disconnect();
 		resize.disconnect();
-		document.removeEventListener("visibilitychange", check);
+		document.removeEventListener("visibilitychange", onVisibilityChange);
 		document.removeEventListener("focusin", check);
 		document.removeEventListener("focusout", check);
 		window.removeEventListener("resize", check);

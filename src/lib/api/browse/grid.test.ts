@@ -6,6 +6,8 @@ const { fetchRestMock } = vi.hoisted(() => ({ fetchRestMock: vi.fn() }));
 
 vi.mock("#lib/api/transport.ts", () => ({ fetchRest: fetchRestMock }));
 
+const { clearAccountCaches } = await import("#lib/api/account-caches.ts");
+const { onlineRefreshedAt } = await import("#lib/presence/online-clock.ts");
 const { getCascadeV4 } = await import("./grid");
 
 function requestedParams() {
@@ -51,6 +53,17 @@ describe("getCascadeV4", () => {
 			pageNumber: 1,
 		});
 		expect(requestedParams().has("exploreGeoHash")).toBe(false);
+	});
+
+	it("cannot restart the heartbeat window for a replacement account", async () => {
+		const response = getCascadeV4({
+			nearbyGeoHash: encodeGeohash({ lat: 52.52, lon: 13.405 }),
+			pageNumber: 1,
+		});
+		clearAccountCaches();
+		await response;
+
+		expect(onlineRefreshedAt()).toBeNull();
 	});
 
 	it("leaves the other query fields untouched", async () => {

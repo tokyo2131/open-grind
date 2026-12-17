@@ -4,6 +4,14 @@
 	import { toast } from "svelte-sonner";
 
 	import { t } from "#lib/i18n/index.ts";
+	import {
+		canOpenAppSettings,
+		openAppSettings,
+	} from "#lib/platform/app-settings.ts";
+	import {
+		type CameraPermission,
+		watchCameraPermission,
+	} from "#lib/platform/camera-permission.ts";
 	import { discardStagedMedia } from "#lib/platform/media-file.ts";
 	import { stageFile } from "#lib/platform/media-intake.svelte.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -24,6 +32,32 @@
 	onDestroy(() => {
 		destroyed = true;
 	});
+
+	let cameraPermission = $state<CameraPermission>("unknown");
+	$effect(() => {
+		if (!iOS) return;
+		return watchCameraPermission((state) => (cameraPermission = state));
+	});
+
+	function openCamera() {
+		if (cameraPermission === "denied") {
+			toast.error(
+				t("chat.composer.attachments.media.errors.cameraBlocked"),
+				{
+					action: canOpenAppSettings()
+						? {
+								label: t(
+									"chat.composer.attachments.media.errors.openSettings",
+								),
+								onClick: openAppSettings,
+							}
+						: undefined,
+				},
+			);
+			return;
+		}
+		input?.click();
+	}
 
 	async function takePhoto(
 		event: Event & { currentTarget: HTMLInputElement },
@@ -72,7 +106,7 @@
 		type="button"
 		class="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-secondary px-2 text-sm font-medium focus-visible:ring-2"
 		disabled={staging || composer().disabled || composer().recording}
-		onclick={() => input?.click()}
+		onclick={openCamera}
 	>
 		<CameraIcon aria-hidden="true" class="size-5 shrink-0" />
 		{t(

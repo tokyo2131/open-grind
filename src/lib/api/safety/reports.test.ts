@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { fetchRestMock, callMethodMock, assignmentsOn } = vi.hoisted(() => ({
-	fetchRestMock: vi.fn(),
-	callMethodMock: vi.fn(),
-	assignmentsOn: new Set<string>(),
-}));
+const { fetchRestMock, callMethodMock, assignmentsOn, assignmentRead } =
+	vi.hoisted(() => ({
+		fetchRestMock: vi.fn(),
+		callMethodMock: vi.fn(),
+		assignmentsOn: new Set<string>(),
+		assignmentRead: vi.fn<(key: string) => Promise<boolean>>(),
+	}));
 
 vi.mock("#lib/api/transport.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/api/transport.ts")>()),
@@ -15,10 +17,10 @@ vi.mock("#lib/api/methods.ts", async (importOriginal) => ({
 	callMethod: callMethodMock,
 }));
 vi.mock("#lib/api/analytics/assignments.ts", () => ({
-	isAssignmentOn: ({ key }: { key: string }) =>
-		Promise.resolve(assignmentsOn.has(key)),
+	isAssignmentOn: ({ key }: { key: string }) => assignmentRead(key),
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import {
 	getProfileReport,
@@ -79,6 +81,9 @@ beforeEach(() => {
 	fetchRestMock.mockReset();
 	callMethodMock.mockReset();
 	assignmentsOn.clear();
+	assignmentRead
+		.mockReset()
+		.mockImplementation((key) => Promise.resolve(assignmentsOn.has(key)));
 	respond();
 });
 
@@ -329,6 +334,99 @@ describe("reportProfile", () => {
 				expect(requestedPaths()).toStrictEqual(["/v5/flags/42"]);
 			});
 		});
+	});
+});
+
+describe("reports across account reset", () => {
+	it.each([false, true])(
+		"does not dispatch when the account changed during the assignment read (%s)",
+		async (enabled) => {
+			let resolveAssignment!: (value: boolean) => void;
+			assignmentRead.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveAssignment = resolve;
+					}),
+			);
+			const pending = reportProfile({ profileId: PROFILE_ID, report });
+			const outcome = pending.catch((error: unknown) => error);
+			clearAccountCaches();
+			resolveAssignment(enabled);
+			const failure = await outcome;
+
+			expect(callMethodMock).not.toHaveBeenCalled();
+			expect(fetchRestMock).not.toHaveBeenCalled();
+			expect(failure).toMatchObject({ name: "AbortError" });
+		},
+	);
+
+	it.each(["not-a-live-token", null])(
+		"does not dispatch after the old account's preflight resolved: %s",
+		async (token) => {
+			assignmentsOn.add("right-now-moderation");
+			let resolvePreflight!: (value: string | null) => void;
+			callMethodMock.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolvePreflight = resolve;
+					}),
+			);
+			const pending = reportProfile({ profileId: PROFILE_ID, report });
+			const outcome = pending.catch((error: unknown) => error);
+			await vi.waitFor(() =>
+				expect(callMethodMock).toHaveBeenCalledOnce(),
+			);
+			clearAccountCaches();
+			resolvePreflight(token);
+			const failure = await outcome;
+
+			expect(fetchRestMock).not.toHaveBeenCalled();
+			expect(failure).toMatchObject({ name: "AbortError" });
+		},
+	);
+
+	it("does not refile the old account's report after a delayed refusal", async () => {
+		assignmentsOn.add("right-now-moderation");
+		callMethodMock.mockResolvedValue("not-a-live-token");
+		let reply!: () => void;
+		fetchRestMock.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					reply = () => resolve(restResponse({ status: 403 }));
+				}),
+		);
+		const pending = reportProfile({ profileId: PROFILE_ID, report });
+		const outcome = pending.catch((error: unknown) => error);
+		await vi.waitFor(() =>
+			expect(requestedPaths()).toEqual(["/v5/flags/42"]),
+		);
+		clearAccountCaches();
+		reply();
+		const failure = await outcome;
+
+		expect(requestedPaths()).toEqual(["/v5/flags/42"]);
+		expect(failure).toMatchObject({ name: "AbortError" });
+	});
+
+	it("does not read previous reports after the account changed during the assignment read", async () => {
+		let resolveAssignment!: (value: boolean) => void;
+		assignmentRead.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveAssignment = resolve;
+				}),
+		);
+		const pending = getRightNowPostReport({
+			postId: POST_ID,
+			profileId: PROFILE_ID,
+		});
+		const outcome = pending.catch((error: unknown) => error);
+		clearAccountCaches();
+		resolveAssignment(false);
+		const failure = await outcome;
+
+		expect(fetchRestMock).not.toHaveBeenCalled();
+		expect(failure).toMatchObject({ name: "AbortError" });
 	});
 });
 

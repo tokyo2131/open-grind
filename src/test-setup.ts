@@ -1,4 +1,33 @@
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
+
+// Node now exposes its own Web Storage globals, so the jsdom runner can leave
+// the Node stores in place. In browser suites use the actual document stores
+// and their Storage prototype, not a process-wide file or a fake storage map.
+const domWindow = (
+	globalThis as typeof globalThis & {
+		jsdom?: { window: Window & typeof globalThis };
+	}
+).jsdom?.window;
+if (domWindow) {
+	const storage = ["Storage", "localStorage", "sessionStorage"] as const;
+	const originals = storage.map(
+		(key) =>
+			[key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+	);
+	for (const key of storage) {
+		Object.defineProperty(globalThis, key, {
+			value: domWindow[key],
+			configurable: true,
+			writable: true,
+		});
+	}
+	afterAll(() => {
+		for (const [key, descriptor] of originals) {
+			if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+			else Reflect.deleteProperty(globalThis, key);
+		}
+	});
+}
 
 vi.mock("$app/env/public", () => ({
 	PUBLIC_BACKDROP_BLUR: undefined,

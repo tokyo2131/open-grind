@@ -31,6 +31,7 @@
 		installNativeInsets,
 		type NativeInsets,
 	} from "#lib/platform/native-insets.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { revealKeyboardFocus } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { installScrollGestureBridge } from "#lib/platform/scroll-gesture.ts";
 	import { applySoftKeyboardLayout } from "#lib/platform/soft-keyboard.svelte.ts";
@@ -38,8 +39,13 @@
 	import { installSystemTextSize } from "#lib/platform/system-text-size.ts";
 	import { installVoiceOverWatch } from "#lib/platform/voice-over.svelte.ts";
 	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
+	import { pushAvailableHere } from "#lib/push/index.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
-	import { startPushWatch } from "#lib/push/watch.ts";
+	import { resumePushDeeplink, startPushWatch } from "#lib/push/watch.ts";
+	import {
+		effectiveAppearance,
+		watchSystemAppearance,
+	} from "#lib/theme/appearance-mode.ts";
 	import { applyAppearance } from "#lib/theme/appearance.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
@@ -54,9 +60,19 @@
 	} from "#lib/util/screen-chrome.svelte.ts";
 
 	const lockSupported = isTauri();
+	const protectPushRoutes = lockSupported && currentPlatform() === "ios";
+	const mayOpenPushRoute = () =>
+		!protectPushRoutes || (appLifecycle.active && appLockCanShowContent());
 
 	$effect(() => {
-		applyAppearance(preferencesSnapshot().appearance);
+		const { appearance, appearanceMode } = preferencesSnapshot();
+		if (appearanceMode === "system")
+			return watchSystemAppearance((dark) =>
+				applyAppearance(
+					effectiveAppearance(appearance, appearanceMode, dark),
+				),
+			);
+		applyAppearance(effectiveAppearance(appearance, appearanceMode));
 	});
 
 	onMount(() => {
@@ -138,12 +154,20 @@
 	});
 
 	$effect(() => {
-		if (!onboarded) return;
+		// iPhone delivery can become available later from the Settings retry.
+		if (!onboarded || !pushAvailableHere()) return;
 		untrack(() => {
-			void startPushWatch().catch((error: unknown) => {
-				console.error("Failed to watch push notifications", error);
-			});
+			void startPushWatch({ mayOpen: mayOpenPushRoute }).catch(
+				(error: unknown) => {
+					console.error("Failed to watch push notifications", error);
+				},
+			);
 		});
+	});
+
+	$effect(() => {
+		if (!onboarded || !protectPushRoutes || !mayOpenPushRoute()) return;
+		untrack(() => void resumePushDeeplink());
 	});
 
 	$effect(() => {
@@ -202,25 +226,25 @@
 <FrostFilters />
 <IconContext values={{ "aria-hidden": true }}>
 	{#if !lockSupported || appLockCanShowContent()}
-	<div data-slot="toast-host" class="contents">
-		<Toaster
-			position="bottom-center"
-			offset={toastOffset}
-			mobileOffset={toastOffset}
-			toastOptions={{ class: "toast" }}
-			closeButton
-			expand
-			containerAriaLabel={t("shell.toaster.a11y.region")}
-			closeButtonAriaLabel={t("shell.toaster.a11y.close")}
-		/>
-	</div>
-	{@render children?.()}
-	<RequestBlockedAlert />
-	<SessionErrorAlert />
-	<AccountStatusAlert />
-	<CopyErrorConfirmAlert />
-	<GoogleHandoffConfirmAlert />
-	<EntitlementBypassAlert />
+		<div data-slot="toast-host" class="contents">
+			<Toaster
+				position="bottom-center"
+				offset={toastOffset}
+				mobileOffset={toastOffset}
+				toastOptions={{ class: "toast" }}
+				closeButton
+				expand
+				containerAriaLabel={t("shell.toaster.a11y.region")}
+				closeButtonAriaLabel={t("shell.toaster.a11y.close")}
+			/>
+		</div>
+		{@render children?.()}
+		<RequestBlockedAlert />
+		<SessionErrorAlert />
+		<AccountStatusAlert />
+		<CopyErrorConfirmAlert />
+		<GoogleHandoffConfirmAlert />
+		<EntitlementBypassAlert />
 	{/if}
 	{#if lockSupported}<AppLock />{/if}
 </IconContext>

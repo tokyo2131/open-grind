@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
 	deeplink,
+	liveLocation,
 	foldedResumeHandlers,
 	getGridMock,
 	openedListeners,
@@ -13,6 +14,7 @@ const {
 	deeplink: { ahead: false, checked: Promise.resolve() },
 	foldedResumeHandlers: [] as (() => unknown)[],
 	getGridMock: vi.fn(),
+	liveLocation: { ready: Promise.resolve() },
 	openedListeners: new Set<() => void>(),
 	reconcileHandlers: [] as ((cause: string) => unknown)[],
 	storedPreferences: { geohash: null, loaded: true, stayOnline: false },
@@ -66,7 +68,10 @@ vi.mock("#lib/push/opening-deeplink.ts", () => ({
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
 vi.mock("#lib/location/auto-location.ts", () => ({
 	autoLocation: {
-		resolveGeohash: (geohash: string) => Promise.resolve(geohash),
+		resolveGeohash: async (geohash: string) => {
+			await liveLocation.ready;
+			return geohash;
+		},
 	},
 }));
 
@@ -104,6 +109,7 @@ function holdNotificationCheck(): () => void {
 beforeEach(async () => {
 	clearAccountCaches();
 	storedPreferences.stayOnline = false;
+	liveLocation.ready = Promise.resolve();
 	deeplink.ahead = false;
 	deeplink.checked = Promise.resolve();
 	openedListeners.clear();
@@ -264,6 +270,27 @@ describe("grid loading in an effect", () => {
 });
 
 describe("grid while Stay online is on", () => {
+	it("drops a heartbeat held by a location read when Stay online is switched off", async () => {
+		storedPreferences.stayOnline = true;
+		const detach = gridState.attachView();
+		let release!: () => void;
+		liveLocation.ready = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const refresh = gridState.refresh({ background: true });
+		await drain();
+		expect(getGridMock).not.toHaveBeenCalled();
+		storedPreferences.stayOnline = false;
+		release();
+		await refresh;
+		detach();
+
+		expect(getGridMock).not.toHaveBeenCalled();
+		expect(gridState.refreshing).toBe(false);
+		await gridState.refresh();
+		expect(getGridMock).toHaveBeenCalledOnce();
+	});
+
 	it("refreshes once when a return lands right after a reconnect", async () => {
 		storedPreferences.stayOnline = true;
 		const detach = gridState.attachView();

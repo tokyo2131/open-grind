@@ -336,6 +336,17 @@ describe("pickMultipleMedia", () => {
 		);
 	});
 
+	it("returns the staged iOS handles without an obsolete picker warning", async () => {
+		runningOn("ios");
+		vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(firstKey);
+		invokeMock.mockResolvedValue({ ids: ["staged-1"], failed: 2 });
+
+		await expect(pickMultipleMedia("image", () => false)).resolves.toEqual([
+			{ source: "staged", key: firstKey, mimeType: null, id: "staged-1" },
+		]);
+		expect(toastMock.error).not.toHaveBeenCalled();
+	});
+
 	it("narrows the Android gallery fallback to videos for the video kind", async () => {
 		runningOn("android");
 		invokeMock.mockResolvedValue(null);

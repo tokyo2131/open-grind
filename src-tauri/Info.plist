@@ -7,6 +7,6 @@
 		<string>en</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Open Grind uses your microphone to record voice messages you send in a chat.</string>
+	<string>Nightgilt uses your microphone to record voice messages you send in a chat.</string>
 </dict>
 </plist>

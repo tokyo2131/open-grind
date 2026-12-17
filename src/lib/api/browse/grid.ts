@@ -1,5 +1,9 @@
 import type z from "zod";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { fetchRest } from "#lib/api/transport.ts";
 import { cascadeV4QuerySchema } from "#lib/model/browse/grid/cascade/query/v4.ts";
 import { cascadeV4ResponseSchema } from "#lib/model/browse/grid/cascade/response/v4.ts";
@@ -23,6 +27,7 @@ export async function searchProfiles(query: z.infer<typeof searchQuerySchema>) {
 export async function getCascadeV4(
 	query: z.infer<typeof cascadeV4QuerySchema>,
 ) {
+	const epoch = accountEpoch();
 	const coarse = {
 		...query,
 		nearbyGeoHash: coarsenGeohash(query.nearbyGeoHash),
@@ -36,6 +41,6 @@ export async function getCascadeV4(
 				urlSearchParamsCodec(cascadeV4QuerySchema).encode(coarse),
 			).toString(),
 	).then((res) => res.jsonParsed(cascadeV4ResponseSchema));
-	markOnlineRefreshed();
+	if (isAccountEpochCurrent(epoch)) markOnlineRefreshed();
 	return response;
 }

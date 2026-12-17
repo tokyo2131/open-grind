@@ -96,7 +96,7 @@ const facebookFailures = [
 		failure: "a Facebook app handoff",
 		marker: "facebook-handoff-refused",
 		english:
-			"Facebook tried to open its own app, which Open Grind can’t use. Sign in with your email and password instead.",
+			"Facebook tried to open its own app, which Nightgilt can’t use. Sign in with your email and password instead.",
 	},
 	{
 		failure: "a Facebook redirect it can't verify",

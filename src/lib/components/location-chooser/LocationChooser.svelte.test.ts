@@ -2,9 +2,10 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { latLng, Map, Marker } from "leaflet";
-import { flushSync } from "svelte";
+import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { encodeGeohash } from "#lib/model/geohash.ts";
@@ -376,6 +377,38 @@ describe("LocationChooser", () => {
 		await rerender({ open: false });
 		await rerender({ open: true });
 		expect(switchState()).toBe("unchecked");
+	});
+
+	it("does not let a closed chooser’s GPS failure switch off a newer choice", async () => {
+		const old = Promise.withResolvers<unknown>();
+		runMock.mockReturnValueOnce(old.promise);
+		const { rerender } = render(LocationChooser, {
+			props: { onSubmit: vi.fn(), open: true, pinPos: PARIS },
+		});
+		await fireEvent.click(gpsSwitch());
+		await rerender({ open: false });
+		await rerender({ open: true });
+		await fireEvent.click(gpsSwitch());
+		old.resolve({ status: "denied", missing: "permission" });
+		await tick();
+
+		expect(switchState()).toBe("checked");
+		expect(reportFailureMock).not.toHaveBeenCalled();
+		expect(setPreferencesMock).not.toHaveBeenCalled();
+	});
+
+	it("closes the editor and ignores a pending GPS reply on account reset", async () => {
+		const old = Promise.withResolvers<unknown>();
+		runMock.mockReturnValueOnce(old.promise);
+		const onSubmit = open();
+		await fireEvent.click(gpsSwitch());
+		clearAccountCaches();
+		old.resolve({ status: "denied", missing: "permission" });
+		await tick();
+
+		await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(reportFailureMock).not.toHaveBeenCalled();
+		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
 	it("starts from the stored setting", () => {

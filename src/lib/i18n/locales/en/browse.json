@@ -1,7 +1,10 @@
 {
 	"grid": {
+		"continueRefill": "Load more nearby profiles",
+		"retryRefill": "Retry loading nearby profiles",
 		"a11y": {
 			"loadingMore": "Loading more profiles",
+			"loadingProfiles": "Loading profiles",
 			"loadingProfile": "Loading profile"
 		},
 		"empty": {
@@ -101,6 +104,33 @@
 		}
 	},
 	"rightNow": {
+		"requests": {
+			"askToChat": "Ask to chat",
+			"sendDescription": "Send a chat request to the author of this Right Now post.",
+			"sendDisclosure": "The post author can see your profile when you send a request.",
+			"send": "Send request",
+			"sending": "Sending request",
+			"sent": "Request sent.",
+			"sendUncertain": "Sending couldn’t be confirmed. Reopen this dialog to read your request status before trying again.",
+			"expired": "This post is no longer active.",
+			"waiting": "Waiting for a reply.",
+			"alreadyAccepted": "Your request was accepted. Open Inbox to find the chat.",
+			"alreadyDeclined": "Your request wasn’t accepted.",
+			"outboxFailed": "Couldn’t read your sent requests. Close and reopen to try again.",
+			"title": "Right Now Requests",
+			"description": "Chat requests from your active Right Now post.",
+			"loadFailed": "Couldn’t load requests. Refresh to try again.",
+			"decisionUncertain": "The response couldn’t be confirmed. Refresh before trying again.",
+			"accepted": "Request accepted. Your chat will appear in Inbox.",
+			"declined": "Request declined.",
+			"accept": "Accept request",
+			"decline": "Decline request",
+			"confirmAccept": "Accepting starts a chat and reveals your profile to this person, even if your post was discreet.",
+			"confirmDecline": "Decline this request?",
+			"empty": "No pending requests.",
+			"unnamed": "Unnamed profile",
+			"refresh": "Refresh requests"
+		},
 		"filters": {
 			"errors": {
 				"loadFailed": "Couldn’t load Right Now filters",
@@ -275,6 +305,26 @@
 			"description": "Drag the map to place the pin where you want to browse from.",
 			"locateMe": "Go to current location",
 			"results": "Places"
+		},
+		"saved": {
+			"title": "Saved Places",
+			"savePin": "Save pin",
+			"nameLabel": "Place name",
+			"namePlaceholder": "Name this place",
+			"confirmSave": "Save place",
+			"pinMoved": "The pin moved. Select Save pin to name the new area.",
+			"cancel": "Cancel",
+			"edit": "Edit",
+			"done": "Done",
+			"movePin": "Move {{name}} to the pin",
+			"remove": "Delete {{name}}",
+			"moveEarlier": "Move {{name}} earlier",
+			"moveLater": "Move {{name}} later",
+			"rename": "Rename {{name}}",
+			"full": "You can save up to {{limit}} places. Delete one to add another.",
+			"emptyName": "Give the place a name.",
+			"saveFailed": "Couldn’t save the place.",
+			"hint": "Saved places stay on this device and keep only the area, not the exact spot."
 		}
 	},
 	"location": {

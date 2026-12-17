@@ -2,6 +2,7 @@
 	import BellIcon from "phosphor-svelte/lib/BellIcon";
 	import BellSimpleSlashIcon from "phosphor-svelte/lib/BellSimpleSlashIcon";
 	import DotsThreeVerticalIcon from "phosphor-svelte/lib/DotsThreeVerticalIcon";
+	import EyeSlashIcon from "phosphor-svelte/lib/EyeSlashIcon";
 	import PushPinIcon from "phosphor-svelte/lib/PushPinIcon";
 	import PushPinSlashIcon from "phosphor-svelte/lib/PushPinSlashIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
@@ -22,6 +23,7 @@
 		allMuted,
 		onPin,
 		onMute,
+		onHide,
 		onDelete,
 		onClose,
 	}: {
@@ -30,6 +32,7 @@
 		allMuted: boolean;
 		onPin: () => void;
 		onMute: () => void;
+		onHide?: () => void;
 		onDelete: () => void;
 		onClose: () => void;
 	} = $props();
@@ -60,6 +63,18 @@
 			destructive: false,
 			onSelect: onMute,
 		},
+		...(onHide
+			? [
+					{
+						key: "hide" as const,
+						label: t("chat.conversations.hidden.hideSelected"),
+						icon: EyeSlashIcon,
+						weight: "fill" as const,
+						destructive: false,
+						onSelect: onHide,
+					},
+				]
+			: []),
 		{
 			key: "delete" as const,
 			label: t("chat.conversations.selectionBar.actions.delete"),

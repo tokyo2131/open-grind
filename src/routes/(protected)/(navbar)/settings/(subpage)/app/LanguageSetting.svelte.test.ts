@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
+import { runningOn } from "#lib/test/platform.ts";
 import LanguageSetting from "./LanguageSetting.svelte";
 
 function shownLanguage(): HTMLElement {
@@ -14,6 +15,8 @@ function shownLanguage(): HTMLElement {
 	if (current === null) throw new Error("No language is shown");
 	return current;
 }
+
+beforeEach(() => runningOn("macos"));
 
 afterEach(async () => {
 	cleanup();
@@ -29,6 +32,23 @@ describe("LanguageSetting", () => {
 		expect(shownLanguage().textContent.trim()).toBe("English");
 		expect(shownLanguage().getAttribute("lang")).toBe("en");
 		expect(shownLanguage().getAttribute("translate")).toBe("no");
+		expect(
+			shownLanguage().closest('[data-slot="item-actions"]'),
+		).not.toBeNull();
+	});
+
+	it("keeps the iPhone language value in the text column and exposes a single name", () => {
+		runningOn("ios");
+		render(LanguageSetting);
+		const link = screen.getByRole("link", { name: "Language English" });
+		expect(link.getAttribute("href")).toBe("/settings/app/language");
+		expect(link.querySelector("svg.settings-glyph")).not.toBeNull();
+		expect(
+			shownLanguage().closest('[data-slot="item-description"]'),
+		).not.toBeNull();
+		expect(
+			shownLanguage().closest('[data-slot="item-actions"]'),
+		).toBeNull();
 	});
 
 	it.each([

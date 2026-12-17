@@ -15,6 +15,7 @@ import {
 } from "#lib/model/users/profiles.ts";
 import {
 	type ProfileTagsResponse,
+	tagLanguagesForLocale,
 	tagsOf,
 	tagTextByKey,
 } from "#lib/model/users/tags.ts";
@@ -102,26 +103,27 @@ export const filterTagsSchema = z.array(z.string());
 
 export function tagCatalog({
 	languages,
+	locale,
 	isOffered = () => true,
 }: {
 	languages: ProfileTagsResponse;
+	locale?: string;
 	isOffered?: (key: string) => boolean;
 }) {
-	const textByKey = tagTextByKey(languages);
+	const sorted = tagLanguagesForLocale(languages, locale);
+	const textByKey = tagTextByKey(sorted);
 	const textsByKey = new Map<string, string[]>();
 	const keyByText = new Map<string, string>();
-	for (const { key, text } of tagsOf(languages)) {
+	for (const { key, text } of tagsOf(sorted)) {
 		const textLower = text.toLowerCase();
 		if (!keyByText.has(textLower)) keyByText.set(textLower, key);
 		textsByKey.set(key, [...(textsByKey.get(key) ?? []), textLower]);
 	}
 	return {
-		categories: (languages[0]?.categoryCollection ?? []).map(
-			(category) => ({
-				...category,
-				tags: category.tags.filter(({ key }) => isOffered(key)),
-			}),
-		),
+		categories: (sorted[0]?.categoryCollection ?? []).map((category) => ({
+			...category,
+			tags: category.tags.filter(({ key }) => isOffered(key)),
+		})),
 		flat: [...textByKey]
 			.filter(([key]) => isOffered(key))
 			.map(([key, text]) => ({

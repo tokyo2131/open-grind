@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onMount, untrack } from "svelte";
 
+	import { registerAccountCache } from "#lib/api/account-caches.ts";
 	import {
 		preferencesLoaded,
 		preferencesSnapshot,
@@ -15,8 +16,10 @@
 	import { locationRequest } from "#lib/location/location-request.svelte.ts";
 	import { encodeGeohash } from "#lib/model/geohash.ts";
 	import { isMobilePlatform } from "#lib/platform/os.ts";
+	import { Generation } from "#lib/util/generation.ts";
 	import { PIN_ZOOM } from "./constants";
 	import GeoMapPicker from "./GeoMapPicker.svelte";
+	import SavedLocations from "./SavedLocations.svelte";
 
 	let {
 		onSubmit,
@@ -33,18 +36,25 @@
 
 	const gpsAvailable = isMobilePlatform();
 
+	const choices = new Generation();
+	let goTo = $state<{ lat: number; lon: number; zoom: number }>();
 	let pendingAutoUpdate = $state<boolean | null>(null);
 	const autoUpdateLocation = $derived(
 		pendingAutoUpdate ?? preferencesSnapshot().autoUpdateLocation,
 	);
 
 	async function setAutoUpdateLocation(enabled: boolean) {
+		if (!open) return;
+		const choice = choices.next();
+		// A saved place is a one-time pan, not a fallback when GPS unlocks.
+		goTo = undefined;
 		pendingAutoUpdate = enabled;
 		if (!enabled) {
 			locationRequest.abort();
 			return;
 		}
 		const outcome = await locationRequest.run();
+		if (!open || choices.isStale(choice)) return;
 		if (outcome.status === "ok" || outcome.status === "aborted") return;
 		pendingAutoUpdate = false;
 		reportLocationFailure(outcome);
@@ -52,7 +62,7 @@
 
 	const fix = $derived(locationRequest.lastFix);
 	$effect(() => {
-		if (!autoUpdateLocation || !fix) return;
+		if (!open || !autoUpdateLocation || !fix) return;
 		pinPos = { lat: fix.lat, lon: fix.lon };
 	});
 
@@ -64,13 +74,36 @@
 		// this effect and abort the fetch it just started
 		untrack(() => void autoLocation.refreshStaleFix());
 		return () => {
+			choices.next();
+			goTo = undefined;
 			locationRequest.abort();
 			autoLocation.resume();
 		};
 	});
 
+	onMount(() =>
+		registerAccountCache({
+			reset: () => {
+				choices.next();
+				goTo = undefined;
+				pendingAutoUpdate = null;
+				open = false;
+			},
+		}),
+	);
+
+	function pickSavedLocation(coordinates: { lat: number; lon: number }) {
+		if (!open) return;
+		choices.next();
+		// Picking a saved place is a manual choice, so GPS tracking stops,
+		// as dragging the map would need it to.
+		if (autoUpdateLocation) void setAutoUpdateLocation(false);
+		pinPos = coordinates;
+		goTo = { ...coordinates, zoom: PIN_ZOOM };
+	}
+
 	function onSubmitPin() {
-		if (!pinPos) return;
+		if (!open || !pinPos) return;
 		const geohash = encodeGeohash({ lat: pinPos.lat, lon: pinPos.lon });
 		const submission = { geohash, autoUpdateLocation };
 		open = false;
@@ -83,6 +116,7 @@
 		bind:pinPos
 		initialView={pinPos ? { ...pinPos, zoom: PIN_ZOOM } : undefined}
 		locked={autoUpdateLocation}
+		{goTo}
 	/>
 {/snippet}
 {#snippet saveButton()}
@@ -136,6 +170,7 @@
 			>
 				{@render mapPicker()}
 			</div>
+			<SavedLocations {pinPos} onPick={pickSavedLocation} />
 			<ResponsiveDialog.Footer
 				dialogClass={{ "sm:justify-between": gpsAvailable }}
 				drawerClass="pt-2"

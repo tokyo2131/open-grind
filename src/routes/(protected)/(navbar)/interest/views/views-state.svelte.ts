@@ -1,4 +1,8 @@
-import { accountScoped } from "#lib/api/account-caches.ts";
+import {
+	accountEpoch,
+	accountScoped,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { markBlockedAndHiddenProfilesUnviewable } from "#lib/api/browse/unviewable-profiles.ts";
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import { getViews } from "#lib/api/interest/views.ts";
@@ -24,6 +28,10 @@ type ViewsSnapshot = {
 	viewedMeHidden: boolean;
 };
 
+function emptyViews(): ViewsSnapshot {
+	return { profiles: [], previews: [], viewedMeHidden: false };
+}
+
 export type ViewGridEntry =
 	| { type: "profile"; key: string; profile: ViewerProfile }
 	| { type: "preview"; key: string; preview: ViewPreview };
@@ -33,6 +41,12 @@ export class ViewsState extends ReconcilingListState<
 	ViewsSnapshot
 > {
 	enablingViewedMe = $state(false);
+
+	readonly #account = accountEpoch();
+	#retired = false;
+	#belongsToAccount(): boolean {
+		return !this.#retired && isAccountEpochCurrent(this.#account);
+	}
 
 	#profiles: ViewerProfile[] = $state([]);
 	#previews: ViewPreview[] = $state([]);
@@ -82,12 +96,13 @@ export class ViewsState extends ReconcilingListState<
 	}
 
 	async enableViewedMeTracking(): Promise<void> {
-		if (this.enablingViewedMe) return;
+		if (this.enablingViewedMe || !this.#belongsToAccount()) return;
 		this.enablingViewedMe = true;
 		try {
 			await setAccountPreferences({ hideViewedMe: false });
-			await this.refresh();
+			if (this.#belongsToAccount()) await this.refresh();
 		} catch (error) {
+			if (!this.#belongsToAccount()) return;
 			console.error(error);
 			showErrorToast({
 				label: t("interest.views.errors.turnOnViewedMeFailed"),
@@ -123,19 +138,22 @@ export class ViewsState extends ReconcilingListState<
 	}
 
 	protected async fetch(): Promise<ViewsSnapshot> {
+		if (!this.#belongsToAccount()) return emptyViews();
 		markBlockedAndHiddenProfilesUnviewable();
 		const views = await getViews();
+		if (!this.#belongsToAccount()) return emptyViews();
 		const listed = views.profiles.length + views.previews.length;
-		return {
-			...views,
-			viewedMeHidden: listed > 0 ? false : await this.#readHideViewedMe(),
-		};
+		const viewedMeHidden = listed === 0 && (await this.#readHideViewedMe());
+		return this.#belongsToAccount()
+			? { ...views, viewedMeHidden }
+			: emptyViews();
 	}
 
 	async #readHideViewedMe(): Promise<boolean> {
 		try {
 			return (await getAccountPreferences()).hideViewedMe;
 		} catch (error) {
+			if (!this.#belongsToAccount()) return false;
 			console.error(error);
 			if (this.#viewedMeHiddenKnown) return this.#viewedMeHidden;
 			throw error;
@@ -187,6 +205,7 @@ export class ViewsState extends ReconcilingListState<
 	}
 
 	override destroy(): void {
+		this.#retired = true;
 		this.#unsubscribeProfileEdits();
 		this.#unsubscribeViewability();
 		super.destroy();

@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import plistlib
 import unittest
 
 spec = importlib.util.spec_from_file_location("gate", Path(__file__).with_name("release-gate.py"))
@@ -17,6 +18,39 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertNotEqual(gate.state(jobs+[bad]), "success")
         self.assertEqual(gate.state(jobs+[dict(jobs[0], id=100, status="in_progress", conclusion=None)]), "pending")
         self.assertEqual(gate.state(jobs+[dict(jobs[0], id=100, conclusion="failure"), dict(jobs[0], id=101)]), "success")
+
+    def test_testflight_export_is_internal_only_and_preserves_number(self):
+        root = Path(__file__).resolve().parents[2]
+        options = root / "src-tauri/gen/apple/ExportOptions.plist"
+        config = plistlib.loads(options.read_bytes())
+        self.assertIs(config.get("testFlightInternalTestingOnly"), True)
+        self.assertIs(config.get("manageAppVersionAndBuildNumber"), False)
+
+    def test_ios_plist_overlay_keeps_the_original_and_optional_icon(self):
+        root = Path(__file__).resolve().parents[2] / "src-tauri"
+        # Tauri merges root plist keys, replacing an entire dictionary at a
+        # later input. Keeping only the primary icon in the overlay drops the
+        # alternate icon from signed builds despite it being in Assets.car.
+        inputs = [
+            root / "gen/apple/open-grind_iOS/Info.plist",
+            root / "Info.plist",
+            root / "Info.ios.plist",
+        ]
+        merged = {}
+        for path in inputs:
+            merged.update(plistlib.loads(path.read_bytes()))
+        self.assertEqual(
+            merged["CFBundleIcons"],
+            {
+                "CFBundlePrimaryIcon": {
+                    "CFBundleIconFiles": ["AppIcon60x60"],
+                    "CFBundleIconName": "AppIcon",
+                },
+                "CFBundleAlternateIcons": {
+                    "NightIndex": {"CFBundleIconName": "NightIndex"},
+                },
+            },
+        )
 
 if __name__ == "__main__":
     unittest.main()

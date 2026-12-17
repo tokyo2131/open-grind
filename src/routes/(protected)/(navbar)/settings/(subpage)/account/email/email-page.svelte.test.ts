@@ -13,6 +13,7 @@ vi.mock("#lib/api/settings/account.ts", () => ({ updateEmail }));
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast }));
 vi.mock("svelte-sonner", () => ({ toast: { success } }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import EmailPage from "./+page.svelte";
 
 const save = () => screen.getByRole("button", { name: "Save changes" });
@@ -124,6 +125,37 @@ describe("the email setting", () => {
 		await vi.waitFor(() =>
 			expect(success).toHaveBeenCalledWith("Email updated"),
 		);
+	});
+
+	it("does not dispatch old credentials from a form that survived account reset", async () => {
+		await typeInto("New email", "synthetic@example.com");
+		const secret = screen.getByLabelText("Password");
+		await fireEvent.input(secret, {
+			target: { value: "synthetic password" },
+		});
+		const oldForm = secret.closest("form")!;
+		clearAccountCaches();
+		await fireEvent.submit(oldForm);
+		expect(updateEmail).not.toHaveBeenCalled();
+		expect(secret).toHaveProperty("value", "");
+	});
+
+	it("clears a prior account’s draft and ignores its delayed result", async () => {
+		const reply = Promise.withResolvers<void>();
+		updateEmail.mockReturnValueOnce(reply.promise);
+		await typeInto("New email", "synthetic@example.com");
+		await fireEvent.input(screen.getByLabelText("Password"), {
+			target: { value: "synthetic password" },
+		});
+		await fireEvent.click(save());
+		clearAccountCaches();
+		reply.resolve();
+		await reply.promise;
+		expect(screen.getByLabelText("Password")).toHaveProperty("value", "");
+		expect(
+			screen.getByRole("textbox", { name: "New email" }),
+		).toHaveProperty("value", "");
+		expect(success).not.toHaveBeenCalled();
 	});
 
 	it("keeps what was typed when the update fails", async () => {

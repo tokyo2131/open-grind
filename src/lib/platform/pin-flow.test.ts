@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
 	deleteDigit,
 	PIN_LENGTH,
+	PIN_LENGTHS,
 	pinDraft,
+	pinLength,
 	rejectPin,
 	typeDigit,
+	withLength,
 } from "./pin-flow";
 
 describe("PIN entry", () => {
@@ -76,5 +79,45 @@ describe("PIN entry", () => {
 		expect(draft.entry).toBe("");
 		expect(draft.mismatch).toBe(true);
 		expect(typeDigit(draft, "1").draft.mismatch).toBe(false);
+	});
+
+	it("collects six digits for a 6-digit PIN and keeps the length through confirm", () => {
+		let draft = pinDraft({ name: "choose" }, 6);
+		for (const digit of ["1", "2", "3", "4"]) {
+			const step = typeDigit(draft, digit);
+			draft = step.draft;
+			expect(step.submit).toBeNull();
+		}
+		expect(draft.stage).toEqual({ name: "choose" });
+		for (const digit of ["5", "6"]) draft = typeDigit(draft, digit).draft;
+		expect(draft.stage).toEqual({ name: "confirm", first: "123456" });
+		expect(draft.length).toBe(6);
+
+		for (const digit of ["1", "2", "3", "4", "5"])
+			draft = typeDigit(draft, digit).draft;
+		const step = typeDigit(draft, "6");
+		expect(step.submit).toEqual({ kind: "new", pin: "123456" });
+		expect(step.draft.length).toBe(6);
+		expect(typeDigit(step.draft, "7").draft.entry).toBe("7");
+	});
+
+	it("switching length keeps the stage and clears typed digits", () => {
+		const typed = typeDigit(pinDraft({ name: "replacement" }), "1").draft;
+		const six = withLength(typed, 6);
+		expect(six).toEqual({
+			stage: { name: "replacement" },
+			entry: "",
+			mismatch: false,
+			length: 6,
+		});
+		expect(withLength(six, 6)).toBe(six);
+	});
+
+	it("reads only 4 or 6 as a PIN length", () => {
+		expect(PIN_LENGTHS).toEqual([4, 6]);
+		expect(pinLength(6)).toBe(6);
+		for (const value of [4, 5, undefined, "6", 8]) {
+			expect(pinLength(value)).toBe(4);
+		}
 	});
 });

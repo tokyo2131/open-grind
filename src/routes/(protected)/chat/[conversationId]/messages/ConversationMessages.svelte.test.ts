@@ -27,6 +27,10 @@ vi.mock("../conversation-state.svelte", () => ({
 	getConversationState: () => () => box.current,
 }));
 
+vi.mock("#lib/platform/keyboard-drag-dismiss.ts", () => ({
+	keyboardDragDismiss: () => {},
+}));
+
 vi.mock("./MessagesList.svelte", () => ({ default: () => ({}) }));
 vi.mock("./MessagesListSkeleton.svelte", () => ({ default: () => ({}) }));
 vi.mock("./ConversationError.svelte", () => ({ default: () => ({}) }));
@@ -336,6 +340,53 @@ describe("holding the floor through a composer resize", () => {
 	});
 });
 
+describe("keeping a reader's place through a composer resize", () => {
+	afterEach(() => {
+		cleanup();
+	});
+
+	it("keeps the messages above the composer where they were for a reader up in the history", async () => {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const layOut = layOutLikeAnEngine(conversation.scroller);
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		conversation.scroller.scrollTop = 100;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		layOut({ scrollHeight: 1040, clientHeight: 400, trueFloor: 640 });
+		await conversation.resizeComposer(40);
+		expect(conversation.scroller.scrollTop).toBe(140);
+
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		await conversation.resizeComposer(0);
+		expect(conversation.scroller.scrollTop).toBe(100);
+	});
+	it("keeps a desktop reader’s top offset while only the composer grows or shrinks", async () => {
+		runningOn("macos");
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const { scroller } = conversation;
+		const layOut = layOutLikeAnEngine(scroller);
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		scroller.scrollTop = 100;
+		scroller.dispatchEvent(new Event("scroll"));
+		scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		layOut({ scrollHeight: 1040, clientHeight: 400, trueFloor: 640 });
+		await conversation.resizeComposer(40);
+		expect(scroller.scrollTop).toBe(100);
+
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		await conversation.resizeComposer(0);
+		expect(scroller.scrollTop).toBe(100);
+	});
+});
+
 describe("landing back on a conversation", () => {
 	afterEach(cleanup);
 
@@ -385,4 +436,207 @@ describe("landing back on a conversation", () => {
 
 		await expect(landing.released()).resolves.toBeUndefined();
 	});
+});
+
+describe("holding the newest message in view as content grows", () => {
+	const observed = new Map<Element, () => void>();
+
+	beforeEach(() => {
+		observed.clear();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				#callback: () => void;
+				constructor(callback: () => void) {
+					this.#callback = callback;
+				}
+				observe(target: Element) {
+					observed.set(target, this.#callback);
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	async function mountWithContentHeight() {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const body = conversation.container.querySelector(
+			"[data-refresh-content]",
+		) as HTMLElement;
+		let height = 1000;
+		Object.defineProperty(body, "offsetHeight", {
+			get: () => height,
+			configurable: true,
+		});
+		const layOut = layOutLikeAnEngine(conversation.scroller);
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		observed.get(body)?.();
+		return {
+			conversation,
+			layOut,
+			grow: (next: number) => {
+				height = next;
+				layOut({
+					scrollHeight: next,
+					clientHeight: 400,
+					trueFloor: next - 400,
+				});
+				observed.get(body)?.();
+			},
+		};
+	}
+
+	it("keeps a reader at the floor on the floor when an image below loads", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		await conversation.scrollToFloor();
+
+		grow(1240);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(840);
+		expect(conversation.scrollDownButton()).toBeNull();
+	});
+
+	it("leaves a reader up in the history where they are", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		conversation.scroller.scrollTop = 100;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		grow(1240);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(100);
+	});
+
+	it("does not count its own correction as the reader scrolling away", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		await conversation.scrollToFloor();
+
+		grow(1240);
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		await tick();
+		grow(1300);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(900);
+	});
+});
+
+describe("keeping the reader's place as the keyboard resizes the scroller", () => {
+	const observed = new Map<Element, () => void>();
+
+	beforeEach(() => {
+		observed.clear();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				#callback: () => void;
+				constructor(callback: () => void) {
+					this.#callback = callback;
+				}
+				observe(target: Element) {
+					observed.set(target, this.#callback);
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	async function mountWithKeyboard() {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const scroller = conversation.scroller;
+		let height = 700;
+		Object.defineProperty(scroller, "offsetHeight", {
+			get: () => height,
+			configurable: true,
+		});
+		Object.defineProperty(scroller, "offsetWidth", {
+			get: () => 390,
+			configurable: true,
+		});
+		const layOut = layOutLikeAnEngine(scroller);
+		layOut({ scrollHeight: 2000, clientHeight: 700, trueFloor: 1300 });
+		observed.get(scroller)?.();
+		return {
+			conversation,
+			resizeTo: async (next: number, composerHeight?: number) => {
+				height = next;
+				layOut({
+					scrollHeight: 2000,
+					clientHeight: next,
+					trueFloor: 2000 - next,
+				});
+				if (composerHeight !== undefined)
+					await conversation.resizeComposer(composerHeight);
+				observed.get(scroller)?.();
+				await tick();
+			},
+		};
+	}
+
+	it.each(["android", "ios"] as const)(
+		"keeps a %s reader at the newest message when the keyboard opens and closes",
+		async (platform) => {
+			runningOn(platform);
+			const { conversation, resizeTo } = await mountWithKeyboard();
+			conversation.scroller.scrollTop = 1300;
+			conversation.scroller.dispatchEvent(new Event("scroll"));
+			conversation.scroller.dispatchEvent(new Event("scrollend"));
+			await tick();
+
+			await resizeTo(400);
+			expect(conversation.scroller.scrollTop).toBe(1600);
+			await resizeTo(700);
+			expect(conversation.scroller.scrollTop).toBe(1300);
+		},
+	);
+
+	it("keeps the messages at the bottom edge in place for a reader up in the history", async () => {
+		const { conversation, resizeTo } = await mountWithKeyboard();
+		conversation.scroller.scrollTop = 500;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		await resizeTo(400);
+		expect(conversation.scroller.scrollTop).toBe(800);
+		await resizeTo(700);
+		expect(conversation.scroller.scrollTop).toBe(500);
+	});
+
+	it.each(["android", "ios"] as const)(
+		"holds the same bottom visible message when the %s keyboard and composer resize together",
+		async (platform) => {
+			runningOn(platform);
+			const { conversation, resizeTo } = await mountWithKeyboard();
+			const { scroller } = conversation;
+			scroller.scrollTop = 500;
+			scroller.dispatchEvent(new Event("scroll"));
+			scroller.dispatchEvent(new Event("scrollend"));
+			await tick();
+
+			await resizeTo(400, 40);
+			expect(scroller.scrollTop + scroller.clientHeight - 40).toBe(1200);
+			await resizeTo(700, 0);
+			expect(scroller.scrollTop).toBe(500);
+		},
+	);
 });

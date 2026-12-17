@@ -28,6 +28,7 @@
 	import type { ProfileState } from "../profile-state.svelte";
 	import ProfileBody from "../ProfileBody.svelte";
 	import ProfilePreview from "../ProfilePreview.svelte";
+	import ProfileSummary from "../ProfileSummary.svelte";
 	import ProfileTopNavBar from "../top-nav/ProfileTopNavBar.svelte";
 
 	let {
@@ -58,6 +59,7 @@
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
 	const showsBottomBar = $derived(profile !== null && !ourProfile && !ios);
+	const inlineActions = $derived(ios && !ourProfile);
 	const showsErrorScreen = $derived(
 		error !== null && (row === null || isUnviewableProfileError(error)),
 	);
@@ -175,6 +177,7 @@
 						/>
 					{:else}
 						<Skeleton
+							aria-hidden="true"
 							class="aspect-3/4 h-auto max-h-photo w-full rounded-none"
 						/>
 					{/if}
@@ -198,27 +201,29 @@
 				/>
 				{#if profile}
 					{#snippet actions()}
-						<div class="flex items-center gap-3">
-							<OpenConversationButton
-								inline
-								profileId={profile.profileId}
-								ourProfileId={profileState.ourProfileId}
-							/>
-							<TapProfileButton
-								inline
-								profileId={profile.profileId}
-								tapType={profile.tapType}
-								onTap={(tapType) =>
-									profileState.setTap(tapType)}
-							/>
-						</div>
+						<OpenConversationButton
+							inline
+							profileId={profile.profileId}
+							ourProfileId={profileState.ourProfileId}
+						/>
+						<TapProfileButton
+							inline
+							profileId={profile.profileId}
+							tapType={profile.tapType}
+							onTap={(tapType) => profileState.setTap(tapType)}
+						/>
 					{/snippet}
 					<ProfileBody
 						{profileState}
-						actions={ios && !ourProfile ? actions : undefined}
+						actions={inlineActions ? actions : undefined}
 					/>
 				{:else if row}
-					<ProfilePreview {row} {ourProfile} />
+					<ProfilePreview
+						{row}
+						{ourProfile}
+						featured={inlineActions}
+						reserveActions={inlineActions && !error}
+					/>
 					{#if error}
 						<div class="flex justify-center">
 							<Button
@@ -233,23 +238,20 @@
 					{/if}
 				{:else}
 					<div
+						data-slot="profile-summary-loading"
+						aria-hidden="true"
 						class={[
-							"flex max-w-full flex-col gap-3.5 p-4",
-							{ "pb-24": ourProfile, "pb-40": !ourProfile },
+							"flex max-w-full flex-col p-4",
+							{
+								"pb-24": ourProfile || inlineActions,
+								"pb-40": !ourProfile && !inlineActions,
+							},
 						]}
 					>
-						<Skeleton class="h-6 w-40 max-w-full" />
-						<Skeleton class="h-3 w-30 max-w-full" />
-						<Skeleton class="mt-0.5 h-3 w-50 max-w-full" />
-						<div class="mt-2 flex flex-wrap gap-1">
-							{#each [10, 12, 18, 16, 15] as w, i (i)}
-								<Skeleton
-									class="h-4.5 w-(--w)"
-									--w="calc(var(--spacing) * {w})"
-								/>
-							{/each}
-						</div>
-						<Skeleton class="mt-2.25 h-27 w-full rounded-4xl" />
+						<ProfileSummary
+							featured={inlineActions}
+							reserveActions={inlineActions}
+						/>
 					</div>
 				{/if}
 			</main>

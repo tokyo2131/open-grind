@@ -56,7 +56,9 @@ export function connectPeerCall(options: Options) {
 		finish(new Error("Couldn’t reach the call service")),
 	);
 	socket.addEventListener("close", () => finish());
-	socket.addEventListener("message", async ({ data }) => {
+	async function handleMessage({
+		data,
+	}: MessageEvent<unknown>): Promise<void> {
 		if (stopped || typeof data !== "string" || data.length > 50_000) return;
 		try {
 			const signal: unknown = JSON.parse(data);
@@ -100,16 +102,23 @@ export function connectPeerCall(options: Options) {
 		} catch {
 			finish(new Error("Couldn’t establish the call"));
 		}
-	});
+	}
+	socket.addEventListener("message", (event) => void handleMessage(event));
 	return {
 		get state() {
 			return peer.state;
 		},
 		getStats: peer.getStats,
 		hangup() {
-			if (socket.readyState === WebSocket.OPEN)
-				socket.send(JSON.stringify({ type: "hangup" }));
-			finish();
+			try {
+				if (socket.readyState === WebSocket.OPEN)
+					socket.send(JSON.stringify({ type: "hangup" }));
+			} catch {
+				// The relay may close between the ready-state read and the send.
+				// Local microphone and camera teardown must not depend on it.
+			} finally {
+				finish();
+			}
 		},
 	};
 }

@@ -43,6 +43,17 @@ function renderLocation(
 	});
 }
 
+function replacementLocation() {
+	return apiResponseMessageSchema.parse({
+		type: "Location",
+		messageId: "location-1",
+		conversationId: "1:2",
+		senderId: 2,
+		timestamp: 1_700_000_000_000,
+		body: { lat: 53.48095, lon: -2.23743 },
+	});
+}
+
 async function pointerClick(
 	target: HTMLElement,
 	pointerType: "mouse" | "touch",
@@ -229,5 +240,55 @@ describe("location message text", () => {
 		expect(title.textContent).toMatch(PSEUDO_MESSAGE);
 		expect(openMap.textContent).toMatch(PSEUDO_MESSAGE);
 		expect(screen.getByText("51.50746, -0.12781")).toBeTruthy();
+	});
+
+	it("cancels a delayed link click when the same view receives a different shared point", async () => {
+		const view = renderLocation();
+		const previous = screen.getByRole("link", { name: LOCATION_NAME });
+		await pointerClick(previous, "mouse");
+		await view.rerender({ message: replacementLocation() });
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		expect(openExternalLink).not.toHaveBeenCalled();
+		const current = screen.getByRole("link", {
+			name: "Location 53.48095, -2.23743 Open map",
+		});
+		await fireEvent.click(current, { detail: 0 });
+		expect(openExternalLink).toHaveBeenCalledExactlyOnceWith(
+			"geo:53.48095,-2.23743?q=53.48095,-2.23743",
+		);
+	});
+
+	it("gives a replacement point a fresh preview after earlier tile failure", async () => {
+		const view = renderLocation();
+		const old = screen
+			.getByTestId("location-map-preview")
+			.querySelector("img")!;
+		await fireEvent.error(old);
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		await view.rerender({ message: replacementLocation() });
+		const refreshed = screen.getByTestId("location-map-preview");
+		expect(refreshed.querySelector("img")?.getAttribute("src")).not.toBe(
+			old.getAttribute("src"),
+		);
+		await fireEvent.error(old);
+		expect(screen.getByTestId("location-map-preview")).toBe(refreshed);
+	});
+
+	it("shows an in-bubble map preview centred on the coordinates and drops it if tiles fail", async () => {
+		renderLocation();
+		const preview = screen.getByTestId("location-map-preview");
+		const images = preview.querySelectorAll("img");
+		expect(images).toHaveLength(4);
+		for (const image of images) {
+			expect(image.getAttribute("src")).toMatch(
+				/^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/,
+			);
+			expect(image.getAttribute("loading")).toBe("lazy");
+		}
+		expect(preview.getAttribute("aria-hidden")).toBe("true");
+		await fireEvent.error(images[0]!);
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		expect(screen.getByRole("link", { name: LOCATION_NAME })).toBeTruthy();
 	});
 });

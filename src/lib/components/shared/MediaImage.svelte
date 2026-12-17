@@ -98,7 +98,17 @@
 	let probe: { src: string; controller: AbortController } | null = null;
 	let handedSlot: (() => void) | null = null;
 	let rearmTimer: ReturnType<typeof setTimeout> | undefined;
+	let recoveryVersion = 0;
+
+	$effect.pre(() => {
+		void src;
+		recoveryVersion++;
+		clearTimeout(retryTimer);
+		recovery = null;
+	});
+
 	onDestroy(() => {
+		recoveryVersion++;
 		clearTimeout(retryTimer);
 		clearTimeout(rearmTimer);
 		probe?.controller.abort();
@@ -106,22 +116,30 @@
 	});
 
 	async function recover(failed: string): Promise<void> {
+		const version = ++recoveryVersion;
+		const current = () => version === recoveryVersion && src === failed;
+		clearTimeout(retryTimer);
 		const retried = recovering?.retrying === true;
 		recovery = { src: failed, retrying: false, attempt: 1 };
 		const remedy = remedyFor(await mediaFailure(failed));
-		if (src !== failed) return;
+		if (!current()) return;
 		if (remedy === "retry" && !retried) {
 			retryTimer = setTimeout(() => {
-				if (src === failed)
+				if (current())
 					recovery = { src: failed, retrying: true, attempt: 1 };
 			}, RETRY_DELAY_MS);
 			return;
 		}
 		if (remedy === "renew" && onexpired && !renewedSinceLoad) {
 			renewedSinceLoad = true;
-			await onexpired();
+			try {
+				await onexpired();
+			} catch {
+				// If the source is still current, show the unavailable tile below.
+				// Do not log a renewal error that may contain a signed media URL.
+			}
 		}
-		if (src !== failed) return;
+		if (!current()) return;
 		failedSrc = failed;
 		stalled =
 			remedy === "retry"
@@ -253,7 +271,7 @@
 			},
 			{
 				"bg-muted": skeleton && !loaded,
-				"animate-pulse": skeleton && fetching,
+				"motion-safe:animate-pulse": skeleton && fetching,
 			},
 			className,
 			imgClass,

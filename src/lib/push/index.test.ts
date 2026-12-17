@@ -206,6 +206,69 @@ describe("the Fast Mode sources each platform offers", () => {
 		},
 	);
 
+	it.each(["rejection", "invalid"] as const)(
+		"recovers after a transient iOS capability %s",
+		async (failure) => {
+			runningOn("ios");
+			if (failure === "rejection") {
+				invoke.mockRejectedValueOnce(new Error("Bridge not ready"));
+			} else {
+				invoke.mockResolvedValueOnce("unexpected");
+			}
+			invoke.mockResolvedValue("direct");
+			const module = await freshModule();
+			const { hydrateIosDelivery } =
+				await import("./ios-delivery.svelte");
+
+			await hydrateIosDelivery();
+			expect(module.pushAvailableHere()).toBe(false);
+			await hydrateIosDelivery();
+			expect(module.pushAvailableHere()).toBe(true);
+			expect(invoke.mock.calls).toEqual([
+				["push_ios_delivery"],
+				["push_ios_delivery"],
+			]);
+		},
+	);
+
+	it.each(["helper", null])(
+		"caches the valid %s capability and shares a pending probe",
+		async (answer) => {
+			runningOn("ios");
+			invoke.mockResolvedValue(answer);
+			await freshModule();
+			const { hydrateIosDelivery } =
+				await import("./ios-delivery.svelte");
+
+			await Promise.all([hydrateIosDelivery(), hydrateIosDelivery()]);
+			await hydrateIosDelivery();
+			expect(invoke.mock.calls).toEqual([["push_ios_delivery"]]);
+		},
+	);
+
+	it("releases a stalled iOS probe and ignores its late reply", async () => {
+		runningOn("ios");
+		const module = await freshModule();
+		const { hydrateIosDelivery } = await import("./ios-delivery.svelte");
+		const late = Promise.withResolvers<unknown>();
+		invoke.mockReturnValueOnce(late.promise).mockResolvedValue("direct");
+		vi.useFakeTimers();
+		try {
+			let settled = false;
+			const pending = hydrateIosDelivery().then(() => {
+				settled = true;
+			});
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(settled).toBe(true);
+			await hydrateIosDelivery();
+			late.resolve("helper");
+			await pending;
+			expect(module.pushAvailableHere()).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("never asks for an iOS delivery off iOS", async () => {
 		const module = await freshModule();
 		await (await import("./ios-delivery.svelte")).hydrateIosDelivery();

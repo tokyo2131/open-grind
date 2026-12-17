@@ -1,7 +1,13 @@
 <script lang="ts">
 	import ArrowUpRightIcon from "phosphor-svelte/lib/ArrowUpRightIcon";
-	import { flushSync, untrack } from "svelte";
+	import { flushSync, onDestroy } from "svelte";
+	import { SvelteSet } from "svelte/reactivity";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
 	import { blockUser } from "#lib/api/browse/blocks.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import {
@@ -21,6 +27,7 @@
 		type ReportReason,
 		reportReasonSchema,
 	} from "#lib/model/safety/reports.ts";
+	import { Generation } from "#lib/util/generation.ts";
 	import { grindrHelpUrl } from "#lib/util/grindr-help.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 	import { showBlockFailure } from "./block-failure";
@@ -93,7 +100,14 @@
 	let reason = $state<ReportReason | null>(null);
 	let locations = $state<ReportLocation[]>([]);
 	let comment = $state("");
-	let submitting = $state(false);
+	const pending = new SvelteSet<string>();
+	const scope = new Generation();
+	const targetKey = $derived(
+		target.kind === "rightNowPost"
+			? `${target.kind}:${target.profileId}:${target.postId}`
+			: `${target.kind}:${target.profileId}`,
+	);
+	const submitting = $derived(pending.has(`${accountEpoch()}:${targetKey}`));
 	let submitted = $state(false);
 	let doneButton = $state<HTMLElement | null>(null);
 
@@ -108,40 +122,68 @@
 		detailsShown && presetLocations[target.kind] === null,
 	);
 
-	$effect(() => {
-		if (!open) return;
-		untrack(() => {
-			reason = null;
-			locations = [...(presetLocations[target.kind] ?? [])];
-			comment = "";
-			submitted = false;
-		});
+	$effect.pre(() => {
+		resetForm(open ? targetKey : null);
+	});
+	$effect(() =>
+		registerAccountCache({
+			reset: () => {
+				pending.clear();
+				resetForm(null);
+				open = false;
+			},
+		}),
+	);
+	onDestroy(() => {
+		scope.next();
 	});
 
+	function resetForm(key: string | null) {
+		scope.next();
+		reason = null;
+		locations = [
+			...(key === null ? [] : (presetLocations[target.kind] ?? [])),
+		];
+		comment = "";
+		submitted = false;
+	}
+
 	async function submit() {
-		if (submitting || reason === null) return;
-		submitting = true;
+		if (!open || reason === null || submitted || submitting) return;
+		const subject = { ...target };
+		const epoch = accountEpoch();
+		const generation = scope.current;
+		const key = targetKey;
+		const requestKey = `${epoch}:${key}`;
+		const isCurrent = () =>
+			open &&
+			targetKey === key &&
+			!scope.isStale(generation) &&
+			isAccountEpochCurrent(epoch);
+		pending.add(requestKey);
 		const report = buildReportRequest({ reason, comment, locations });
 		try {
-			if (target.kind === "rightNowPost")
+			if (subject.kind === "rightNowPost")
 				await reportRightNowPost({
-					postId: target.postId,
-					profileId: target.profileId,
+					postId: subject.postId,
+					profileId: subject.profileId,
 					report,
 				});
-			else await reportProfile({ profileId: target.profileId, report });
+			else await reportProfile({ profileId: subject.profileId, report });
+			if (!isCurrent()) return;
 			flushSync(() => {
 				submitted = true;
 			});
-			doneButton?.focus();
+			if (isCurrent()) doneButton?.focus({ preventScroll: true });
 		} catch (error) {
+			if (!isCurrent()) return;
 			console.error(error);
 			showErrorToast({
 				label: t("profile.report.errors.sendFailed"),
 				error,
 			});
 		} finally {
-			submitting = false;
+			pending.delete(requestKey);
 		}
 	}
 

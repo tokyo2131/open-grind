@@ -1,7 +1,13 @@
 import z from "zod";
 
-import { registerAccountCache } from "#lib/api/account-caches.ts";
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+	registerAccountCache,
+} from "#lib/api/account-caches.ts";
+import { recordOwnBlockAction } from "#lib/api/browse/block-history.ts";
 import { EditableServerList } from "#lib/api/browse/editable-server-list.ts";
+import { signedInProfileIdSnapshot } from "#lib/api/current-session.ts";
 import { fetchRest } from "#lib/api/transport.ts";
 import {
 	markProfileUnviewable,
@@ -51,6 +57,7 @@ export async function blockUser({
 }: {
 	profileId: Profile["profileId"];
 }) {
+	const account = signedInProfileIdSnapshot();
 	const attempt = {};
 	blockAttempts.set(profileId, attempt);
 	const superseded = () => blockAttempts.get(profileId) !== attempt;
@@ -68,6 +75,7 @@ export async function blockUser({
 		if (!blocking.some((blocked) => blocked.profileId === profileId))
 			throw new BlockDidNotStickError();
 		markProfileUnviewable(profileId);
+		recordOwnBlockAction(account, profileId, "block");
 	} catch (error) {
 		if (!superseded()) throw error;
 	} finally {
@@ -80,6 +88,8 @@ export async function unblockUser({
 }: {
 	profileId: Profile["profileId"];
 }) {
+	const account = signedInProfileIdSnapshot();
+	const epoch = accountEpoch();
 	blockAttempts.delete(profileId);
 	await blockedUsers.remove({
 		profileId,
@@ -88,5 +98,7 @@ export async function unblockUser({
 				(res) => res.assertOk(),
 			),
 	});
+	if (!isAccountEpochCurrent(epoch)) return;
 	markProfileViewable(profileId);
+	recordOwnBlockAction(account, profileId, "unblock");
 }
