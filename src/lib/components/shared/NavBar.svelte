@@ -31,6 +31,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 	import { appLockStatus } from "#lib/platform/app-lock.svelte.ts";
+	import { claimNavOwnership } from "#lib/components/shared/nav-owner.svelte.ts";
 	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
@@ -55,8 +56,11 @@
 		preferencesSnapshot().appearance.nativeGlass &&
 		!appLockStatus().enabled &&
 		!softKeyboardShrinksPage();
+	// Only one mounted dock drives the native glass at a time (nav-owner).
+	const ownership = claimNavOwnership();
+	$effect(() => ownership.release);
 	$effect(() => {
-		if (!ios || !dock || !nativeEnabled()) return;
+		if (!ios || !dock || !ownership.owns || !nativeEnabled()) return;
 		return startNativeGlassDock(
 			dock,
 			() => preferencesSnapshot().appearance,
