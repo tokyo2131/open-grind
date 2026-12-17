@@ -583,9 +583,21 @@ test("a toast stays in front of the circle it reaches", async ({ page }) => {
 	const voice = await VoiceComposer.open(page);
 	await voice.recordLocked();
 
-	const toast = await boxOf(
-		await showRestingToast({ page, edge: "bottom", label: "Probe" }),
-	);
+	const visibleToast = await showRestingToast({
+		page,
+		edge: "bottom",
+		label: "Probe",
+	});
+	// Deliberately exercise the overlap state, even when the resting toast
+	// clears the recorder. Alter only geometry, not its stacking context.
+	await page
+		.locator('[data-sonner-toaster][data-y-position="bottom"]')
+		.evaluate((toaster) => {
+			if (!(toaster instanceof HTMLElement))
+				throw new Error("Missing bottom toaster");
+			toaster.style.marginBottom = "-12px";
+		});
+	const toast = await boxOf(visibleToast);
 
 	const circle = await boxOf(voice.recorder);
 	const overlap = {

@@ -86,7 +86,7 @@ test("the units options reach Chromium's accessibility tree as radios in a radio
 	await chooseUnits(page, { units: "Imperial" });
 
 	await expect
-		.poll(() => chromiumRadios(page))
+		.poll(() => chromiumRadios(page, "Units"))
 		.toEqual([
 			{ name: "Metric", checked: "false", group: "radiogroup" },
 			{ name: "Imperial", checked: "true", group: "radiogroup" },

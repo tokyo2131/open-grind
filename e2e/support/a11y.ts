@@ -55,7 +55,10 @@ export async function expectEveryControlNamed(page: Page, where: string) {
 	}
 }
 
-export async function chromiumRadios(page: Page): Promise<ChromiumRadio[]> {
+export async function chromiumRadios(
+	page: Page,
+	groupName: string,
+): Promise<ChromiumRadio[]> {
 	const cdp = await page.context().newCDPSession(page);
 	try {
 		await cdp.send("Accessibility.enable");
@@ -72,7 +75,14 @@ export async function chromiumRadios(page: Page): Promise<ChromiumRadio[]> {
 			return parent;
 		};
 		return nodes
-			.filter((node) => !node.ignored && node.role?.value === "radio")
+			.filter((node) => {
+				if (node.ignored || node.role?.value !== "radio") return false;
+				const group = unignoredParent(node);
+				return (
+					group?.role?.value === "radiogroup" &&
+					group.name?.value === groupName
+				);
+			})
 			.map((node) => ({
 				name: node.name?.value ?? "",
 				checked: String(
