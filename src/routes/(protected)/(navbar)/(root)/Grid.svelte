@@ -197,6 +197,7 @@
 				? undefined
 				: t("shell.navBar.tabs.browse")}
 			aria-rowcount={placeholding ? undefined : rowCount}
+			aria-busy={placeholding || gridState.paging.running || undefined}
 			class="photo-grid browse-photo-grid"
 			style:padding-top="{view.paddingTopPx}px"
 			style:padding-bottom="{view.paddingBottomPx}px"
@@ -266,7 +267,9 @@
 		</div>
 	{/if}
 	<div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
-		{gridState.paging.running
+		{placeholding
+			? t("browse.grid.a11y.loadingProfiles")
+			: gridState.paging.running
 			? t("browse.grid.a11y.loadingMore")
 			: gridState.paging.failure
 				? t("browse.grid.errors.loadMoreFailed")

@@ -110,7 +110,8 @@
 				{@attach measureInterestHeader}
 			>
 				<a
-					class="flex min-h-11 items-center justify-center rounded-lg text-sm"
+					data-slot="activity-section-switch"
+					class="mb-1 flex min-h-11 w-fit shrink-0 items-center rounded-lg bg-secondary px-3 text-sm whitespace-nowrap"
 					href="/right-now">{t("shell.navBar.tabs.rightNow")}</a
 				>
 				<Tabs.List class="relative flex w-full items-center *:flex-1">
@@ -162,7 +163,22 @@
 <style>
 	.interest {
 		timeline-scope: --interest-pager;
-		--interest-header-clearance: calc(4rem + var(--bar-content-gap) + var(--control-growth, 0px));
+		/* Until the header is measured: pt-fixed-header (1rem + safe area) +
+		   Right Now chip (min-h-11 + mb-1) + tab row (h-9 + growth) + pb-2. The old
+		   4rem ignored the Right Now row and the safe area, so first paint put
+		   the first row of Views/Taps under the header. */
+		--interest-header-clearance: calc(
+			6.75rem + var(--safe-area-top, 0px) + var(--bar-content-gap) +
+				var(--control-growth, 0px)
+		);
+	}
+	.interest {
+		/* Bottom clearance for Views and Taps: the floating scroll-to-top chip
+		   sits at bottom-nav-clear (nav + 0.75rem) and is icon-lg tall, so plain
+		   pb-nav-clear left the last row of tiles/taps under that chip. */
+		--interest-footer-clearance: calc(
+			var(--nav-clear) + var(--safe-area-bottom, 0px) + 3.25rem
+		);
 	}
 	.tab-chip {
 		translate: calc(var(--routed-tab) * 100%);

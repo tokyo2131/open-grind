@@ -2,6 +2,7 @@
 	"grid": {
 		"a11y": {
 			"loadingMore": "Loading more profiles",
+			"loadingProfiles": "Loading profiles",
 			"loadingProfile": "Loading profile"
 		},
 		"empty": {

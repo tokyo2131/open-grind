@@ -675,4 +675,10 @@ describe("InterestPager", () => {
 		pager.scroll(0);
 		expect(pager.settling).toEqual({ unsettled: false, restingTab: 0 });
 	});
+
+	it("stops a fast flick at the next pane, like the profile pager, so paging never skips or overshoots", () => {
+		const pager = mountPager();
+		for (const tab of ["views", "taps"] as const)
+			expect(pane(pager, tab).classList).toContain("snap-always");
+	});
 });
