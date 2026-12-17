@@ -253,7 +253,19 @@ bool og_set_glass_dock(void *pointer, const char *json) {
         }
         UITabBarItem *selected = dock.items[active];
         if (dock.selectedItem != selected) {
-            dock.selectedItem = selected;
+            // A selection change that arrives from the web (a link, Back, a
+            // restored tab stack) morphs the Liquid Glass selection capsule
+            // across, the way a tap on the bar does, instead of jumping. Only
+            // when the bar is already on screen and Reduce Motion is off.
+            BOOL morph = !dock.hidden && dock.selectedItem != nil && !UIAccessibilityIsReduceMotionEnabled();
+            if (morph) {
+                [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.82 initialSpringVelocity:0
+                                    options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                                 animations:^{ dock.selectedItem = selected; [dock layoutIfNeeded]; }
+                                 completion:nil];
+            } else {
+                dock.selectedItem = selected;
+            }
         }
         NSTimeInterval remaining = deadline - NSDate.date.timeIntervalSince1970;
         if (remaining <= 0) { [dock hide]; return false; }
