@@ -80,7 +80,7 @@ describe("settings subpages", () => {
 
 			openSubpage(route);
 
-			expect(document.title).toBe(`${title} — Open Grind`);
+			expect(document.title).toBe(`${title} — Nightgilt`);
 
 			await setLocale({ locale: "en-XA" });
 

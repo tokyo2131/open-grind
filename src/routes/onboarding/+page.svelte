@@ -65,7 +65,7 @@
 				class="font-heading text-3xl font-semibold tracking-tight"
 				translate="no"
 			>
-				Open Grind
+				Nightgilt
 			</h1>
 			<p class="text-xl text-muted-foreground">
 				{t("shell.onboarding.tagline")}

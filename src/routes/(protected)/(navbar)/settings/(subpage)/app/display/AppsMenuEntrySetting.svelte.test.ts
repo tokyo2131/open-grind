@@ -34,7 +34,7 @@ describe("AppsMenuEntrySetting", () => {
 		render(AppsMenuEntrySetting);
 		const title = screen.getByText("Show in apps menu");
 		const description = screen.getByText(
-			"Add Open Grind to your apps menu so it appears in your launcher and gets its icon.",
+			"Add Nightgilt to your apps menu so it appears in your launcher and gets its icon.",
 		);
 
 		await setLocale({ locale: "en-XA" });
@@ -46,11 +46,11 @@ describe("AppsMenuEntrySetting", () => {
 	it.each([
 		{
 			installed: false,
-			label: "Couldn’t add Open Grind to your apps menu",
+			label: "Couldn’t add Nightgilt to your apps menu",
 		},
 		{
 			installed: true,
-			label: "Couldn’t remove Open Grind from your apps menu",
+			label: "Couldn’t remove Nightgilt from your apps menu",
 		},
 	])(
 		"names the failure and turns back when installed is $installed",

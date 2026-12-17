@@ -59,11 +59,11 @@ afterEach(async () => {
 
 describe("chat layout", () => {
 	it("titles the inbox, replacing the previous title, in the active locale", async () => {
-		document.title = "Edit Album — Open Grind";
+		document.title = "Edit Album — Nightgilt";
 
 		openChat({});
 
-		expect(document.title).toBe("Inbox — Open Grind");
+		expect(document.title).toBe("Inbox — Nightgilt");
 
 		await setLocale({ locale: "en-XA" });
 
@@ -71,10 +71,10 @@ describe("chat layout", () => {
 	});
 
 	it("leaves an open conversation's title to its screen", () => {
-		document.title = "Alex — Open Grind";
+		document.title = "Alex — Nightgilt";
 
 		openChat({ conversationId: "1:2" });
 
-		expect(document.title).toBe("Alex — Open Grind");
+		expect(document.title).toBe("Alex — Nightgilt");
 	});
 });

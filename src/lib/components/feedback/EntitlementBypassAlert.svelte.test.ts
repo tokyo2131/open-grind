@@ -178,7 +178,7 @@ describe("EntitlementBypassAlert", () => {
 		await offer();
 
 		expect(description().textContent).toBe(
-			`${REASON} Open Grind can attempt to bypass this by momentarily spoofing your geolocation to Honduras. Learn more.`,
+			`${REASON} Nightgilt can attempt to bypass this by momentarily spoofing your geolocation to Honduras. Learn more.`,
 		);
 		expect(
 			within(description()).getByRole("link", { name: "Learn more" }),

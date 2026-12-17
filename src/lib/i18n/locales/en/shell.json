@@ -1,5 +1,5 @@
 {
-	"documentTitle": "{{page}} — Open Grind",
+	"documentTitle": "{{page}} — Nightgilt",
 	"error": {
 		"pageNotFound": "Page not found",
 		"title": "Unexpected error",
@@ -81,7 +81,7 @@
 		"title": "Welcome",
 		"tagline": "Unofficial Grindr client",
 		"description": "Cross-platform, free, libre, ad-free, tracker-free, privacy-centered, and community-driven",
-		"addToAppsMenu": "Add Open Grind to your apps menu",
+		"addToAppsMenu": "Add Nightgilt to your apps menu",
 		"start": "Get started",
 		"errors": {
 			"finishSetupFailed": "Couldn’t finish setup"
@@ -89,7 +89,7 @@
 	},
 	"webViewWarning": {
 		"title": "Android WebView may be too old",
-		"description": "Open Grind may not display correctly on older Android System WebView versions. This build expects WebView {{minimumVersion}} or newer.",
+		"description": "Nightgilt may not display correctly on older Android System WebView versions. This build expects WebView {{minimumVersion}} or newer.",
 		"detected": "Detected provider: {{provider}} ({{version}})",
 		"unknownProvider": "Unknown provider",
 		"unknownVersion": "Unknown version",
@@ -98,26 +98,26 @@
 		"desktop": {
 			"title": "WebView may be too old",
 			"webView2": {
-				"description": "Open Grind needs Microsoft Edge WebView2 {{minimumVersion}} or newer to display correctly (found {{version}}).",
+				"description": "Nightgilt needs Microsoft Edge WebView2 {{minimumVersion}} or newer to display correctly (found {{version}}).",
 				"update": "Update the WebView2 Runtime, then restart the app."
 			},
 			"webKitGtk": {
-				"description": "Open Grind needs WebKitGTK {{minimumVersion}} or newer to display correctly (found {{version}}).",
+				"description": "Nightgilt needs WebKitGTK {{minimumVersion}} or newer to display correctly (found {{version}}).",
 				"update": "Update webkit2gtk / your distribution, then restart the app."
 			}
 		}
 	},
 	"predecessor": {
-		"title": "Quit the older Open Grind",
-		"description": "An older version of Open Grind is still open. Quit it, then open Open Grind again.",
+		"title": "Quit the older Nightgilt",
+		"description": "An older version of Nightgilt is still open. Quit it, then open Nightgilt again.",
 		"quit": "Quit"
 	},
 	"menuBar": {
-		"about": "About Open Grind",
+		"about": "About Nightgilt",
 		"services": "Services",
-		"hide": "Hide Open Grind",
+		"hide": "Hide Nightgilt",
 		"hideOthers": "Hide Others",
-		"quit": "Quit Open Grind",
+		"quit": "Quit Nightgilt",
 		"file": "File",
 		"closeWindow": "Close Window",
 		"edit": "Edit",

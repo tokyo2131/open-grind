@@ -197,7 +197,7 @@ describe("copy for a download refused while another one runs", () => {
 		[
 			GOOGLE_OAUTH_COMPONENT,
 			APP_COMPONENT,
-			"Wait for the Open Grind update to finish downloading",
+			"Wait for the Nightgilt update to finish downloading",
 		],
 		[
 			APP_COMPONENT,
@@ -279,11 +279,11 @@ describe("copy for the app's own update errors", () => {
 		],
 		[
 			{ kind: "unknownComponent" },
-			"Open Grind doesn’t know that component",
+			"Nightgilt doesn’t know that component",
 		],
 		[
 			{ kind: "unsupported", detail: { reason: "undetermined" } },
-			"Open Grind can’t tell whether it may update itself",
+			"Nightgilt can’t tell whether it may update itself",
 		],
 		[
 			{
@@ -293,7 +293,7 @@ describe("copy for the app's own update errors", () => {
 					detail: { path: "/Applications/Open Grind.app" },
 				},
 			},
-			"Open Grind can’t install the update in its directory",
+			"Nightgilt can’t install the update in its directory",
 		],
 	])("words %j", (error, text) => {
 		expect(updateErrorText(error, { fallback })).toBe(text);
@@ -330,7 +330,7 @@ describe("copy for the Google OAuth app's own errors", () => {
 		],
 		[
 			{ kind: "unsupported", detail: { reason: "undetermined" } },
-			"Open Grind can’t tell whether it may install the Open Grind Google OAuth app",
+			"Nightgilt can’t tell whether it may install the Open Grind Google OAuth app",
 		],
 	])("words %j", (error, text) => {
 		expect(updateErrorText(error, { fallback, component })).toBe(text);

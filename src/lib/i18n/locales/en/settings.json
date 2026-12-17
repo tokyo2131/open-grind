@@ -210,7 +210,7 @@
 		},
 		"appsMenuEntry": {
 			"title": "Show in apps menu",
-			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."
+			"description": "Add Nightgilt to your apps menu so it appears in your launcher and gets its icon."
 		},
 		"incognito": {
 			"title": "Pause activity sharing",
@@ -249,8 +249,8 @@
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
-				"android": "Open Grind restarts as {{appName}}. Its home screen shortcut is removed, so add it again from the app drawer.",
-				"macos": "Open Grind restarts to rename itself to {{appName}}."
+				"android": "Nightgilt restarts as {{appName}}. Its home screen shortcut is removed, so add it again from the app drawer.",
+				"macos": "Nightgilt restarts to rename itself to {{appName}}."
 			},
 			"confirm": {
 				"title": "Change the app icon?",

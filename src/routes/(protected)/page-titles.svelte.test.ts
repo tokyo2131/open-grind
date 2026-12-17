@@ -73,7 +73,7 @@ describe("page titles", () => {
 
 			open();
 
-			expect(document.title).toBe(`${title} — Open Grind`);
+			expect(document.title).toBe(`${title} — Nightgilt`);
 
 			await setLocale({ locale: "en-XA" });
 

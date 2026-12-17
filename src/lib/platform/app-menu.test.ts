@@ -93,11 +93,11 @@ vi.mock("#lib/i18n/catalog-files.ts", async (importOriginal) => {
 });
 
 const MUDA_LABELS = {
-	"shell.menuBar.about": "About Open Grind",
+	"shell.menuBar.about": "About Nightgilt",
 	"shell.menuBar.services": "Services",
-	"shell.menuBar.hide": "Hide Open Grind",
+	"shell.menuBar.hide": "Hide Nightgilt",
 	"shell.menuBar.hideOthers": "Hide Others",
-	"shell.menuBar.quit": "Quit Open Grind",
+	"shell.menuBar.quit": "Quit Nightgilt",
 	"shell.menuBar.file": "File",
 	"shell.menuBar.closeWindow": "Close Window",
 	"shell.menuBar.edit": "Edit",
