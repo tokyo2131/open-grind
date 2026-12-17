@@ -241,7 +241,6 @@
 	</Combobox.ContentStatic>
 </Combobox.Root>
 
-
 <style>
 	/* Keep keyboard focus visible against the input itself, not the
 	   unpredictable map imagery behind it. */

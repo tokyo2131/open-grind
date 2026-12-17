@@ -275,6 +275,25 @@
 			"description": "Drag the map to place the pin where you want to browse from.",
 			"locateMe": "Go to current location",
 			"results": "Places"
+		},
+		"saved": {
+			"title": "Saved Places",
+			"savePin": "Save pin",
+			"nameLabel": "Place name",
+			"namePlaceholder": "Name this place",
+			"confirmSave": "Save place",
+			"cancel": "Cancel",
+			"edit": "Edit",
+			"done": "Done",
+			"movePin": "Move {{name}} to the pin",
+			"remove": "Delete {{name}}",
+			"moveEarlier": "Move {{name}} earlier",
+			"moveLater": "Move {{name}} later",
+			"rename": "Rename {{name}}",
+			"full": "You can save up to {{limit}} places. Delete one to add another.",
+			"emptyName": "Give the place a name.",
+			"saveFailed": "Couldn’t save the place.",
+			"hint": "Saved places stay on this device and keep only the area, not the exact spot."
 		}
 	},
 	"location": {

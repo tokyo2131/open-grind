@@ -7,6 +7,7 @@ import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
 import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { coarsenGeohash, geohashSchema } from "#lib/model/geohash.ts";
+import { savedLocationsSchema } from "#lib/location/saved-locations.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -42,6 +43,7 @@ const preferencesSchema = z.object({
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
+	savedLocations: savedLocationsSchema,
 	showMatureContent: z.boolean().default(false),
 	stayOnline: z.boolean().default(true),
 	incognitoMode: z.boolean().default(false),
@@ -211,6 +213,22 @@ export async function setPreferences(
 	});
 }
 
+// Read-modify-write inside the write queue, so two quick edits to a list
+// preference (saved locations) never drop one another.
+export async function updatePreferences(
+	update: (current: Preferences) => Partial<Preferences>,
+): Promise<void> {
+	await enqueueWrite(async () => {
+		const oldValues = await getPreferences();
+		const preferences = preferencesSchema.parse({
+			...oldValues,
+			...update(oldValues),
+		});
+		await writePreferences(preferences);
+		publish(preferences);
+	});
+}
+
 async function resetToDefaults(): Promise<void> {
 	await enqueueWrite(async () => {
 		const preferences = await withSystemUnits({});
@@ -226,6 +244,7 @@ const accountPreferenceKeys = [
 	"gridSearchFilters",
 	"notificationsEnabled",
 	"rightNowFeedFilters",
+	"savedLocations",
 ] as const;
 
 export async function clearAccountPreferences(): Promise<void> {

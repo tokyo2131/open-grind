@@ -17,6 +17,7 @@
 	import { isMobilePlatform } from "#lib/platform/os.ts";
 	import { PIN_ZOOM } from "./constants";
 	import GeoMapPicker from "./GeoMapPicker.svelte";
+	import SavedLocations from "./SavedLocations.svelte";
 
 	let {
 		onSubmit,
@@ -69,6 +70,16 @@
 		};
 	});
 
+	let goTo = $state<{ lat: number; lon: number; zoom: number }>();
+
+	function pickSavedLocation(coordinates: { lat: number; lon: number }) {
+		// Picking a saved place is a manual choice, so GPS tracking stops,
+		// as dragging the map would need it to.
+		if (autoUpdateLocation) void setAutoUpdateLocation(false);
+		pinPos = coordinates;
+		goTo = { ...coordinates, zoom: PIN_ZOOM };
+	}
+
 	function onSubmitPin() {
 		if (!pinPos) return;
 		const geohash = encodeGeohash({ lat: pinPos.lat, lon: pinPos.lon });
@@ -83,6 +94,7 @@
 		bind:pinPos
 		initialView={pinPos ? { ...pinPos, zoom: PIN_ZOOM } : undefined}
 		locked={autoUpdateLocation}
+		{goTo}
 	/>
 {/snippet}
 {#snippet saveButton()}
@@ -136,6 +148,7 @@
 			>
 				{@render mapPicker()}
 			</div>
+			<SavedLocations {pinPos} onPick={pickSavedLocation} />
 			<ResponsiveDialog.Footer
 				dialogClass={{ "sm:justify-between": gpsAvailable }}
 				drawerClass="pt-2"
