@@ -273,6 +273,33 @@
 		return () => observer.disconnect();
 	}
 
+	let content: HTMLDivElement | null = $state(null);
+
+	$effect(keepFloorOnContentResize);
+
+	// Content that grows after it is drawn (an image or video finishing its
+	// load, a reaction, a quote) does not resize the scroller, so the observer
+	// above never hears of it. A reader resting on the newest message stays
+	// there instead of watching it slide under the composer. A reader up in
+	// the history is left alone: growth below them moves nothing they see.
+	function keepFloorOnContentResize() {
+		const el = container;
+		const body = content;
+		if (!el || !body) return;
+		let lastHeight: number | null = null;
+		const observer = new ResizeObserver(() => {
+			const height = body.offsetHeight;
+			const changed = lastHeight !== null && height !== lastHeight;
+			lastHeight = height;
+			if (!changed || !scrollDone || !(atFloor || scrollingToRest))
+				return;
+			holdFloor(el);
+			ownScrollTop = el.scrollTop;
+		});
+		observer.observe(body, { box: "border-box" });
+		return () => observer.disconnect();
+	}
+
 	$effect(keepFloorOnComposerResize);
 
 	let lastComposerHeight: number | null = null;
@@ -319,6 +346,7 @@
 			<ConversationError />
 		{:else}
 			<div
+				bind:this={content}
 				data-refresh-content
 				class="min-h-overscrollable flex shrink-0 flex-col justify-end gap-1"
 			>

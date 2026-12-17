@@ -412,3 +412,182 @@ describe("landing back on a conversation", () => {
 		await expect(landing.released()).resolves.toBeUndefined();
 	});
 });
+
+describe("holding the newest message in view as content grows", () => {
+	const observed = new Map<Element, () => void>();
+
+	beforeEach(() => {
+		observed.clear();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				#callback: () => void;
+				constructor(callback: () => void) {
+					this.#callback = callback;
+				}
+				observe(target: Element) {
+					observed.set(target, this.#callback);
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	async function mountWithContentHeight() {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const body = conversation.container.querySelector(
+			"[data-refresh-content]",
+		) as HTMLElement;
+		let height = 1000;
+		Object.defineProperty(body, "offsetHeight", {
+			get: () => height,
+			configurable: true,
+		});
+		const layOut = layOutLikeAnEngine(conversation.scroller);
+		layOut({ scrollHeight: 1000, clientHeight: 400, trueFloor: 600 });
+		observed.get(body)?.();
+		return {
+			conversation,
+			layOut,
+			grow(next: number) {
+				height = next;
+				layOut({
+					scrollHeight: next,
+					clientHeight: 400,
+					trueFloor: next - 400,
+				});
+				observed.get(body)?.();
+			},
+		};
+	}
+
+	it("keeps a reader at the floor on the floor when an image below loads", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		await conversation.scrollToFloor();
+
+		grow(1240);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(840);
+		expect(conversation.scrollDownButton()).toBeNull();
+	});
+
+	it("leaves a reader up in the history where they are", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		conversation.scroller.scrollTop = 100;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		grow(1240);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(100);
+	});
+
+	it("does not count its own correction as the reader scrolling away", async () => {
+		const { conversation, grow } = await mountWithContentHeight();
+		await conversation.scrollToFloor();
+
+		grow(1240);
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		await tick();
+		grow(1300);
+		await tick();
+
+		expect(conversation.scroller.scrollTop).toBe(900);
+	});
+});
+
+describe("keeping the reader's place as the keyboard resizes the scroller", () => {
+	const observed = new Map<Element, () => void>();
+
+	beforeEach(() => {
+		observed.clear();
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				#callback: () => void;
+				constructor(callback: () => void) {
+					this.#callback = callback;
+				}
+				observe(target: Element) {
+					observed.set(target, this.#callback);
+				}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	async function mountWithKeyboard() {
+		const conversation = await mountConversation({
+			messages: [message({ timestamp: 2000 })],
+		});
+		const scroller = conversation.scroller;
+		let height = 700;
+		Object.defineProperty(scroller, "offsetHeight", {
+			get: () => height,
+			configurable: true,
+		});
+		Object.defineProperty(scroller, "offsetWidth", {
+			get: () => 390,
+			configurable: true,
+		});
+		const layOut = layOutLikeAnEngine(scroller);
+		layOut({ scrollHeight: 2000, clientHeight: 700, trueFloor: 1300 });
+		observed.get(scroller)?.();
+		return {
+			conversation,
+			async resizeTo(next: number) {
+				height = next;
+				layOut({
+					scrollHeight: 2000,
+					clientHeight: next,
+					trueFloor: 2000 - next,
+				});
+				observed.get(scroller)?.();
+				await tick();
+			},
+		};
+	}
+
+	it("keeps a reader at the newest message there when the keyboard opens and closes", async () => {
+		const { conversation, resizeTo } = await mountWithKeyboard();
+		conversation.scroller.scrollTop = 1300;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		await resizeTo(400);
+		expect(conversation.scroller.scrollTop).toBe(1600);
+		await resizeTo(700);
+		expect(conversation.scroller.scrollTop).toBe(1300);
+	});
+
+	it("keeps the messages at the bottom edge in place for a reader up in the history", async () => {
+		const { conversation, resizeTo } = await mountWithKeyboard();
+		conversation.scroller.scrollTop = 500;
+		conversation.scroller.dispatchEvent(new Event("scroll"));
+		conversation.scroller.dispatchEvent(new Event("scrollend"));
+		await tick();
+
+		await resizeTo(400);
+		expect(conversation.scroller.scrollTop).toBe(800);
+		await resizeTo(700);
+		expect(conversation.scroller.scrollTop).toBe(500);
+	});
+});
