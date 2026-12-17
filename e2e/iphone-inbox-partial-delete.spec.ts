@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 import { DEV_SERVER_URL } from "../playwright.config";
-import { openInbox, openRow, row, rows } from "./support/chat-stack";
+import {
+	base,
+	openInbox,
+	openRow,
+	row,
+	rows,
+	sheet,
+} from "./support/chat-stack";
 import { routeDemoThroughFaultHook } from "./support/demo-faults";
 import { serveDemoImages } from "./support/media";
 
@@ -44,19 +51,30 @@ test("a partially refused inbox delete leaves the failed chat in Forward history
 	);
 	await page.goBack();
 	await expect(page).toHaveURL(/\/chat$/);
+	// History can update while the outgoing sheet still covers the Inbox.
+	await expect(sheet(page)).toHaveCount(0);
+	await expect(base(page)).not.toHaveAttribute("inert", "");
 
 	const accepted = (await rows(page).nth(2).getAttribute("href"))!;
 	const refusedRow = row(page, { href: refused });
 	await refusedRow.focus();
+	await expect(refusedRow).toBeFocused();
 	await page.keyboard.press("ContextMenu");
 	await expect(
 		page.getByRole("button", { name: "Exit selection" }),
 	).toBeVisible();
 
+	const selectionToggle = '[data-slot="profile-item-selection-toggle"]';
+	const refusedToggle = page.locator(
+		`[data-conversation-id="${refused.slice("/chat/".length)}"] ${selectionToggle}`,
+	);
+	await expect(refusedToggle).toBeFocused();
+	await expect(refusedToggle).toHaveAttribute("aria-pressed", "true");
+
 	const other = page
 		.locator('[data-slot="conversation-row"]')
 		.filter({ has: page.locator(`a[href="${accepted}"]`) });
-	await other.locator('[data-slot="profile-item-selection-toggle"]').click();
+	await other.locator(selectionToggle).click();
 	await page.getByRole("button", { name: "Delete selected" }).click();
 	const confirmation = page.getByRole("alertdialog", {
 		name: "Delete 2 conversations?",
