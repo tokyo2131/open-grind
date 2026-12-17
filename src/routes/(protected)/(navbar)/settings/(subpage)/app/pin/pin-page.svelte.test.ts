@@ -146,4 +146,148 @@ describe("the PIN settings", () => {
 			}),
 		);
 	});
+
+	describe("changing an existing PIN", () => {
+		const on = { ...off, enabled: true, pinLength: 4 };
+
+		function answer(
+			setPin: (args: { pin: string; current: string | null }) => unknown,
+		) {
+			tauri.invoke.mockImplementation(
+				async (command: string, args?: unknown) => {
+					if (command === "app_lock_status") return on;
+					if (command === "app_lock_set_pin")
+						return setPin(args as { pin: string; current: string });
+					return undefined;
+				},
+			);
+		}
+
+		it("asks for the current PIN, then the new one twice, and sends both", async () => {
+			const setPin = vi.fn();
+			answer(setPin);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			expect(screen.getByText("Enter your current PIN")).toBeTruthy();
+			expect(screen.queryByRole("radiogroup")).toBeNull();
+
+			await typePin("1234");
+			expect(setPin).not.toHaveBeenCalled();
+			expect(screen.getByText("Choose a new PIN")).toBeTruthy();
+			expect(
+				screen.getByRole("radiogroup", { name: "PIN length" }),
+			).toBeTruthy();
+
+			await typePin("5678");
+			expect(screen.getByText("Enter the PIN again")).toBeTruthy();
+			await typePin("5678");
+
+			await vi.waitFor(() =>
+				expect(setPin).toHaveBeenCalledExactlyOnceWith({
+					pin: "5678",
+					current: "1234",
+				}),
+			);
+			expect(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			).toBeTruthy();
+		});
+
+		it("starts the new PIN over when the confirmation doesn't match", async () => {
+			const setPin = vi.fn();
+			answer(setPin);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			await typePin("1234");
+			await typePin("5678");
+			await typePin("5679");
+
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"don’t match",
+			);
+			expect(screen.getByText("Choose a new PIN")).toBeTruthy();
+			expect(setPin).not.toHaveBeenCalled();
+		});
+
+		it("says the current PIN was wrong and does not change it", async () => {
+			answer(() => {
+				throw { reason: "wrongPin" };
+			});
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			await typePin("0000");
+			await typePin("5678");
+			await typePin("5678");
+
+			expect((await screen.findByRole("alert")).textContent).toBe(
+				"That PIN is incorrect.",
+			);
+			expect(screen.getByText("Enter your current PIN")).toBeTruthy();
+			expect(
+				screen.queryByRole("button", { name: "Change PIN" }),
+			).toBeNull();
+		});
+
+		it("says when too many wrong PINs have locked changes out", async () => {
+			answer(() => {
+				throw { reason: "lockedOut", detail: 90 };
+			});
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			await typePin("0000");
+			await typePin("5678");
+			await typePin("5678");
+
+			expect((await screen.findByRole("alert")).textContent).toBe(
+				"Too many wrong PINs. Try again in 1:30",
+			);
+		});
+
+		it("can move a 4-digit PIN to a 6-digit one", async () => {
+			const setPin = vi.fn();
+			answer(setPin);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			await typePin("1234");
+			await fireEvent.click(screen.getByRole("radio", { name: "6 digits" }));
+			await typePin("246810");
+			await typePin("246810");
+
+			await vi.waitFor(() =>
+				expect(setPin).toHaveBeenCalledExactlyOnceWith({
+					pin: "246810",
+					current: "1234",
+				}),
+			);
+		});
+
+		it("types the current PIN at its saved 6-digit length", async () => {
+			const setPin = vi.fn();
+			tauri.invoke.mockImplementation(async (command: string, args) =>
+				command === "app_lock_status"
+					? { ...on, pinLength: 6 }
+					: command === "app_lock_set_pin"
+						? setPin(args)
+						: undefined,
+			);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("button", { name: "Change PIN" }),
+			);
+			await typePin("1234");
+			expect(screen.getByText("Enter your current PIN")).toBeTruthy();
+			await typePin("56");
+			expect(screen.getByText("Choose a new PIN")).toBeTruthy();
+		});
+	});
 });

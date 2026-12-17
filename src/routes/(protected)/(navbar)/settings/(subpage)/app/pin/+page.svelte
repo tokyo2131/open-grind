@@ -10,6 +10,7 @@
 		APP_LOCK_OFF,
 		appLockFailure,
 		type AppLockStatus,
+		appLockWaitSeconds,
 		disableAppPin,
 		readAppLockStatus,
 		setAppBiometrics,
@@ -21,7 +22,6 @@
 		type PinDraft,
 		pinLength,
 		type PinLength,
-		rejectPin,
 		typeDigit,
 		withLength,
 	} from "#lib/platform/pin-flow.ts";
@@ -74,6 +74,10 @@
 	function chooseLength(length: PinLength) {
 		draft = withLength(draft, length);
 		message = null;
+	}
+
+	function lockoutTime(seconds: number): string {
+		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 	}
 
 	function begin(next: Exclude<Mode, "idle">) {
@@ -144,11 +148,27 @@
 			}
 			saved(await readAppLockStatus());
 		} catch (error) {
-			draft = rejectPin(draft);
+			const reason = appLockFailure(error);
+			if (mode === "change" && reason !== "store") {
+				// The current PIN is what failed: ask for it again rather than
+				// leaving the user on the new-PIN step with a "don't match".
+				held = null;
+				draft = pinDraft(
+					{ name: "current" },
+					pinLength(status.pinLength),
+				);
+			} else {
+				draft = { ...draft, entry: "", mismatch: false };
+			}
 			message =
-				appLockFailure(error) === "wrongPin"
+				reason === "wrongPin"
 					? t("settings.app.pin.wrong")
-					: t("settings.app.pin.failed");
+					: reason === "lockedOut"
+						? `${t("settings.app.pin.lockout.title")}. ${t(
+								"settings.app.pin.lockout.countdown",
+								{ time: lockoutTime(appLockWaitSeconds(error)) },
+							)}`
+						: t("settings.app.pin.failed");
 		} finally {
 			busy = false;
 		}
