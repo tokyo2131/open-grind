@@ -35,14 +35,11 @@
 	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
-<<<<<<< HEAD
 	import { scrollCurrentScreenToTop } from "#lib/platform/status-bar-tap.ts";
-=======
 	import {
 		navLabelMode,
 		textScaleTierNow,
 	} from "#lib/platform/text-scale-tier.svelte.ts";
->>>>>>> ng2/p5
 	import { returnTo } from "#lib/util/history.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
