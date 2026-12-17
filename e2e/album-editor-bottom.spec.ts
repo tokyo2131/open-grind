@@ -79,9 +79,21 @@ async function expectSaveBarRestsBelow({
 }) {
 	const bar = page.locator(SAVE_BAR);
 	const save = page.getByRole("button", { name: "Save changes" });
-	const rowGap = await bar.evaluate((element) =>
-		parseFloat(getComputedStyle(element.parentElement!).rowGap),
-	);
+	const rowGap = await bar.evaluate((element) => {
+		// Display-contents wrappers produce no layout box or gap of their own.
+		let layoutParent = element.parentElement;
+		while (
+			layoutParent &&
+			getComputedStyle(layoutParent).display === "contents"
+		)
+			layoutParent = layoutParent.parentElement;
+		if (!layoutParent) throw new Error("The save bar has no layout parent");
+		const gap = getComputedStyle(layoutParent).rowGap;
+		const pixels = Number.parseFloat(gap);
+		if (!Number.isFinite(pixels))
+			throw new Error(`The save bar layout gap is not a length: ${gap}`);
+		return pixels;
+	});
 	for (const mode of BLUR_MODES) {
 		await setBlurMode({ page, mode });
 		await scrollTo({ page, end: false });
