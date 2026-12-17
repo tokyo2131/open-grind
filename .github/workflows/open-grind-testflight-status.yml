@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Read existing Apple Xcode Cloud workflow metadata
+      - name: Read exact Apple build and upload ledgers
         env:
           BUILD: ${{ inputs.build }}
           PROOF_KEY: ${{ inputs.proof_key }}
@@ -51,53 +51,37 @@ jobs:
           async function main(){
             const a=(await get('apps/'+app,{'fields[apps]':'bundleId,ciProduct'},'app')).data
             check(a.id===app&&a.attributes?.bundleId==='dev.estopia.free-grind.v7ZC5GS4A6N','app-mismatch')
-            const product=(await get('apps/'+app+'/ciProduct',{'fields[ciProducts]':'productType'},'cloud-product')).data
-            const target=product?.id
-            check(typeof target==='string','cloud-product-unavailable')
-            const binding=(await get('ciProducts/'+eid(target)+'/app',{'fields[apps]':'bundleId'},'cloud-app')).data
-            check(binding?.id===app&&binding.attributes?.bundleId===a.attributes.bundleId,'cloud-app-mismatch')
-            const list=await get('ciProducts/'+eid(target)+'/workflows',{
-              'fields[ciWorkflows]':'name,isEnabled,clean,actions,manualBranchStartCondition,branchStartCondition,product,repository,xcodeVersion,macOsVersion',
-              'fields[scmRepositories]':'ownerName,repositoryName',
-              'fields[ciXcodeVersions]':'version,name',
-              'fields[ciMacOsVersions]':'version,name',
-              include:'repository,xcodeVersion,macOsVersion',limit:'40',
-            },'cloud-workflows')
-            const details=new Map((list.included??[]).map(v=>[v.type+':'+v.id,v.attributes]))
-            const attr=(row,name)=>{ const l=row.relationships?.[name]?.data; return details.get(l?.type+':'+l?.id)??{} }
-            const enabled=(list.data??[]).filter(w=>w.attributes?.isEnabled===true)
-            const workflows=[]
-            for(const w of enabled.slice(0,6)){
-              const a=w.attributes??{}
-              const repo=attr(w,'repository')
-              const sameRepo=repo.ownerName==='tokyo2131'&&repo.repositoryName==='open-grind'
-              const xcode=attr(w,'xcodeVersion')
-              const mac=attr(w,'macOsVersion')
-              let recent=[], historyStatus='read'
-              if (sameRepo) {
-                try{
-                  const h=await get('ciWorkflows/'+eid(w.id)+'/buildRuns',{
-                    'fields[ciBuildRuns]':'number,sourceCommit,completionStatus,executionProgress',
-                    limit:'4',sort:'-number',
-                  },'cloud-history')
-                  recent=(h.data??[]).map(v=>({
-                    number:Number(v.attributes?.number)||null, status:tag(v.attributes?.completionStatus),
-                    exactCommit:v.attributes?.sourceCommit?.commitSha===expected,
-                  }))
-                }catch(e){ historyStatus=/^cloud-history-http-\d{3}$/.test(e.message)?e.message:'unavailable' }
+            const [uploads,builds,groups,product]=await Promise.all([
+              get('apps/'+app+'/buildUploads',{'filter[cfBundleShortVersionString]':'0.5.4','filter[cfBundleVersion]':'12025','fields[buildUploads]':'cfBundleVersion,platform,state,createdDate,uploadedDate,build',include:'build',limit:'20'},'upload-ledger'),
+              get('builds',{'filter[app]':app,'filter[version]':'12025','filter[preReleaseVersion.version]':'0.5.4','filter[preReleaseVersion.platform]':'IOS','fields[builds]':'version,processingState,buildAudienceType,expired,uploadedDate',limit:'20'},'build-ledger'),
+              get('apps/'+app+'/betaGroups',{'fields[betaGroups]':'name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled',limit:'30'},'testflight-groups'),
+              get('apps/'+app+'/ciProduct',{'fields[ciProducts]':'productType'},'cloud-product').catch(()=>null),
+            ])
+            const rows=(uploads.data??[]).filter(x=>x.attributes?.platform==='IOS').map(x=>({
+              id:x.id,state:tag(x.attributes?.state?.state),createdAt:x.attributes?.createdDate,uploadedAt:x.attributes?.uploadedDate,
+              errors:(x.attributes?.state?.errors??[]).map(e=>({code:tag(e.code),title:e.title??null,detail:e.detail??null})),
+              buildLinked:Boolean(x.relationships?.build?.data?.id),
+            }))
+            const knownBuilds=[]
+            for(const b of (builds.data??[])){
+              const detail=(await get('builds/'+eid(b.id)+'/buildBetaDetail',{'fields[buildBetaDetails]':'internalBuildState,externalBuildState'},'beta-state')).data?.attributes
+              const access=[]
+              for(const g of (groups.data??[])){
+                if(!g.attributes?.isInternalGroup) continue
+                const match=await get('betaGroups/'+eid(g.id)+'/builds',{'fields[builds]':'version',limit:'200'},'group-builds')
+                access.push({group:g.id,automatic:g.attributes.hasAccessToAllBuilds,assigned:(match.data??[]).some(x=>x.id===b.id),partial:Boolean(match.links?.next)})
               }
-              const source=a.manualBranchStartCondition?.source
-              workflows.push({
-                name:tag(a.name),sameRepo,xcodeVersion:tag(xcode.version),xcodeName:tag(xcode.name),macOS:tag(mac.version),
-                manualBranches:source?{all:source.isAllMatch===true,patterns:(source.patterns??[]).map(p=>tag(p.pattern)).filter(v=>v!==null)}:null,
-                clean:a.clean??null,
-                actions:(a.actions??[]).map(x=>({type:tag(x.actionType),platform:tag(x.platform),scheme:tag(x.scheme),audience:tag(x.buildDistributionAudience),required:x.isRequiredToPass??null})),
-                historyStatus,recent,
-              })
+              knownBuilds.push({id:b.id,...b.attributes,beta:detail,access})
             }
-            const receipt={scope:'apple-read-only', exact:expected, workflowCount:(list.data??[]).length,
-              workflowsTruncated:Boolean(list.links?.next)||enabled.length>6, workflows, enabledCount:enabled.length,
-              missingFromPublicApi:['Environment variables','TestFlight post-action groups','Next build number']}
+            let cloud=[]
+            if(product?.data?.id){
+              const h=await get('ciProducts/'+eid(product.data.id)+'/buildRuns',{'fields[ciBuildRuns]':'number,sourceCommit,completionStatus,createdDate',limit:'25',sort:'-number'},'cloud-history').catch(()=>null)
+              cloud=(h?.data??[]).filter(x=>x.attributes?.number===12025||x.attributes?.sourceCommit?.commitSha===expected)
+                .map(x=>({number:x.attributes.number,status:x.attributes.completionStatus,createdAt:x.attributes.createdDate,
+                  exact:x.attributes.sourceCommit?.commitSha===expected}))
+            }
+            const receipt={scope:'apple-read-only',exact:expected,uploadRecords:rows,knownBuilds,
+              cloudMatchesInRecentHistory:cloud,fullUploadPage:!uploads.links?.next,fullBuildPage:!builds.links?.next,fullGroupsPage:!groups.links?.next}
             const key=randomBytes(32), iv=randomBytes(12)
             const cipher=createCipheriv('aes-256-gcm',key,iv)
             const content=Buffer.concat([cipher.update(JSON.stringify(receipt)),cipher.final()])
