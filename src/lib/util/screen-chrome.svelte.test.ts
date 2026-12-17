@@ -158,4 +158,42 @@ describe("screen chrome marking", () => {
 		expect(topBar.hasAttribute("data-screen-chrome")).toBe(false);
 		expect(bottomBar.hasAttribute("data-screen-chrome")).toBe(false);
 	});
+
+	it("measures a sticky bar at most once a frame however many scrolls arrive", () => {
+		vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+		const sticky = bar({ top: 0, height: 50 });
+		sticky.style.position = "sticky";
+		const reads = vi.spyOn(sticky, "getBoundingClientRect");
+		detachAfterEach(topChrome(sticky));
+		reads.mockClear();
+
+		for (let i = 0; i < 5; i++) document.body.dispatchEvent(new Event("scroll"));
+		expect(reads).not.toHaveBeenCalled();
+
+		vi.advanceTimersToNextFrame();
+		flushSync();
+		expect(reads).toHaveBeenCalledOnce();
+		expect(topChromeClearance()).toBe(50);
+
+		document.body.dispatchEvent(new Event("scroll"));
+		vi.advanceTimersToNextFrame();
+		expect(reads).toHaveBeenCalledTimes(2);
+		vi.useRealTimers();
+	});
+
+	it("drops a pending scroll measure once the bar detaches", () => {
+		vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+		const sticky = bar({ top: 0, height: 50 });
+		sticky.style.position = "sticky";
+		const reads = vi.spyOn(sticky, "getBoundingClientRect");
+		const detach = topChrome(sticky);
+		reads.mockClear();
+
+		document.body.dispatchEvent(new Event("scroll"));
+		if (detach) detach();
+		vi.advanceTimersToNextFrame();
+
+		expect(reads).not.toHaveBeenCalled();
+		vi.useRealTimers();
+	});
 });
