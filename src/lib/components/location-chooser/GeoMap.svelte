@@ -68,7 +68,6 @@
 	const interactions = [
 		"dragging",
 		"touchZoom",
-		"doubleClickZoom",
 		"scrollWheelZoom",
 		"boxZoom",
 		"keyboard",
@@ -220,12 +219,31 @@
 	$effect(() => {
 		if (!map || locked) return;
 		const instance = map;
-		const onMapClick: LeafletMouseEventHandlerFn = ({ latlng }) => {
-			movePin({
-				lat: latlng.lat,
-				lon: latlng.lng,
-				zoom: instance.getZoom(),
-			});
+		// Leaflet's own double-click zoom is off: a double tap used to drop
+		// the pin twice and zoom at once. The first tap drops the pin, the
+		// second click of the pair is ignored, and the dblclick zooms in on the
+		// spot that was tapped (shift zooms out, as Leaflet's did).
+		let lastTap: { lat: number; lon: number } | undefined;
+		const onMapClick: LeafletMouseEventHandlerFn = ({
+			latlng,
+			originalEvent,
+		}) => {
+			if ((originalEvent?.detail ?? 1) >= 2) return;
+			lastTap = { lat: latlng.lat, lon: latlng.lng };
+			movePin({ ...lastTap, zoom: instance.getZoom() });
+		};
+		const onMapDoubleClick: LeafletMouseEventHandlerFn = ({
+			latlng,
+			originalEvent,
+		}) => {
+			const spot = lastTap ?? { lat: latlng.lat, lon: latlng.lng };
+			const step = originalEvent?.shiftKey ? -1 : 1;
+			const zoom = Math.min(
+				Math.max(instance.getZoom() + step, instance.getMinZoom()),
+				Math.min(instance.getMaxZoom(), MAX_ZOOM),
+			);
+			lastTap = undefined;
+			movePin({ ...spot, zoom });
 		};
 		const selectCenter = () => {
 			if (resizing || movingToSelection) return;
@@ -236,11 +254,13 @@
 			if (!resizing) movingToSelection = false;
 		};
 		instance.on("click", onMapClick);
+		instance.on("dblclick", onMapDoubleClick);
 		instance.on("move", selectCenter);
 		instance.on("moveend", finishMove);
 		return () => {
 			movingToSelection = false;
 			instance.off("click", onMapClick);
+			instance.off("dblclick", onMapDoubleClick);
 			instance.off("move", selectCenter);
 			instance.off("moveend", finishMove);
 		};
@@ -259,6 +279,7 @@
 					: DEFAULT_CENTER,
 			zoom: initial?.zoom ?? 2,
 			trackResize: false,
+			doubleClickZoom: false,
 			attributionControl: false,
 			zoomAnimation: !prefersReducedMotion.current,
 		}}
