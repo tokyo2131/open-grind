@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import { toast } from "svelte-sonner";
@@ -11,6 +10,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { GEOHASH_PRECISION } from "#lib/model/geohash.ts";
+	import { copyText } from "#lib/platform/clipboard.ts";
 	import { commandCenterClose } from "../command-center-state.svelte";
 
 	let {
@@ -45,7 +45,7 @@
 
 	async function copyLocation(geohash: string) {
 		try {
-			await writeText(geohash);
+			await copyText(geohash);
 			toast.success(t("commands.setLocationByGeohash.copied"));
 		} catch (error) {
 			console.error(error);

@@ -560,7 +560,7 @@ test("a recording that ended out of sight is explained once the page is back", a
 
 	await restingToast({
 		page,
-		label: "Recording stopped because Open Grind left the screen",
+		label: "Recording stopped because Nightgilt left the screen",
 	});
 });
 
