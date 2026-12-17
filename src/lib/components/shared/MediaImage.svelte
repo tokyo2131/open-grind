@@ -253,7 +253,7 @@
 			},
 			{
 				"bg-muted": skeleton && !loaded,
-				"animate-pulse": skeleton && fetching,
+				"motion-safe:animate-pulse": skeleton && fetching,
 			},
 			className,
 			imgClass,
