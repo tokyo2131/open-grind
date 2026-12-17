@@ -146,7 +146,27 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 				key: "ArrowUp",
 			},
 		],
-		maxStops: 14,
+		standalone: [
+			{
+				name: "Load older messages",
+				at: (page) =>
+					page.getByRole("button", {
+						name: "Load older messages",
+						exact: true,
+					}),
+			},
+			{
+				name: "Search messages",
+				at: (page) =>
+					page.getByRole("button", {
+						name: "Search messages",
+						exact: true,
+					}),
+			},
+		],
+		// Count both intentional history controls once, in order. No slack
+		// for extra stops from the header, the message list or the split pane.
+		maxStops: 13,
 	},
 	{
 		name: "Taps",
