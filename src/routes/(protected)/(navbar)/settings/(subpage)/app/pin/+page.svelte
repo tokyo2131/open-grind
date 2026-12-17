@@ -149,6 +149,27 @@
 			saved(await readAppLockStatus());
 		} catch (error) {
 			const reason = appLockFailure(error);
+			if (
+				mode === "biometrics" &&
+				(reason === "biometricsUnavailable" ||
+					reason === "biometricsFailed")
+			) {
+				// The PIN was fine; the device said no. Leave biometrics as
+				// they were, re-read whether the device can use them, and say
+				// why.
+				const why =
+					reason === "biometricsUnavailable"
+						? t("settings.app.pin.biometrics.unavailable")
+						: t("settings.app.pin.biometrics.notConfirmed");
+				idle();
+				message = why;
+				try {
+					status = await readAppLockStatus();
+				} catch {
+					// Keep the last status; the message already explains.
+				}
+				return;
+			}
 			if (mode === "change" && reason !== "store") {
 				// The current PIN is what failed: ask for it again rather than
 				// leaving the user on the new-PIN step with a "don't match".
@@ -180,6 +201,9 @@
 <p class="text-sm text-muted-foreground">{t("settings.app.pin.description")}</p>
 {#if ready && mode === "idle"}
 	<div class="flex flex-col gap-3" data-slot="pin-settings">
+		{#if message}
+			<p class="text-sm text-destructive" role="alert">{message}</p>
+		{/if}
 		{#if !status.enabled}
 			<Item.Root variant="outline">
 				{#snippet child({ props })}

@@ -290,4 +290,82 @@ describe("the PIN settings", () => {
 			expect(screen.getByText("Choose a new PIN")).toBeTruthy();
 		});
 	});
+
+	describe("Face ID / Touch ID permission", () => {
+		function device(
+			setBiometrics: () => unknown,
+			reads: Record<string, unknown>[],
+		) {
+			let read = 0;
+			tauri.invoke.mockImplementation(async (command: string) => {
+				if (command === "app_lock_status")
+					return reads[Math.min(read++, reads.length - 1)];
+				if (command === "app_lock_set_biometrics") return setBiometrics();
+				return undefined;
+			});
+		}
+		const canUse = { ...off, enabled: true, biometricsAvailable: true };
+
+		it("explains a denied Face ID permission, keeps it off and hides the switch", async () => {
+			device(
+				() => {
+					throw { reason: "biometricsUnavailable" };
+				},
+				[canUse, { ...canUse, biometricsAvailable: false }],
+			);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("switch", { name: /Face ID/ }),
+			);
+			await typePin("1234");
+
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"Allow Nightgilt to use Face ID",
+			);
+			await vi.waitFor(() =>
+				expect(screen.queryByRole("switch", { name: /Face ID/ })).toBeNull(),
+			);
+			expect(screen.getByRole("button", { name: "Change PIN" })).toBeTruthy();
+		});
+
+		it("leaves Face ID off when the confirming check fails", async () => {
+			device(
+				() => {
+					throw { reason: "biometricsFailed" };
+				},
+				[canUse],
+			);
+			render(PinPage);
+			const toggle = await screen.findByRole("switch", { name: /Face ID/ });
+			await fireEvent.click(toggle);
+			await typePin("1234");
+
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"still off",
+			);
+			expect(
+				(
+					await screen.findByRole("switch", { name: /Face ID/ })
+				).getAttribute("aria-checked"),
+			).toBe("false");
+		});
+
+		it("still says a wrong PIN is wrong when turning Face ID on", async () => {
+			device(
+				() => {
+					throw { reason: "wrongPin" };
+				},
+				[canUse],
+			);
+			render(PinPage);
+			await fireEvent.click(
+				await screen.findByRole("switch", { name: /Face ID/ }),
+			);
+			await typePin("0000");
+
+			expect((await screen.findByRole("alert")).textContent).toBe(
+				"That PIN is incorrect.",
+			);
+		});
+	});
 });

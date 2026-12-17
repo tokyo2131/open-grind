@@ -1080,8 +1080,10 @@ export interface Messages {
 	"settings.app.pin.biometrics.button": undefined;
 	"settings.app.pin.biometrics.description": undefined;
 	"settings.app.pin.biometrics.failed": undefined;
+	"settings.app.pin.biometrics.notConfirmed": undefined;
 	"settings.app.pin.biometrics.permissionReason": undefined;
 	"settings.app.pin.biometrics.title": undefined;
+	"settings.app.pin.biometrics.unavailable": undefined;
 	"settings.app.pin.change": undefined;
 	"settings.app.pin.choose": undefined;
 	"settings.app.pin.chooseLength": { digits: string };

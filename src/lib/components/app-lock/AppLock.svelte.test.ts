@@ -355,4 +355,30 @@ describe("AppLock", () => {
 		);
 		expect(verify).toHaveBeenCalledExactlyOnceWith({ pin: "123456" });
 	});
+
+	it("falls back to the PIN without prompting when Face ID permission was taken away", async () => {
+		const biometric = vi.fn();
+		const verify = vi.fn();
+		answer({
+			app_lock_status: () => ({
+				...WITH_BIOMETRICS,
+				biometricsAvailable: false,
+			}),
+			app_lock_unlock_biometrics: biometric,
+			app_lock_verify: verify,
+		});
+		const state = await mountLock();
+		await lockDialog();
+
+		expect(
+			screen.queryByRole("button", {
+				name: "Unlock with Face ID or Touch ID",
+			}),
+		).toBeNull();
+		await press("1", "2", "3", "4");
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(biometric).not.toHaveBeenCalled();
+	});
 });

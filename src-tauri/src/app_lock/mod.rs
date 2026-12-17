@@ -402,7 +402,30 @@ pub async fn app_lock_set_biometrics(
 	enabled: bool,
 ) -> Result<(), AppLockError> {
 	let available = device_biometrics(&app).await;
+	// Turning Face ID / Touch ID on runs one real check first, so iOS asks
+	// for the Face ID permission now (not on the next cold start) and a
+	// denied or failed check leaves biometrics off instead of saving a
+	// setting that can never unlock.
+	if enabled && available {
+		confirm_biometrics(&app).await?;
+	}
 	set_biometrics(pin, enabled, available)
+}
+
+async fn confirm_biometrics(app: &tauri::AppHandle) -> Result<(), AppLockError> {
+	#[cfg(target_os = "ios")]
+	{
+		if ios::authenticate(app).await? {
+			Ok(())
+		} else {
+			Err(AppLockError::BiometricsFailed)
+		}
+	}
+	#[cfg(not(target_os = "ios"))]
+	{
+		let _ = app;
+		Err(AppLockError::BiometricsUnavailable)
+	}
 }
 
 #[tauri::command]

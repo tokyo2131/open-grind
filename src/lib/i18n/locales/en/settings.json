@@ -298,7 +298,9 @@
 				"description": "Unlock with Face ID or Touch ID on this iPhone.",
 				"permissionReason": "Nightgilt uses Face ID or Touch ID to unlock the app.",
 				"button": "Unlock with Face ID or Touch ID",
-				"failed": "Face ID or Touch ID didn’t unlock the app."
+				"failed": "Face ID or Touch ID didn’t unlock the app.",
+				"unavailable": "Face ID or Touch ID isn’t available. Allow Nightgilt to use Face ID in the iPhone’s Settings app, then try again.",
+				"notConfirmed": "Face ID or Touch ID didn’t recognise you, so it’s still off."
 			},
 			"a11y": {
 				"keypad": "PIN keypad",
