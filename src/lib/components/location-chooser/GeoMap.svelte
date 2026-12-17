@@ -367,6 +367,14 @@
 </div>
 
 <style>
+	/* Zoom buttons: Leaflet's 30px squares are below the 44pt touch target
+	   iOS asks for; give them full-size targets with the same glyphs. */
+	.nightgilt-map :global(.leaflet-control-zoom a) {
+		width: 44px;
+		height: 44px;
+		line-height: 44px;
+		font-size: 22px;
+	}
 	:global(.dark) .nightgilt-map :global(.leaflet-tile-pane) {
 		filter: invert(0.91) hue-rotate(180deg) saturate(0.32) brightness(1.16);
 	}
