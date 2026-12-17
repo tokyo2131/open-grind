@@ -52,7 +52,7 @@
 <main class="screen-nav-host">
 	<div
 		data-slot="me-scroller"
-		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-none"
+		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-contain"
 		{@attach scrollsToTopOnStatusBarTap}
 		{@attach scrollMemory("/settings")}
 	>
