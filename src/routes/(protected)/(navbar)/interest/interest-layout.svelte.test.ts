@@ -151,8 +151,8 @@ describe("Interest header clearance fallback", () => {
 		expect(fallback).toContain("var(--safe-area-top");
 		expect(fallback).toContain("var(--control-growth");
 		const rem = Number(/([\d.]+)rem/.exec(fallback ?? "")?.[1]);
-		// pt-fixed-header 1rem + min-h-11 2.75rem + h-9 2.25rem + pb-2 0.5rem
-		expect(rem).toBeGreaterThanOrEqual(6.5);
+		// pt-fixed-header 1rem + min-h-11 2.75rem + mb-1 0.25rem + h-9 2.25rem + pb-2 0.5rem
+		expect(rem).toBeGreaterThanOrEqual(6.75);
 	});
 });
 
@@ -176,5 +176,23 @@ describe("Interest footer clearance", () => {
 			expect(pane).toContain("scroll-pb-(--interest-footer-clearance)");
 			expect(pane).not.toMatch(/\bpb-nav-clear\b/);
 		}
+	});
+});
+
+describe("Activity header layout", () => {
+	it("styles the switch to Right Now like the Right Now header's switch back to Interest", async () => {
+		renderLayout();
+		const link = screen.getByRole("link", { name: "Right Now" });
+		expect(link.dataset.slot).toBe("activity-section-switch");
+
+		const { default: rightNow } = await import(
+			"../right-now/top-bar/QuickFilters.svelte?raw"
+		);
+		const other = /data-slot="activity-section-switch"\s*class="([^"]*)"/.exec(
+			rightNow,
+		)?.[1];
+		expect(other).toBeDefined();
+		for (const name of other!.split(/\s+/))
+			expect(link.classList).toContain(name);
 	});
 });
