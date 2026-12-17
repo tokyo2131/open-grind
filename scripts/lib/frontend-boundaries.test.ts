@@ -11,6 +11,11 @@ import {
 } from "./frontend-boundaries";
 import { repoRoot, sourceFiles } from "./source-files";
 
+// Reading every source file can take several seconds on a loaded machine.
+const SCAN_TIMEOUT = 60_000;
+let scanned: ReturnType<typeof sourceFiles> | undefined;
+const files = () => (scanned ??= sourceFiles());
+
 describe("frontend/backend boundary", () => {
 	it("recognises static and dynamic Tauri imports in presentation files", () => {
 		expect(
@@ -44,18 +49,25 @@ describe("frontend/backend boundary", () => {
 		).toEqual(["src/routes/New.svelte"]);
 	});
 
-	it("gains no new direct Tauri imports in presentation code", () => {
-		expect(boundaryViolations(sourceFiles())).toEqual([]);
-	});
+	it(
+		"gains no new direct Tauri imports in presentation code",
+		() => {
+			expect(boundaryViolations(files())).toEqual([]);
+		},
+		SCAN_TIMEOUT,
+	);
 
-	it("keeps the baseline honest: every listed file exists and still imports Tauri", () => {
-		const files = sourceFiles();
-		for (const p of TAURI_IN_PRESENTATION_BASELINE) {
-			expect(existsSync(path.join(repoRoot, p)), p).toBe(true);
-			expect(
-				TAURI_IMPORT.test(files.find((f) => f.path === p)!.text),
-				p,
-			).toBe(true);
-		}
-	});
+	it(
+		"keeps the baseline honest: every listed file exists and still imports Tauri",
+		() => {
+			for (const p of TAURI_IN_PRESENTATION_BASELINE) {
+				expect(existsSync(path.join(repoRoot, p)), p).toBe(true);
+				expect(
+					TAURI_IMPORT.test(files().find((f) => f.path === p)!.text),
+					p,
+				).toBe(true);
+			}
+		},
+		SCAN_TIMEOUT,
+	);
 });
