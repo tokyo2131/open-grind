@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted((): { state: unknown; handle?: () => unknown } => ({
@@ -163,6 +169,21 @@ describe("loading older messages", () => {
 });
 
 describe("the older-message control", () => {
+	it("portals manual paging into the header without adding a scroller tab stop", async () => {
+		const { scroller } = scrollerWith([10]);
+		const header = document.createElement("nav");
+		document.body.append(header);
+		hooks.state = { loadingMore: false, pageKey: "p2", loadMore: vi.fn() };
+		const { container } = render(ConversationPaginationSentinel, {
+			props: { container: scroller, manualTarget: header },
+		});
+		const button = await within(header).findByRole("button", {
+			name: "Load older messages",
+		});
+		expect(button.tabIndex).toBe(0);
+		expect(within(container).queryByRole("button")).toBeNull();
+	});
+
 	it("loads a page through a focusable button and keeps its message anchor", async () => {
 		const { scroller, scrollBy } = scrollerWith([-40, 40]);
 		const insert = olderPageOf({ scroller, height: 180 });

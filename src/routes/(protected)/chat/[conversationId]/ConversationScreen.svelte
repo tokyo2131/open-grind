@@ -73,6 +73,7 @@
 
 	let messages = $state<ReturnType<typeof ConversationMessages>>();
 	let composerHeight = $state(0);
+	let olderHistoryTarget = $state<HTMLDivElement | null>(null);
 	let composer = $state<ReturnType<typeof MessageComposer>>();
 	provideFailedTextEditor(
 		(draft) => composer?.editFailedText(draft) ?? "unavailable",
@@ -86,6 +87,7 @@
 	/>
 {/if}
 <ChatNavBar
+	bind:olderHistoryTarget
 	loadEarlier={() =>
 		(!leaving && messages?.loadEarlier()) || Promise.resolve(false)}
 />
@@ -96,6 +98,7 @@
 	<ConversationMessages
 		bind:this={messages}
 		{composerHeight}
+		{olderHistoryTarget}
 		lockHintShowing={composer?.lockHintShowing() ?? false}
 	/>
 	<MessageComposer

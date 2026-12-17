@@ -67,3 +67,45 @@ test("keyboard paging loads older chat messages and keeps focus through the last
 	await expect(rows).toHaveCount(total);
 	await expect(end).toBeFocused();
 });
+
+test("the compact conversation header offers history before entering the message list", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.route("https://**/*", (route) => route.abort());
+	await page.clock.setFixedTime(new Date("2026-12-15T12:00:00Z"));
+	await installTauriShim(page, { platform: "ios" });
+	await page.addInitScript(() => {
+		window.IntersectionObserver = class extends IntersectionObserver {
+			override observe(target: Element) {
+				if (!target.matches('[data-slot="older-messages-sentinel"]'))
+					super.observe(target);
+			}
+		};
+	});
+	await page.goto("/chat/100333:123456000");
+	const nav = page.getByRole("navigation", { name: "Conversation" });
+	const load = nav.getByRole("button", { name: "Load older messages" });
+	await expect(load).toBeVisible();
+	await expect(load).toBeInViewport();
+	await expect
+		.poll(() => nav.evaluate((el) => el.scrollWidth - el.clientWidth))
+		.toBe(0);
+
+	await nav.getByRole("link", { name: "Back to Inbox" }).focus();
+	await page.keyboard.press("Tab");
+	await expect(load).toBeFocused();
+	const scroller = page.locator('[data-slot="messages-scroller"]');
+	await expect(
+		scroller.getByRole("button", { name: "Load older messages" }),
+	).toHaveCount(0);
+	const rows = scroller.locator('[data-slot="message"]');
+	const before = await rows.count();
+	await page.keyboard.press("Enter");
+	await expect.poll(() => rows.count()).toBeGreaterThan(before);
+	await expect(
+		nav.getByRole("button", {
+			name: /^(Load older messages|Beginning of conversation)$/,
+		}),
+	).toBeFocused();
+});

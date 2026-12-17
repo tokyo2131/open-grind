@@ -19,8 +19,17 @@
 		? import.meta.env.VITE_NIGHTGILT_TEST_CALL_RELAY
 		: undefined;
 	const relay = testRelayFrom(testRelay);
-	let { loadEarlier }: { loadEarlier: () => Promise<boolean> } = $props();
+	let {
+		loadEarlier,
+		olderHistoryTarget = $bindable(null),
+	}: {
+		loadEarlier: () => Promise<boolean>;
+		olderHistoryTarget?: HTMLDivElement | null;
+	} = $props();
 	const conversationState = $derived(getConversationState()());
+	const conversationKey = $derived(
+		`${conversationState.ourProfileId}:${conversationState.conversationId}`,
+	);
 	const jump = getMessageJump();
 	let searching = $state(false);
 </script>
@@ -41,11 +50,11 @@
 	>
 		<ArrowLeftIcon size={32} />
 	</BackLink>
+	<div class="contents" bind:this={olderHistoryTarget}></div>
 	{#if conversationState.profile !== null}
 		{#if !searching}
-			<ConversationNavBarProfile profile={conversationState.profile} />
 			{#if looksLikeIos()}
-				{#key conversationState.conversationId}
+				{#key conversationKey}
 					<SavedChatDialog
 						conversationId={conversationState.conversationId}
 						ourProfileId={conversationState.ourProfileId}
@@ -61,7 +70,7 @@
 				{/key}
 			{/if}
 		{/if}
-		{#key conversationState.conversationId}
+		{#key conversationKey}
 			<ConversationHistorySearch
 				messages={conversationState.messages}
 				hasEarlier={conversationState.pageKey !== null}
@@ -72,9 +81,13 @@
 			/>
 		{/key}
 		{#if relay && !searching}
-			{#key conversationState.conversationId}
+			{#key conversationKey}
 				<ConversationCalls {relay} />
 			{/key}
+		{/if}
+		{#if !searching}
+			<!-- Keep visual and focus order aligned: the profile link leads into messages. -->
+			<ConversationNavBarProfile profile={conversationState.profile} />
 		{/if}
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>

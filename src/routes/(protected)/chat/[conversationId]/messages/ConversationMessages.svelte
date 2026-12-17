@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	type ConversationMessagesProps = {
+		composerHeight: number;
+		lockHintShowing: boolean;
+		olderHistoryTarget?: HTMLDivElement | null;
+	};
+</script>
+
 <script lang="ts">
 	import { onDestroy, tick, untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
@@ -28,7 +36,8 @@
 	let {
 		composerHeight,
 		lockHintShowing,
-	}: { composerHeight: number; lockHintShowing: boolean } = $props();
+		olderHistoryTarget = null,
+	}: ConversationMessagesProps = $props();
 
 	const conversationState = $derived(getConversationState()());
 	const mobile = isMobilePlatform();
@@ -313,7 +322,7 @@
 		{@attach scrollsToOldestOnStatusBarTap}
 	>
 		{#if conversationState.loading}
-			{#key conversationState.conversationId}
+			{#key `${conversationState.ourProfileId}:${conversationState.conversationId}`}
 				<MessagesListSkeleton />
 			{/key}
 		{:else if conversationState.error}
@@ -324,10 +333,11 @@
 				data-refresh-content
 				class="min-h-overscrollable flex shrink-0 flex-col justify-end gap-1"
 			>
-				{#key conversationState.conversationId}
+				{#key `${conversationState.ourProfileId}:${conversationState.conversationId}`}
 					<ConversationPaginationSentinel
 						bind:this={pager}
 						{container}
+						manualTarget={olderHistoryTarget}
 					/>
 					<MessagesList {seenMessageIds} />
 				{/key}

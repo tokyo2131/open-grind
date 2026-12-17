@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Portal } from "bits-ui";
+	import ClockCounterClockwiseIcon from "phosphor-svelte/lib/ClockCounterClockwiseIcon";
 	import { flushSync } from "svelte";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -7,7 +9,10 @@
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import { getConversationState } from "../conversation-state.svelte";
 
-	let { container }: { container: HTMLElement } = $props();
+	let {
+		container,
+		manualTarget,
+	}: { container: HTMLElement; manualTarget?: HTMLElement | null } = $props();
 
 	const conversationState = $derived(getConversationState()());
 
@@ -80,22 +85,29 @@
 	}
 </script>
 
-<div class="flex min-h-11 shrink-0 items-center justify-center">
+{#snippet manualControl(compact: boolean)}
 	{#if canLoad || hadPages}
 		<Button
 			type="button"
 			variant="ghost"
-			class="min-h-11"
+			size={compact ? "icon-lg" : "default"}
+			class={{ "size-11": compact, "min-h-11": !compact }}
 			aria-disabled={!canLoad || working}
 			aria-busy={working}
 			onclick={() => void loadManually()}
 		>
-			{#if working}<Spinner aria-hidden="true" />{/if}
-			{t(
-				canLoad
-					? "chat.conversation.historyControl.load"
-					: "chat.conversation.historyControl.ended",
-			)}
+			{#if working}
+				<Spinner aria-hidden="true" />
+			{:else if compact}
+				<ClockCounterClockwiseIcon aria-hidden="true" class="size-6" />
+			{/if}
+			<span class={{ "sr-only": compact }}>
+				{t(
+					canLoad
+						? "chat.conversation.historyControl.load"
+						: "chat.conversation.historyControl.ended",
+				)}
+			</span>
 		</Button>
 	{/if}
 	<span class="sr-only" role="status">
@@ -103,7 +115,16 @@
 				`chat.conversation.historyControl.${manualResult}`,
 			)}{/if}
 	</span>
-</div>
+{/snippet}
+
+{#if manualTarget === undefined}
+	{@render manualControl(false)}
+{:else if manualTarget}
+	<!-- The automatic sentinel stays in the scroller. Manual paging is a header action. -->
+	<Portal to={manualTarget}>
+		{@render manualControl(true)}
+	</Portal>
+{/if}
 
 {#key conversationState.pageKey}
 	<div
