@@ -323,7 +323,13 @@ test.describe("the inbox selection bar", () => {
 			.getByRole("navigation", { name: "Selection" })
 			.getByRole("toolbar", { name: "Selection actions" });
 		await toolbar.waitFor();
-		await expectVisibleArrowLoop({ page, toolbar, count: 4 });
+		await expect(
+			toolbar.getByRole("button", {
+				name: "Hide selected from Inbox",
+				exact: true,
+			}),
+		).toBeVisible();
+		await expectVisibleArrowLoop({ page, toolbar, count: 5 });
 		const pin = toolbar.getByRole("button", { name: "Pin selected" });
 		await pin.focus();
 		await expectOneTabStop({ page, toolbar, stop: pin });
