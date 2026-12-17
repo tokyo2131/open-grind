@@ -62,7 +62,7 @@
 		message = null;
 		if (step.submit === null) return;
 		busy = true;
-		const result = await unlockWithPin(step.submit.pin);
+		const { outcome: result } = await unlockWithPin(step.submit.pin);
 		busy = false;
 		if (result === "ok") {
 			draft = pinDraft({ name: "current" });
