@@ -87,7 +87,7 @@ export default defineConfig(async ({ command }) => ({
 
 	// OPEN_GRIND_STORE already selects the Android manifest overlay; exposing it
 	// here lets the bundle drop what a store build may not carry.
-	envPrefix: ["VITE_", "OPEN_GRIND_"],
+	envPrefix: ["VITE_", "OPEN_GRIND_", "NIGHTGILT_"],
 
 	define: {
 		__DEMO__: JSON.stringify(
@@ -155,6 +155,9 @@ export default defineConfig(async ({ command }) => ({
 			"scripts/lib/**/*.test.ts",
 		],
 		setupFiles: ["src/test-setup.ts"],
+		// The inherited updater suites exercise the opt-in upstream updater;
+		// upstream-updater.test.ts covers the Nightgilt default (off).
+		env: { NIGHTGILT_UPSTREAM_UPDATER: "1" },
 		// tinykeys caches navigator.platform at load, so vi.resetModules() cannot
 		// re-resolve `$mod` unless tinykeys goes through the module runner too.
 		server: { deps: { inline: ["tinykeys"] } },
