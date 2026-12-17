@@ -155,3 +155,26 @@ describe("Interest header clearance fallback", () => {
 		expect(rem).toBeGreaterThanOrEqual(6.5);
 	});
 });
+
+describe("Interest footer clearance", () => {
+	it("clears the nav plus the floating scroll-to-top chip in both panes", async () => {
+		const { default: layout } = await import("./+layout.svelte?raw");
+		const footer = /--interest-footer-clearance:\s*calc\(([^;]*)\);/.exec(
+			layout,
+		)?.[1];
+		expect(footer).toContain("var(--nav-clear)");
+		expect(footer).toContain("var(--safe-area-bottom");
+		// ScrollJumpButton icon-lg is size-10 (2.5rem); leave breathing room.
+		expect(Number(/([\d.]+)rem/.exec(footer ?? "")?.[1])).toBeGreaterThan(2.5);
+
+		const panes = await Promise.all([
+			import("./views/ViewsGrid.svelte?raw"),
+			import("./taps/TapsReceivedList.svelte?raw"),
+		]);
+		for (const { default: pane } of panes) {
+			expect(pane).toContain("pb-(--interest-footer-clearance)");
+			expect(pane).toContain("scroll-pb-(--interest-footer-clearance)");
+			expect(pane).not.toMatch(/\bpb-nav-clear\b/);
+		}
+	});
+});

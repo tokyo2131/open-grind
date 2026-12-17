@@ -171,6 +171,14 @@
 				var(--control-growth, 0px)
 		);
 	}
+	.interest {
+		/* Bottom clearance for Views and Taps: the floating scroll-to-top chip
+		   sits at bottom-nav-clear (nav + 0.75rem) and is icon-lg tall, so plain
+		   pb-nav-clear left the last row of tiles/taps under that chip. */
+		--interest-footer-clearance: calc(
+			var(--nav-clear) + var(--safe-area-bottom, 0px) + 3.25rem
+		);
+	}
 	.tab-chip {
 		translate: calc(var(--routed-tab) * 100%);
 	}

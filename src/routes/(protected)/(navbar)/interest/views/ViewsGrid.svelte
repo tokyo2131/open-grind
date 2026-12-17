@@ -88,12 +88,12 @@
 	<div
 		bind:this={container}
 		data-slot="views-scroller"
-		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-nav-clear overscroll-x-auto"
+		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-(--interest-footer-clearance) overscroll-x-auto"
 		onscroll={() => (views.scrollY = container?.scrollTop ?? 0)}
 	>
 		<div
 			data-refresh-content
-			class="@container/photo-grid mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-3 px-4 pt-(--interest-header-clearance) pb-nav-clear"
+			class="@container/photo-grid mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-3 px-4 pt-(--interest-header-clearance) pb-(--interest-footer-clearance)"
 		>
 			{#if views.loading}
 				<div class="photo-grid">
