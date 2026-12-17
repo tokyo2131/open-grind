@@ -96,4 +96,21 @@ describe("PlaceSearch", () => {
 		expect(search.getAttribute("aria-expanded")).toBe("true");
 		expect(controlledElement(search)?.contains(copyError)).toBe(true);
 	});
+
+	it("keeps an 8px gap between the search bar and the locate button", () => {
+		render(PlaceSearch, {
+			props: { onpick: () => {}, clearsLocateButton: true },
+		});
+		const bar = screen.getByRole("combobox").parentElement;
+		// Locate button: size-10 (2.5rem) at right-2 (0.5rem) = 3rem from the
+		// edge; the bar's own p-2 adds the 0.5rem gap.
+		expect(bar?.className).toContain("max-w-[calc(100%-3rem)]");
+		expect(bar?.className).toContain("p-2");
+	});
+
+	it("uses the full width when there is no locate button", () => {
+		render(PlaceSearch, { props: { onpick: () => {} } });
+		const bar = screen.getByRole("combobox").parentElement;
+		expect(bar?.className).not.toContain("max-w-");
+	});
 });

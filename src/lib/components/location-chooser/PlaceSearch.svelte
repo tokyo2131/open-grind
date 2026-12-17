@@ -122,7 +122,9 @@
 	<div
 		class={[
 			"absolute bottom-4 z-1010 w-full p-2",
-			{ "max-w-[calc(100%-2.5rem)]": clearsLocateButton },
+			// The locate button is 40px wide at right-2 and the bar has 8px
+			// padding, so 3rem leaves an 8px gap instead of butting into it.
+			{ "max-w-[calc(100%-3rem)]": clearsLocateButton },
 		]}
 	>
 		<Combobox.Input
