@@ -73,6 +73,49 @@ export type BooleanPreference = {
 		: never;
 }[keyof Preferences];
 
+const PENDING_ACTIVITY_PAUSE = "nightgilt.pending-activity-pause";
+
+function pendingActivityPause(): string | null {
+	try {
+		return sessionStorage.getItem(PENDING_ACTIVITY_PAUSE);
+	} catch {
+		return null;
+	}
+}
+
+function storePendingActivityPause(token: string | null): void {
+	try {
+		if (token === null) sessionStorage.removeItem(PENDING_ACTIVITY_PAUSE);
+		else sessionStorage.setItem(PENDING_ACTIVITY_PAUSE, token);
+	} catch {
+		// Keep the in-memory revocation when this WebView has no storage.
+	}
+}
+
+const interruptedActivityPause = pendingActivityPause();
+
+async function recoverActivityPause(
+	preferences: Preferences,
+): Promise<Preferences> {
+	if (
+		interruptedActivityPause === null ||
+		pendingActivityPause() !== interruptedActivityPause
+	)
+		return preferences;
+	const paused = { ...preferences, incognitoMode: true };
+	try {
+		if (!preferences.incognitoMode) await writePreferences(paused);
+		if (pendingActivityPause() === interruptedActivityPause)
+			storePendingActivityPause(null);
+	} catch (error) {
+		console.error(error);
+		toast.error(t("settings.setting.errors.saveFailed"));
+		// The interrupted choice is effective for this session even if the
+		// native save is still failing. Keep the marker for the next launch.
+	}
+	return paused;
+}
+
 let writeQueue: Promise<unknown> = Promise.resolve();
 let snapshot = $state<Preferences>(preferencesSchema.parse({}));
 let loaded = $state(false);
@@ -181,6 +224,7 @@ async function readFromDisk(): Promise<Preferences> {
 export async function getPreferences(): Promise<Preferences> {
 	if (cache !== null) return structuredClone(cache);
 	hydrating ??= readFromDisk()
+		.then(recoverActivityPause)
 		.then((preferences) => {
 			publish(preferences);
 			return preferences;
@@ -240,6 +284,11 @@ export async function setPreferences(
 	canWrite: () => boolean = () => true,
 ): Promise<void> {
 	if (!canWrite()) return;
+	const previousPause = pendingActivityPause();
+	const pauseToken =
+		newValues.incognitoMode === true ? crypto.randomUUID() : null;
+	if (pauseToken !== null) storePendingActivityPause(pauseToken);
+	let committed = false;
 	const scheduleChange = newValues.quietHours !== undefined;
 	const finishPresenceRevocation =
 		newValues.stayOnline === false ||
@@ -270,9 +319,17 @@ export async function setPreferences(
 					newValues.units === undefined,
 			});
 			await writePreferences(preferences);
+			committed = true;
 			if (canWrite()) publish(preferences);
+			if (
+				newValues.incognitoMode === false &&
+				pendingActivityPause() === previousPause
+			)
+				storePendingActivityPause(null);
 		});
 	} finally {
+		if (pauseToken !== null && pendingActivityPause() === pauseToken)
+			storePendingActivityPause(committed ? null : previousPause);
 		if (revokesViews) pendingProfileViewRevocations--;
 		finishReadPreference?.();
 		finishPresenceRevocation?.();
@@ -300,10 +357,12 @@ export async function updatePreferences(
 }
 
 async function resetToDefaults(): Promise<void> {
+	const pause = pendingActivityPause();
 	await enqueueWrite(async () => {
 		const preferences = await withSystemUnits({});
 		await writePreferences(preferences);
 		publish(preferences);
+		if (pendingActivityPause() === pause) storePendingActivityPause(null);
 	});
 	window.location.reload();
 }
@@ -322,11 +381,13 @@ const accountPreferenceKeys = [
 ] as const;
 
 export async function clearAccountPreferences(): Promise<void> {
+	const pause = pendingActivityPause();
 	await enqueueWrite(async () => {
 		const kept: Partial<Preferences> = { ...(await getPreferences()) };
 		for (const key of accountPreferenceKeys) delete kept[key];
 		const preferences = preferencesSchema.parse(kept);
 		publish(preferences);
 		await writePreferences(preferences);
+		if (pendingActivityPause() === pause) storePendingActivityPause(null);
 	});
 }

@@ -147,6 +147,43 @@ test("pausing activity stops outgoing profile views even while the settings writ
 	expect(await viewPaths(page)).toEqual([]);
 });
 
+test("an interrupted activity pause still blocks views after replacing the document", async ({
+	page,
+}) => {
+	await setup(page, true);
+	await page.goto("/settings/app/privacy");
+	const pause = page.getByRole("switch", { name: /^Pause activity sharing/ });
+	await expect(pause).toBeEnabled();
+	await page.evaluate(() =>
+		Object.assign(window, { __holdPrivacyWrite: true }),
+	);
+	await pause.click();
+	await expect(pause).toBeChecked();
+	await page.waitForFunction(
+		() => !!Reflect.get(window, "__privacyWriteHeld"),
+	);
+	expect((await storedPreferences(page))?.incognitoMode).toBe(false);
+
+	await page.goto("/profile/123457009");
+	await expect(
+		activeProfilePane(page).locator('[data-slot="profile-status-row"]'),
+	).toBeVisible();
+	expect(await viewPaths(page)).toEqual([]);
+	await expect
+		.poll(async () => (await storedPreferences(page))?.incognitoMode)
+		.toBe(true);
+
+	await page.goto("/settings/app/privacy");
+	await expect(pause).toBeChecked();
+	await pause.click();
+	await expect
+		.poll(async () => (await storedPreferences(page))?.incognitoMode)
+		.toBe(false);
+
+	await page.goto("/profile/123457009");
+	await expect.poll(() => viewPaths(page)).toEqual(["/v5/views/123457009"]);
+});
+
 for (const { label, preference, initial } of [
 	{
 		label: /^Pause activity sharing/,
