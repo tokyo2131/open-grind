@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ipc);
@@ -48,6 +56,13 @@ const digit = (value: string) =>
 async function press(...keys: string[]) {
 	for (const key of keys) await fireEvent.keyDown(window, { key });
 }
+
+// Transform the component and testing library once up front so the first
+// test's dynamic import doesn't eat its 5 s budget on a busy machine.
+beforeAll(async () => {
+	await import("@testing-library/svelte");
+	await import("./AppLock.svelte");
+}, 60_000);
 
 beforeEach(() => {
 	vi.resetModules();
@@ -253,5 +268,174 @@ describe("AppLock", () => {
 		expect((await screen.findByRole("alert")).textContent).toBe(
 			"Face ID or Touch ID didn’t unlock the app.",
 		);
+	});
+
+	it("turns the keypad off with a countdown after too many wrong PINs, then back on", async () => {
+		const verify = vi.fn(() => {
+			throw { reason: "lockedOut", detail: 3 };
+		});
+		answer({ app_lock_status: () => LOCKED, app_lock_verify: verify });
+		const state = await mountLock();
+		await lockDialog();
+		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+		try {
+			await press("1", "1", "1", "1");
+
+			await vi.waitFor(() =>
+				expect(
+					(digit("5") as HTMLButtonElement).disabled,
+				).toBe(true),
+			);
+			expect(screen.getByText("Too many wrong PINs")).toBeTruthy();
+			expect(screen.getByText("Try again in 0:03")).toBeTruthy();
+			const status = screen.getByRole("status");
+			expect(status.getAttribute("aria-live")).toBe("polite");
+			expect(status.textContent?.trim()).toBe(
+				"Too many wrong PINs. The keypad is off for 3 seconds.",
+			);
+
+			await press("2", "2", "2", "2");
+			expect(verify).toHaveBeenCalledOnce();
+
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(screen.getByText("Try again in 0:02")).toBeTruthy();
+
+			await vi.advanceTimersByTimeAsync(2500);
+			await vi.waitFor(() =>
+				expect(
+					(digit("5") as HTMLButtonElement).disabled,
+				).toBe(false),
+			);
+			expect(screen.queryByText("Too many wrong PINs")).toBeNull();
+			expect(screen.getByRole("status").textContent?.trim()).toBe(
+				"You can enter your PIN again.",
+			);
+			expect(state.appLockCanShowContent()).toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("keeps the keypad off when the app opens during a lockout", async () => {
+		const verify = vi.fn();
+		answer({
+			app_lock_status: () => ({ ...LOCKED, lockoutSeconds: 120 }),
+			app_lock_verify: verify,
+		});
+		await mountLock();
+		await lockDialog();
+
+		expect((digit("1") as HTMLButtonElement).disabled).toBe(true);
+		expect(screen.getByText("Try again in 2:00")).toBeTruthy();
+		await press("1", "2", "3", "4");
+		expect(verify).not.toHaveBeenCalled();
+	});
+
+	it("asks for six digits when the saved PIN is a 6-digit one", async () => {
+		const verify = vi.fn();
+		answer({
+			app_lock_status: () => ({ ...LOCKED, pinLength: 6 }),
+			app_lock_verify: verify,
+		});
+		const state = await mountLock();
+		await lockDialog();
+		await vi.waitFor(() =>
+			expect(progress().querySelectorAll("span")).toHaveLength(6),
+		);
+
+		await press("1", "2", "3", "4");
+		expect(verify).not.toHaveBeenCalled();
+		expect(progress().getAttribute("aria-label")).toBe(
+			"4 PIN digits entered",
+		);
+		await press("5", "6");
+
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(verify).toHaveBeenCalledExactlyOnceWith({ pin: "123456" });
+	});
+
+	it("falls back to the PIN without prompting when Face ID permission was taken away", async () => {
+		const biometric = vi.fn();
+		const verify = vi.fn();
+		answer({
+			app_lock_status: () => ({
+				...WITH_BIOMETRICS,
+				biometricsAvailable: false,
+			}),
+			app_lock_unlock_biometrics: biometric,
+			app_lock_verify: verify,
+		});
+		const state = await mountLock();
+		await lockDialog();
+
+		expect(
+			screen.queryByRole("button", {
+				name: "Unlock with Face ID or Touch ID",
+			}),
+		).toBeNull();
+		await press("1", "2", "3", "4");
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(biometric).not.toHaveBeenCalled();
+	});
+
+	// The native snapshot shield (src-tauri/native/glass_dock.m) stays up until
+	// `[data-slot=app-lock]` exists, so every covering state must carry it and
+	// paint an opaque background over the app.
+	describe("app-switcher privacy contract", () => {
+		const gate = () => document.querySelector("[data-slot=app-lock]");
+		const opaque = () => {
+			const element = gate();
+			expect(element).not.toBeNull();
+			expect(element?.classList.contains("bg-background")).toBe(true);
+			expect(element?.classList.contains("fixed")).toBe(true);
+			expect(element?.classList.contains("inset-0")).toBe(true);
+		};
+
+		it("covers while the status loads", async () => {
+			ipc.invoke.mockImplementation(() => new Promise(() => {}));
+			await mountLock();
+			opaque();
+		});
+
+		it("covers when the status can't be read", async () => {
+			answer({
+				app_lock_status: () => {
+					throw new Error("Keychain read failed");
+				},
+			});
+			await mountLock();
+			await screen.findByRole("alert");
+			opaque();
+		});
+
+		it("covers while locked and while locked out", async () => {
+			answer({
+				app_lock_status: () => ({ ...LOCKED, lockoutSeconds: 60 }),
+			});
+			await mountLock();
+			await lockDialog();
+			opaque();
+			expect(
+				document.querySelector("[data-slot=app-lock-lockout]"),
+			).not.toBeNull();
+		});
+
+		it("covers again the moment the app is backgrounded after unlocking", async () => {
+			answer({ app_lock_status: () => LOCKED, app_lock_verify: () => {} });
+			const state = await mountLock();
+			await lockDialog();
+			await press("1", "2", "3", "4");
+			await vi.waitFor(() =>
+				expect(state.appLockCanShowContent()).toBe(true),
+			);
+			expect(gate()).toBeNull();
+
+			window.dispatchEvent(new Event("nightgilt-native-resume"));
+			await vi.waitFor(() => opaque());
+		});
 	});
 });

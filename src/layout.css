@@ -1176,3 +1176,20 @@ textarea,
 	border-color: var(--border);
 	border-radius: 0;
 }
+
+/* §19 Clipped interface elements. Single-line controls (buttons, badges,
+   segmented tabs, toggles) use `whitespace-nowrap` and fixed heights, so at
+   the larger Dynamic Type sizes their labels are cut off at the edge. In
+   the large and accessibility tiers let them wrap and grow instead. */
+:root[data-text-scale-tier="large"] :is([data-slot="button"], [data-slot="tabs-trigger"], [data-slot="toggle"]),
+:root[data-text-scale-tier="accessibility"] :is([data-slot="button"], [data-slot="tabs-trigger"], [data-slot="toggle"], [data-slot="badge"]) {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	height: auto;
+	min-height: max(2.75rem, 1lh);
+	text-align: center;
+}
+:root[data-text-scale-tier="accessibility"] [data-slot="badge"] {
+	min-height: auto;
+	max-width: 100%;
+}

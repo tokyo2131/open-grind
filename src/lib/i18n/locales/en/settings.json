@@ -277,15 +277,30 @@
 			"confirm": "Enter the PIN again",
 			"current": "Enter your current PIN",
 			"new": "Choose a new PIN",
+			"chooseLength": "Choose a {{digits}}-digit PIN",
+			"length": {
+				"label": "PIN length",
+				"four": "4 digits",
+				"six": "6 digits"
+			},
 			"mismatch": "Those PINs don’t match. Try again.",
 			"wrong": "That PIN is incorrect.",
+			"lockout": {
+				"title": "Too many wrong PINs",
+				"countdown": "Try again in {{time}}",
+				"announce_one": "Too many wrong PINs. The keypad is off for {{count}} second.",
+				"announce_other": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"over": "You can enter your PIN again."
+			},
 			"failed": "Couldn’t update the PIN",
 			"biometrics": {
 				"title": "Face ID / Touch ID",
 				"description": "Unlock with Face ID or Touch ID on this iPhone.",
 				"permissionReason": "Nightgilt uses Face ID or Touch ID to unlock the app.",
 				"button": "Unlock with Face ID or Touch ID",
-				"failed": "Face ID or Touch ID didn’t unlock the app."
+				"failed": "Face ID or Touch ID didn’t unlock the app.",
+				"unavailable": "Face ID or Touch ID isn’t available. Allow Nightgilt to use Face ID in the iPhone’s Settings app, then try again.",
+				"notConfirmed": "Face ID or Touch ID didn’t recognise you, so it’s still off."
 			},
 			"a11y": {
 				"keypad": "PIN keypad",
