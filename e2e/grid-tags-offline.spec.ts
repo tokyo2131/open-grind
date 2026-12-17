@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { DEV_SERVER_URL } from "../playwright.config";
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences, storedPreferences } from "./support/app-data";
 import { routeDemoThroughFaultHook } from "./support/demo-faults";
 import { openAllFilters } from "./support/grid-filters";
+
+test.use({ baseURL: DEV_SERVER_URL });
 
 test("offline tag labels stay readable and retry keeps the applied keys", async ({
 	page,

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { DEV_SERVER_URL } from "../playwright.config";
 import { installTauriShim } from "./support/app";
 import { seedPreferences } from "./support/app-data";
 import { routeDemoThroughFaultHook } from "./support/demo-faults";
@@ -217,7 +218,7 @@ test("older texts can be saved and found after loading them in the same chat", a
 		});
 	});
 	await routeDemoThroughFaultHook(page);
-	await page.goto(THREAD);
+	await page.goto(DEV_SERVER_URL + THREAD);
 	const older = "Backlog message 1";
 	const scroller = page.locator('[data-slot="messages-scroller"]');
 	await expect(scroller.getByText(SAVED, { exact: true })).toBeVisible();
