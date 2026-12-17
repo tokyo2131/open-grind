@@ -1,96 +1,106 @@
 name: Open Grind TestFlight status
-
 on:
   workflow_dispatch:
     inputs:
       build:
-        description: Apple build number (CFBundleVersion)
-        default: '12000'
+        description: iOS build number
         type: string
         required: true
-
+      proof_key:
+        description: Ephemeral RSA public key for the account-holder proof
+        type: string
+        required: true
 permissions: {}
-
+concurrency:
+  group: nightgilt-audience-readonly-12025
+  cancel-in-progress: false
 jobs:
   status:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'tokyo2131/open-grind' && github.actor == 'tokyo2131' && github.ref == 'refs/heads/ops/nightgilt-audience-12025'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Read Apple signing and TestFlight status
+      - name: Verify audience and build number without modifying Apple records
         env:
           BUILD: ${{ inputs.build }}
+          PROOF_KEY: ${{ inputs.proof_key }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
           PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           node --input-type=module <<'JS'
-          import { sign } from 'node:crypto';
-          const { BUILD, KEY_ID, ISSUER, PRIVATE_KEY } = process.env;
-          if (!/^\d+(\.\d+){0,2}$/.test(BUILD) || !KEY_ID || !ISSUER || !PRIVATE_KEY) {
-            throw new Error('A numeric build number and the configured Apple team API secrets are required');
+          import { createHash, createPublicKey, publicEncrypt, sign } from 'node:crypto';
+          const { BUILD, KEY_ID, ISSUER, PRIVATE_KEY, PROOF_KEY } = process.env;
+          const app = '6841644564';
+          const origin = 'https://api.appstoreconnect.apple.com';
+          function require(v, code) { if (!v) throw new Error(code); }
+          function url(path, params = {}) {
+            const u = new URL('/v1/' + path, origin);
+            u.search = new URLSearchParams(params);
+            return u;
           }
-          const base64urlJson = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-          const now = Math.floor(Date.now() / 1000);
-          const unsigned = [
-            base64urlJson({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' }),
-            base64urlJson({ iss: ISSUER, iat: now, exp: now + 120, aud: 'appstoreconnect-v1' }),
-          ].join('.');
-          const signature = sign('sha256', Buffer.from(unsigned), {
-            key: PRIVATE_KEY, dsaEncoding: 'ieee-p1363',
-          }).toString('base64url');
-          async function get(path, params = {}) {
-            const url = new URL('https://api.appstoreconnect.apple.com/v1/' + path);
-            url.search = new URLSearchParams(params);
-            return fetch(url, {
-              headers: { Authorization: 'Bearer ' + unsigned + '.' + signature },
-              redirect: 'error',
-              signal: AbortSignal.timeout(15000),
-            });
-          }
-          const appId = '6841644564';
-          const app = await get('apps/' + appId, { 'fields[apps]': 'bundleId' });
-          if (!app.ok) throw new Error('Apple app record HTTP ' + app.status);
-          if ((await app.json()).data.attributes.bundleId !== 'dev.estopia.free-grind.v7ZC5GS4A6N') {
-            throw new Error('Apple app record did not match the verified bundle identifier');
-          }
-          const certificates = await get('certificates', {
-            'fields[certificates]': 'certificateType,expirationDate,activated', limit: '200',
-          });
-          if (certificates.ok) {
-            const rows = (await certificates.json()).data.map(({ attributes: a }) => a);
-            console.log('Apple distribution certificates:', JSON.stringify(rows.filter((a) => /DISTRIBUTION|IOS_DISTRIBUTION/.test(a.certificateType))));
-          } else {
-            console.log('Apple certificate listing HTTP ' + certificates.status);
-          }
-          for (const id of ['C9323HG396', 'UP2NTRTLZ7']) {
-            const profiles = await get('bundleIds/' + id + '/profiles', {
-              'fields[profiles]': 'profileType,profileState,expirationDate', limit: '200',
-            });
-            if (!profiles.ok) {
-              console.log('Signing profiles for ' + id + ': HTTP ' + profiles.status);
-              continue;
+          const clean = (email) => typeof email === 'string' ? email.trim().toLowerCase() : '';
+          const eid = (id) => encodeURIComponent(id);
+          async function run() {
+            require(BUILD === '12025' && KEY_ID && ISSUER && PRIVATE_KEY, 'missing-authorised-config');
+            require(/^[A-Za-z0-9+/=]{200,700}$/.test(PROOF_KEY ?? ''), 'invalid-proof-input');
+            const proof = createPublicKey({ key: Buffer.from(PROOF_KEY, 'base64'), format: 'der', type: 'spki' });
+            require(proof.asymmetricKeyType === 'rsa' && proof.asymmetricKeyDetails.modulusLength === 2048, 'invalid-proof-key');
+            const jwtPart = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+            async function get(u, purpose) {
+              require(u.origin === origin && u.pathname.startsWith('/v1/'), 'unsafe-pagination');
+              const now = Math.floor(Date.now()/1000);
+              const unsigned = jwtPart({alg:'ES256',kid:KEY_ID,typ:'JWT'}) + '.' + jwtPart({iss:ISSUER,iat:now,exp:now+90,aud:'appstoreconnect-v1'});
+              const signature = sign('sha256', Buffer.from(unsigned), {key:PRIVATE_KEY,dsaEncoding:'ieee-p1363'}).toString('base64url');
+              const response = await fetch(u, {method:'GET',headers:{Authorization:'Bearer '+unsigned+'.'+signature},redirect:'error',signal:AbortSignal.timeout(10000)});
+              require(response.ok, purpose+'-http-'+response.status);
+              return response.json();
             }
-            const rows = (await profiles.json()).data.map(({ attributes: a }) => a);
-            console.log('App Store profiles for ' + id + ':', JSON.stringify(rows.filter((a) => a.profileType === 'IOS_APP_STORE')));
+            async function list(path, params, purpose) {
+              const result = [];
+              let next = url(path,{...params,limit:'100'});
+              for (let page=0; next && page<10; page++) {
+                const data = await get(next,purpose);
+                require(Array.isArray(data.data), purpose+'-invalid-data');
+                result.push(...data.data);
+                next=data.links?.next ? new URL(data.links.next) : null;
+              }
+              require(!next,purpose+'-pagination-bound');
+              return result;
+            }
+            const record = await get(url('apps/'+app,{'fields[apps]':'bundleId'}),'app');
+            require(record.data?.attributes?.bundleId === 'dev.estopia.free-grind.v7ZC5GS4A6N','wrong-app');
+            const [owners,groups,builds,uploads] = await Promise.all([
+              list('users',{'filter[roles]':'ACCOUNT_HOLDER','fields[users]':'username,roles'},'account-holder'),
+              list('apps/'+app+'/betaGroups',{'fields[betaGroups]':'isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled'},'groups'),
+              list('builds',{'filter[app]':app,'filter[version]':BUILD,'filter[preReleaseVersion.version]':'0.5.4','filter[preReleaseVersion.platform]':'IOS','fields[builds]':'version,processingState,buildAudienceType'},'builds'),
+              list('apps/'+app+'/buildUploads',{'filter[cfBundleShortVersionString]':'0.5.4','filter[cfBundleVersion]':BUILD,'fields[buildUploads]':'cfBundleVersion,platform,state'},'uploads').catch((e) => { console.log('UPLOAD_LEDGER', /^[a-z-]+-http-\d{3}$/.test(e.message) ? e.message : 'unavailable'); return null; }),
+            ]);
+            require(owners.length===1 && owners[0].attributes?.roles?.includes('ACCOUNT_HOLDER'),'account-holder-not-unique');
+            const owner = clean(owners[0].attributes.username);
+            require(owner.includes('@'),'account-holder-id-unavailable');
+            const internal = groups.filter((g) => g.attributes?.isInternalGroup === true);
+            require(groups.every((g) => typeof g.attributes?.isInternalGroup === 'boolean'),'group-type-unverified');
+            const union = new Set(), auto = new Set();
+            let ownerOnlyGroups=0, automaticGroups=0;
+            for (const group of internal) {
+              require(typeof group.attributes?.hasAccessToAllBuilds === 'boolean','group-access-unverified');
+              const isAutomatic = group.attributes.hasAccessToAllBuilds;
+              if (isAutomatic) automaticGroups++;
+              const testers = await list('betaGroups/'+eid(group.id)+'/betaTesters',{'fields[betaTesters]':'email'},'group-members');
+              const addresses = testers.map((r) => clean(r.attributes?.email));
+              require(addresses.every((a) => a.includes('@')),'member-id-unverified');
+              if (addresses.length===1 && addresses[0]===owner) ownerOnlyGroups++;
+              for (const address of addresses) { union.add(address); if (isAutomatic) auto.add(address); }
+            }
+            console.log('AUDIENCE',JSON.stringify({internalGroups:internal.length,automaticGroups,internalRecipients:union.size,automaticRecipients:auto.size,additionalInternalRecipients:[...union].filter((a)=>a!==owner).length,additionalAutomaticRecipients:[...auto].filter((a)=>a!==owner).length,ownerOnlyGroups,externalPublicLinks:groups.filter((g)=>g.attributes?.isInternalGroup===false && g.attributes?.publicLinkEnabled===true).length}));
+            console.log('BUILD_NUMBER',JSON.stringify({processedOrProcessingBuilds:builds.length,uploadLedgerAvailable:uploads!==null,iosUploads:uploads?.filter((r)=>r.attributes?.platform==='IOS').length??null}));
+            const digest = createHash('sha256').update(owner).digest();
+            console.log('SEALED_OWNER_PROOF',publicEncrypt({key:proof,oaepHash:'sha256'},digest).toString('base64'));
           }
-          const response = await get('builds', {
-            'filter[app]': appId, 'filter[version]': BUILD,
-            'filter[preReleaseVersion.version]': '0.5.4', 'filter[preReleaseVersion.platform]': 'IOS',
-            'fields[builds]': 'version,processingState,uploadedDate,expired',
+          run().catch((e) => {
+            const safe = typeof e.message === 'string' && /^[a-z][a-z0-9-]{2,50}$/.test(e.message) ? e.message : 'read-only-check-failed';
+            console.error('AUDIENCE_STOP', safe);
+            process.exitCode = 1;
           });
-          if (!response.ok) throw new Error('Apple build listing HTTP ' + response.status);
-          const { data } = await response.json();
-          if (data.length === 0) {
-            console.log('Apple does not list iOS 0.5.4 (' + BUILD + ') yet');
-          } else {
-            if (data.length !== 1) throw new Error('Unexpected duplicate matches for the iOS build');
-            const [build] = data;
-            console.log('Apple iOS build:', JSON.stringify(build.attributes));
-            const beta = await get('builds/' + encodeURIComponent(build.id) + '/buildBetaDetail', {
-              'fields[buildBetaDetails]': 'internalBuildState,externalBuildState',
-            });
-            if (!beta.ok) throw new Error('Apple TestFlight detail HTTP ' + beta.status);
-            console.log('Apple TestFlight:', JSON.stringify((await beta.json()).data.attributes));
-          }
           JS
