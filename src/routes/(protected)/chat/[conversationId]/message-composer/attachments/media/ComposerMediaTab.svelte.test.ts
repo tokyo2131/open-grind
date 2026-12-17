@@ -233,6 +233,29 @@ describe("composer media tab", () => {
 		);
 	});
 
+	it("does nothing when the photo library is dismissed without a pick", async () => {
+		drawer.getDrawerMedia.mockResolvedValue([]);
+		picker.pickMultipleMedia.mockResolvedValue([]);
+		const { getByRole, container } = renderTab();
+		await tick();
+		await tick();
+
+		await fireEvent.click(getByRole("button", { name: UPLOAD }));
+
+		await vi.waitFor(() =>
+			expect(picker.pickMultipleMedia).toHaveBeenCalledWith("media"),
+		);
+		await tick();
+		expect(sonner.toast.error).not.toHaveBeenCalled();
+		expect(chatMedia.addMediaToDrawer).not.toHaveBeenCalled();
+		expect(container.querySelector(PENDING)).toBeNull();
+		// The library can be opened again straight away.
+		await fireEvent.click(getByRole("button", { name: UPLOAD }));
+		await vi.waitFor(() =>
+			expect(picker.pickMultipleMedia).toHaveBeenCalledTimes(2),
+		);
+	});
+
 	it("says the picker couldn’t open when it fails", async () => {
 		drawer.getDrawerMedia.mockResolvedValue([]);
 		picker.pickMultipleMedia.mockRejectedValue(new Error("denied"));
