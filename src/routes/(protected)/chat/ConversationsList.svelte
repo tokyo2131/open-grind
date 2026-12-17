@@ -370,9 +370,20 @@
 					{t("shell.navBar.tabs.inbox")}
 				</h1>
 				{@render inboxSearch()}
+				{#if !searchText}
+					<div class="flex flex-col">
+						<HiddenConversations {hidden} />
+					</div>
+				{/if}
 			</header>
 			{@render filters(true)}
 		</CollapsingFeedHeader>
+	{/if}
+	{#if !ios && !selecting}
+		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
+			{@render inboxSearch()}
+			{#if !searchText}<HiddenConversations {hidden} />{/if}
+		</div>
 	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		{#if !ios}
@@ -402,11 +413,6 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if !ios && !selecting}
-				<div class="shrink-0 pb-2" inert={covered}>
-					{@render inboxSearch()}
-				</div>
-			{/if}
 			{#if conversations.loading || hidden.loading}
 				{#each Array(8)}
 					<Skeleton
@@ -440,9 +446,6 @@
 						{ "pb-3": ios, "pb-nav-clear": !ios },
 					]}
 				>
-					{#if !selecting && !searchText}<HiddenConversations
-							{hidden}
-						/>{/if}
 					<div
 						bind:this={rows}
 						role="grid"

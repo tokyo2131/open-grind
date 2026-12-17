@@ -16,7 +16,7 @@ for (const { platform, viewport } of layouts) {
 		await installTauriShim(page, { platform });
 		await page.goto("/chat");
 		const list = page.locator('[data-slot="conversations-scroller"]');
-		const search = list.getByRole("searchbox", {
+		const search = page.getByRole("searchbox", {
 			name: "Search conversations",
 		});
 		const inbox = list.getByRole("grid", { name: "Inbox" });
