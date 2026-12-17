@@ -22,8 +22,6 @@
 	<ProhibitIcon weight={on ? "fill" : "regular"} class="size-6" />
 {/snippet}
 
-<OwnBlockHistory ourProfileId={data.ourProfileId} />
-
 <ProfileList
 	name={t("settings.subpage.titles.blocked")}
 	loadIds={async () =>
@@ -42,3 +40,8 @@
 		description: t("settings.blocked.empty.description"),
 	}}
 />
+
+<!-- Keep the grid's leading viewport free for the virtual rows. -->
+{#key data.ourProfileId}
+	<OwnBlockHistory ourProfileId={data.ourProfileId} />
+{/key}

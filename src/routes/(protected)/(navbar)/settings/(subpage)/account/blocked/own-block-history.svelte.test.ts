@@ -148,3 +148,38 @@ it("does not turn a successful block into an error when browser storage is unava
 		setItem.mockRestore();
 	}
 });
+
+it("puts the history after the list so it cannot consume its leading viewport", () => {
+	blocking(20);
+	const { container } = render(BlockedUsersPage, {
+		props: { data: { ourProfileId: 10 }, params: {} },
+	});
+	const grid = container.querySelector('[data-slot="profile-list-rows"]');
+	const history = screen.getByText("Your block history").closest("details");
+	if (!grid || !history) throw new Error("missing blocked grid or history");
+	expect(grid.compareDocumentPosition(history)).toBe(
+		Node.DOCUMENT_POSITION_FOLLOWING,
+	);
+});
+
+it("restarts the history disclosure closed on account change without exposing the previous entries", async () => {
+	acknowledged();
+	blocking(20);
+	await blockUser({ profileId: 20 });
+
+	const { rerender } = render(BlockedUsersPage, {
+		props: { data: { ourProfileId: 10 }, params: {} },
+	});
+	const firstSummary = screen.getByText("Your block history");
+	firstSummary.click();
+	expect(firstSummary.closest("details")?.open).toBe(true);
+	expect(screen.getByText("Blocked profile 20")).toBeTruthy();
+
+	session.profileId = 11;
+	await rerender({ data: { ourProfileId: 11 } });
+
+	const nextSummary = screen.getByText("Your block history");
+	expect(nextSummary).not.toBe(firstSummary);
+	expect(nextSummary.closest("details")?.open).toBe(false);
+	expect(screen.queryByText("Blocked profile 20")).toBeNull();
+});
