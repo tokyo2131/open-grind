@@ -674,7 +674,7 @@ describe("message menu on Android", () => {
 describe("text message typography", () => {
 	afterEach(cleanup);
 
-	it("sets text at the 17 pt body size inside a bubble that leaves the far side clear", () => {
+	it("sets 17 pt body text and caps the bubble at the available space or 25rem", () => {
 		const row = renderMessage({
 			type: "Text",
 			body: { text: "hello there" },
@@ -685,7 +685,7 @@ describe("text message typography", () => {
 		const bubble = row.querySelector<HTMLElement>(
 			'[data-slot="message-bubble"]',
 		);
-		expect(bubble?.classList).toContain("max-w-[min(25rem,80%)]");
+		expect(bubble?.classList).toContain("max-w-[min(25rem,100%)]");
 	});
 
 	it("shows a message of only a few emoji large", () => {

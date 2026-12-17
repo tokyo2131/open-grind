@@ -33,9 +33,9 @@
 	class={[
 		"relative w-fit shrink-0 overflow-visible rounded-xl select-text",
 		{
-			// Leave the far side of the row clear, as Messages does, but never
-			// wider than 25rem on large screens.
-			"max-w-[min(25rem,80%)]": widthPx === undefined,
+			// The row already reserves edge gutters; long text can use the
+			// remaining room up to the 25rem readability cap.
+			"max-w-[min(25rem,100%)]": widthPx === undefined,
 			"max-w-full": widthPx !== undefined,
 			"px-3 py-2": inset === "text",
 			"p-2": inset === "even",
