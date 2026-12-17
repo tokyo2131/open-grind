@@ -375,6 +375,26 @@
 		line-height: 44px;
 		font-size: 22px;
 	}
+	/* Match the app's floating controls (search bar, locate button):
+	   popover surface, soft shadow, rounded pill, no hairline border. */
+	.nightgilt-map :global(.leaflet-control-zoom.leaflet-bar) {
+		border: none;
+		border-radius: 9999px;
+		overflow: hidden;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a) {
+		background: var(--popover);
+		color: var(--popover-foreground);
+		border-bottom-color: var(--border);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a:hover) {
+		background: var(--muted);
+	}
+	.nightgilt-map :global(.leaflet-control-zoom a.leaflet-disabled) {
+		background: var(--popover);
+		opacity: 0.5;
+	}
 	:global(.dark) .nightgilt-map :global(.leaflet-tile-pane) {
 		filter: invert(0.91) hue-rotate(180deg) saturate(0.32) brightness(1.16);
 	}
