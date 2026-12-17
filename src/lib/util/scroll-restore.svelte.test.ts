@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
 	restoreScrollOnce,
+	settleScrollTop,
 	type ScrollableListState,
 } from "./scroll-restore.svelte";
 
@@ -110,5 +111,58 @@ describe("restoreScrollOnce", () => {
 
 		expect(resolveTop).toHaveBeenCalledOnce();
 		expect(scroller.scrollTop).toBe(3000);
+	});
+});
+
+/** A scroller that clamps writes to `reachable`, like one still laying out. */
+function growingScroller(reachable: { value: number }) {
+	const scroller = document.createElement("div");
+	let top = 0;
+	Object.defineProperty(scroller, "scrollTop", {
+		get: () => top,
+		set: (value: number) => {
+			top = Math.min(value, reachable.value);
+		},
+	});
+	document.body.append(scroller);
+	return scroller;
+}
+
+describe("settleScrollTop", () => {
+	it("keeps writing the offset until the list is tall enough to take it", async () => {
+		const reachable = { value: 300 };
+		const scroller = growingScroller(reachable);
+
+		settleScrollTop(scroller, 1200);
+		expect(scroller.scrollTop).toBe(300);
+
+		reachable.value = 5000;
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+
+		expect(scroller.scrollTop).toBe(1200);
+	});
+
+	it("stops as soon as the user touches the list", async () => {
+		const reachable = { value: 300 };
+		const scroller = growingScroller(reachable);
+
+		settleScrollTop(scroller, 1200);
+		scroller.dispatchEvent(new Event("touchstart"));
+		reachable.value = 5000;
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+
+		expect(scroller.scrollTop).toBe(300);
+	});
+
+	it("gives up after its frame budget", async () => {
+		const scroller = growingScroller({ value: 300 });
+
+		settleScrollTop(scroller, 1200, { maxFrames: 2 });
+		for (let i = 0; i < 4; i++)
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+
+		expect(scroller.scrollTop).toBe(300);
 	});
 });
