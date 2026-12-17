@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { buildNumberMismatches, collectSources } from "./lib/ios-build-number";
 
 const root = join(import.meta.dirname, "..");
-const { expected, sources } = collectSources((file) => readFileSync(join(root, file), "utf8"));
+const { expected, sources } = collectSources((file) =>
+	readFileSync(join(root, file), "utf8"),
+);
 const problems = buildNumberMismatches(expected, sources);
 
 if (problems.length) {

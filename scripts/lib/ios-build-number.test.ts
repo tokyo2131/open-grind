@@ -15,9 +15,13 @@ const root = path.join(import.meta.dirname, "../..");
 
 describe("iOS build number parsing", () => {
 	it("reads the conf, plist and project.yml forms", () => {
-		expect(confBuildNumber('{"bundle":{"iOS":{"bundleVersion":"12024"}}}')).toBe("12024");
 		expect(
-			plistBuildNumber("<key>CFBundleVersion</key>\n\t<string>12021</string>"),
+			confBuildNumber('{"bundle":{"iOS":{"bundleVersion":"12024"}}}'),
+		).toBe("12024");
+		expect(
+			plistBuildNumber(
+				"<key>CFBundleVersion</key>\n\t<string>12021</string>",
+			),
 		).toBe("12021");
 		expect(
 			projectYmlBuildNumbers(

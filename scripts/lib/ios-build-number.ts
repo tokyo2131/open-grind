@@ -13,8 +13,9 @@ export const IOS_BUILD_NUMBER_FILES = {
 } as const;
 
 export const confBuildNumber = (json: string): string | undefined => {
-	const value = (JSON.parse(json) as { bundle?: { iOS?: { bundleVersion?: unknown } } })
-		.bundle?.iOS?.bundleVersion;
+	const value = (
+		JSON.parse(json) as { bundle?: { iOS?: { bundleVersion?: unknown } } }
+	).bundle?.iOS?.bundleVersion;
 	return value === undefined ? undefined : String(value);
 };
 
@@ -24,9 +25,11 @@ export const plistBuildNumber = (xml: string): string | undefined =>
 // project.yml declares the value once (an anchor) and aliases it elsewhere;
 // every literal CFBundleVersion value is returned so none can slip by.
 export const projectYmlBuildNumbers = (yml: string): string[] =>
-	[...yml.matchAll(/^\s*CFBundleVersion:\s*(?:&\w+\s+)?"?([^"\s*][^"\s]*)"?\s*$/gm)].map(
-		(m) => m[1],
-	);
+	[
+		...yml.matchAll(
+			/^\s*CFBundleVersion:\s*(?:&\w+\s+)?"?([^"\s*][^"\s]*)"?\s*$/gm,
+		),
+	].map((m) => m[1]);
 
 export type BuildNumberSource = { file: string; value: string | undefined };
 
@@ -34,20 +37,28 @@ export const buildNumberMismatches = (
 	expected: string | undefined,
 	sources: BuildNumberSource[],
 ): string[] => {
-	if (!expected) return ["tauri.ios.conf.json has no bundle.iOS.bundleVersion"];
+	if (!expected)
+		return ["tauri.ios.conf.json has no bundle.iOS.bundleVersion"];
 	return sources
 		.filter((s) => s.value !== expected)
-		.map((s) => `${s.file}: CFBundleVersion is ${s.value ?? "missing"}, expected ${expected}`);
+		.map(
+			(s) =>
+				`${s.file}: CFBundleVersion is ${s.value ?? "missing"}, expected ${expected}`,
+		);
 };
 
 export const collectSources = (read: (file: string) => string) => {
 	const expected = confBuildNumber(read(IOS_BUILD_NUMBER_FILES.conf));
-	const sources: BuildNumberSource[] = IOS_BUILD_NUMBER_FILES.plists.map((file) => ({
-		file,
-		value: plistBuildNumber(read(file)),
-	}));
+	const sources: BuildNumberSource[] = IOS_BUILD_NUMBER_FILES.plists.map(
+		(file) => ({ file, value: plistBuildNumber(read(file)) }),
+	);
 	const yml = projectYmlBuildNumbers(read(IOS_BUILD_NUMBER_FILES.projectYml));
-	if (!yml.length) sources.push({ file: IOS_BUILD_NUMBER_FILES.projectYml, value: undefined });
-	for (const value of yml) sources.push({ file: IOS_BUILD_NUMBER_FILES.projectYml, value });
+	if (!yml.length)
+		sources.push({
+			file: IOS_BUILD_NUMBER_FILES.projectYml,
+			value: undefined,
+		});
+	for (const value of yml)
+		sources.push({ file: IOS_BUILD_NUMBER_FILES.projectYml, value });
 	return { expected, sources };
 };
