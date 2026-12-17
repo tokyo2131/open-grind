@@ -230,4 +230,21 @@ describe("location message text", () => {
 		expect(openMap.textContent).toMatch(PSEUDO_MESSAGE);
 		expect(screen.getByText("51.50746, -0.12781")).toBeTruthy();
 	});
+
+	it("shows an in-bubble map preview centred on the coordinates and drops it if tiles fail", async () => {
+		renderLocation();
+		const preview = screen.getByTestId("location-map-preview");
+		const images = preview.querySelectorAll("img");
+		expect(images).toHaveLength(4);
+		for (const image of images) {
+			expect(image.getAttribute("src")).toMatch(
+				/^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/,
+			);
+			expect(image.getAttribute("loading")).toBe("lazy");
+		}
+		expect(preview.getAttribute("aria-hidden")).toBe("true");
+		await fireEvent.error(images[0]!);
+		expect(screen.queryByTestId("location-map-preview")).toBeNull();
+		expect(screen.getByRole("link", { name: LOCATION_NAME })).toBeTruthy();
+	});
 });

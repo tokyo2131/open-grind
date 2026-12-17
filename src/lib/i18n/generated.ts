@@ -244,7 +244,9 @@ export interface Messages {
 	"chat.composer.attachments.media.addToChat": undefined;
 	"chat.composer.attachments.media.cameraShort": undefined;
 	"chat.composer.attachments.media.empty.title": undefined;
+	"chat.composer.attachments.media.errors.cameraBlocked": undefined;
 	"chat.composer.attachments.media.errors.openPickerFailed": undefined;
+	"chat.composer.attachments.media.errors.openSettings": undefined;
 	"chat.composer.attachments.media.errors.uploadFailed": undefined;
 	"chat.composer.attachments.media.libraryShort": undefined;
 	"chat.composer.attachments.media.photoLibrary": undefined;
@@ -312,6 +314,14 @@ export interface Messages {
 	"chat.conversation.navBar.a11y.back": undefined;
 	"chat.conversation.navBar.a11y.navigation": undefined;
 	"chat.conversation.navBar.distanceUnknown": undefined;
+	"chat.conversation.navBar.search.close": undefined;
+	"chat.conversation.navBar.search.field": undefined;
+	"chat.conversation.navBar.search.loadedOnly": undefined;
+	"chat.conversation.navBar.search.newer": undefined;
+	"chat.conversation.navBar.search.none": undefined;
+	"chat.conversation.navBar.search.older": undefined;
+	"chat.conversation.navBar.search.open": undefined;
+	"chat.conversation.navBar.search.position": { current: string; total: string };
 	"chat.conversation.unavailable": undefined;
 	"chat.conversations.a11y.loadingMore": undefined;
 	"chat.conversations.a11y.unreadCount": { count: number };
@@ -421,6 +431,8 @@ export interface Messages {
 	"chat.messages.errors.deleteFailed": undefined;
 	"chat.messages.errors.reactFailed": undefined;
 	"chat.messages.errors.unsendFailed": undefined;
+	"chat.messages.quote.a11y.jump": { label: string };
+	"chat.messages.quote.errors.notFound": undefined;
 	"chat.messages.scrollToBottomButton.a11y.label": undefined;
 	"chat.notification.album": undefined;
 	"chat.notification.albumReaction": undefined;
@@ -1592,6 +1604,7 @@ export interface RichMessages {
 	"browse.rightNow.timeLeft.hoursMinutes": { hours: "placeholder"; minutes: "placeholder" };
 	"browse.rightNow.timeLeft.minutes": { minutes: "placeholder" };
 	"browse.rightNow.timeLeft.seconds": { seconds: "placeholder" };
+	"chat.conversation.navBar.search.position": { current: "placeholder"; total: "placeholder" };
 	"chat.conversations.empty.description": { gridLink: "tag" };
 	"chat.conversations.row.draft": { draft: "placeholder"; draftPrefix: "tag" };
 	"chat.message.contextMenu.doubleTapToReact": { fireIcon: "tag" };
@@ -1599,6 +1612,7 @@ export interface RichMessages {
 	"chat.message.status.sentAt": { time: "placeholder" };
 	"chat.message.unsupported": { type: "placeholder" };
 	"chat.message.voice.a11y.positionValue": { length: "placeholder"; position: "placeholder" };
+	"chat.messages.quote.a11y.jump": { label: "placeholder" };
 	"commands.commandCenter.suggestions.filterGrid": { prefix: "placeholder" };
 	"commands.commandCenter.suggestions.openProfileById": { prefix: "placeholder" };
 	"commands.commandCenter.suggestions.quickGoTo": { prefix: "placeholder" };

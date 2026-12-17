@@ -46,7 +46,17 @@
 				"navigation": "Conversation",
 				"back": "Back to Inbox"
 			},
-			"distanceUnknown": "Distance unknown"
+			"distanceUnknown": "Distance unknown",
+			"search": {
+				"open": "Search messages",
+				"field": "Search this conversation",
+				"older": "Older match",
+				"newer": "Newer match",
+				"close": "Close search",
+				"position": "{{current}} of {{total}}",
+				"none": "No matches",
+				"loadedOnly": "Searches loaded messages"
+			}
 		},
 		"errors": {
 			"loadFailed": "Couldn’t load conversation",
@@ -60,6 +70,14 @@
 			"unsendFailed": "Couldn’t unsend message",
 			"deleteFailed": "Couldn’t delete message",
 			"reactFailed": "Couldn’t react to message"
+		},
+		"quote": {
+			"a11y": {
+				"jump": "Go to quoted message: {{label}}"
+			},
+			"errors": {
+				"notFound": "Couldn’t find the quoted message"
+			}
 		},
 		"scrollToBottomButton": {
 			"a11y": {
@@ -282,7 +300,9 @@
 				},
 				"errors": {
 					"uploadFailed": "Couldn’t upload photo or video",
-					"openPickerFailed": "Couldn’t open the picker"
+					"openPickerFailed": "Couldn’t open the picker",
+					"cameraBlocked": "Camera access is off. Turn it on in Settings to take a photo for a message.",
+					"openSettings": "Settings"
 				},
 				"sent": "Sent"
 			},

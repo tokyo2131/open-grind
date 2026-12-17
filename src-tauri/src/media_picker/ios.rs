@@ -29,6 +29,10 @@ use crate::MAIN_WINDOW_LABEL;
 
 const IMAGE: &str = "public.image";
 const MOVIE: &str = "public.movie";
+/// Prefer an MPEG-4 container when the asset offers one: chat uploads go up
+/// labelled `video/mp4`, and `Compatible` mode below already asks iOS to
+/// re-encode HEVC to H.264. Falls back to any movie (QuickTime) otherwise.
+const MPEG4_MOVIE: &str = "public.mpeg-4";
 
 const ALREADY_OPEN: &str = "The photo picker is already open";
 const NO_MAIN_WINDOW: &str = "The main window is gone";
@@ -55,8 +59,8 @@ impl MediaKind {
 	fn type_identifiers(self) -> &'static [&'static str] {
 		match self {
 			MediaKind::Image => &[IMAGE],
-			MediaKind::Video => &[MOVIE],
-			MediaKind::Media => &[IMAGE, MOVIE],
+			MediaKind::Video => &[MPEG4_MOVIE, MOVIE],
+			MediaKind::Media => &[IMAGE, MPEG4_MOVIE, MOVIE],
 		}
 	}
 

@@ -392,6 +392,7 @@
 	     that box and would report itself seen without ever being scrolled to. -->
 	<div
 		data-slot="message"
+		data-message-id={message.messageId}
 		class={["relative flex flex-col", { "touch-pan-y": swipe !== null }]}
 		use:observeIntersection={{ handle: onVisible, once: true }}
 		{...swipe?.handlers}

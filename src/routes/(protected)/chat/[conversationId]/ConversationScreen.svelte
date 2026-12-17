@@ -14,6 +14,7 @@
 		setConversationState,
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
+	import { provideMessageJumpSlot } from "./messages/jump-to-message";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
 
 	let {
@@ -67,6 +68,7 @@
 	});
 
 	setConversationState(() => conversationState);
+	provideMessageJumpSlot();
 
 	let composerHeight = $state(0);
 	let composer = $state<ReturnType<typeof MessageComposer>>();

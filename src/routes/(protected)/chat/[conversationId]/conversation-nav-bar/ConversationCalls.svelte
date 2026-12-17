@@ -3,6 +3,7 @@
 	import VideoCameraIcon from "phosphor-svelte/lib/VideoCameraIcon";
 	import { onDestroy, tick } from "svelte";
 
+	import { type CallWatch, watchCall } from "#lib/calling/call-watch.ts";
 	import { connectPeerCall } from "#lib/calling/connect-peer-call.ts";
 	import { callInvitation } from "#lib/calling/invitation.ts";
 	import type { CallKind } from "#lib/calling/peer-call.ts";
@@ -88,17 +89,26 @@
 						stop(error?.message ?? "Call ended.");
 				},
 			});
-			const deadline = Date.now() + 25_000;
+			let watch: CallWatch = {
+				phase: "connecting",
+				startedAt: Date.now(),
+				lostAt: null,
+			};
 			timer = setInterval(() => {
-				const state = active?.state;
-				if (state === "connected") {
-					phase = "connected";
+				const step = watchCall(watch, active?.state, Date.now());
+				if (step.kind === "end") {
+					stop(step.message);
+					return;
+				}
+				watch = step.watch;
+				phase = watch.phase;
+				if (step.kind === "connected") {
 					if (status === "Waiting for the other person…")
 						status = "Connected";
-				} else if (state === "failed" || state === "closed") {
-					stop("Call connection lost.");
-				} else if (phase === "connecting" && Date.now() >= deadline) {
-					stop("No connection. Try a fresh invitation.");
+				} else if (step.kind === "reconnecting") {
+					status = "Reconnecting…";
+				} else if (step.kind === "recovered") {
+					status = "Connected";
 				}
 			}, 200);
 			token = "";
