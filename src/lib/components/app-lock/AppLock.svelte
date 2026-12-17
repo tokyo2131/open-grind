@@ -6,6 +6,7 @@
 	import {
 		appLockCanShowContent,
 		appLockLocked,
+		appLockLockedUntil,
 		appLockResume,
 		appLockStatus,
 		appLockStatusFailed,
@@ -26,6 +27,45 @@
 	let message = $state<string | null>(null);
 	let busy = $state(false);
 	let promptedFor = -1;
+	let now = $state(Date.now());
+	let announcement = $state("");
+	let wasLockedOut = false;
+
+	const waitSeconds = $derived(
+		Math.max(0, Math.ceil((appLockLockedUntil() - now) / 1000)),
+	);
+	const lockedOut = $derived(waitSeconds > 0);
+	const countdown = $derived(
+		`${Math.floor(waitSeconds / 60)}:${String(waitSeconds % 60).padStart(2, "0")}`,
+	);
+
+	// Tick only while a lockout is running; the native lock is the authority,
+	// this just mirrors its wait so the keypad stays off until it ends.
+	$effect(() => {
+		const until = appLockLockedUntil();
+		const start = Date.now();
+		now = start;
+		if (until <= start) return;
+		const timer = setInterval(() => {
+			now = Date.now();
+			if (now >= until) clearInterval(timer);
+		}, 1000);
+		return () => clearInterval(timer);
+	});
+
+	// Speak the lockout once when it starts and once when it ends, never
+	// every second.
+	$effect(() => {
+		if (lockedOut && !wasLockedOut) {
+			wasLockedOut = true;
+			announcement = t("settings.app.pin.lockout.announce", {
+				count: waitSeconds,
+			});
+		} else if (!lockedOut && wasLockedOut) {
+			wasLockedOut = false;
+			announcement = t("settings.app.pin.lockout.over");
+		}
+	});
 
 	const locked = $derived(appLockLocked());
 	const biometrics = $derived(
@@ -56,7 +96,7 @@
 	});
 
 	async function onDigit(digit: string) {
-		if (busy) return;
+		if (busy || lockedOut) return;
 		const step = typeDigit(draft, digit);
 		draft = step.draft;
 		message = null;
@@ -64,11 +104,16 @@
 		busy = true;
 		const { outcome: result } = await unlockWithPin(step.submit.pin);
 		busy = false;
+		now = Date.now();
 		if (result === "ok") {
 			draft = pinDraft({ name: "current" });
 			return;
 		}
 		draft = rejectPin(pinDraft({ name: "current" }));
+		if (result === "lockedOut") {
+			message = null;
+			return;
+		}
 		message =
 			result === "wrong"
 				? t("settings.app.pin.wrong")
@@ -86,7 +131,7 @@
 
 <svelte:window
 	onkeydown={(event) => {
-		if (!locked || busy) return;
+		if (!locked || busy || lockedOut) return;
 		if (/^[0-9]$/.test(event.key)) {
 			event.preventDefault();
 			void onDigit(event.key);
@@ -140,10 +185,26 @@
 		</div>
 		<PinKeypad
 			entry={draft.entry}
-			disabled={busy}
+			disabled={busy || lockedOut}
 			{onDigit}
 			onDelete={() => (draft = deleteDigit(draft))}
 		/>
+		{#if lockedOut}
+			<div
+				class="flex max-w-xs flex-col items-center gap-1 text-center text-sm"
+				data-slot="app-lock-lockout"
+			>
+				<p class="font-medium text-destructive">
+					{t("settings.app.pin.lockout.title")}
+				</p>
+				<p class="text-muted-foreground tabular-nums">
+					{t("settings.app.pin.lockout.countdown", { time: countdown })}
+				</p>
+			</div>
+		{/if}
+		<p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+			{announcement}
+		</p>
 		{#if message}
 			<p
 				class="max-w-xs text-center text-sm text-destructive"

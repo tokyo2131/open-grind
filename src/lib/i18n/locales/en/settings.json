@@ -279,6 +279,13 @@
 			"new": "Choose a new PIN",
 			"mismatch": "Those PINs don’t match. Try again.",
 			"wrong": "That PIN is incorrect.",
+			"lockout": {
+				"title": "Too many wrong PINs",
+				"countdown": "Try again in {{time}}",
+				"announce_one": "Too many wrong PINs. The keypad is off for {{count}} second.",
+				"announce_other": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"over": "You can enter your PIN again."
+			},
 			"failed": "Couldn’t update the PIN",
 			"biometrics": {
 				"title": "Face ID / Touch ID",

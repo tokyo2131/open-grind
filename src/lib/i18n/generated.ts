@@ -1091,6 +1091,10 @@ export interface Messages {
 	"settings.app.pin.enter": undefined;
 	"settings.app.pin.failed": undefined;
 	"settings.app.pin.loading": undefined;
+	"settings.app.pin.lockout.announce": { count: number };
+	"settings.app.pin.lockout.countdown": { time: string };
+	"settings.app.pin.lockout.over": undefined;
+	"settings.app.pin.lockout.title": undefined;
 	"settings.app.pin.mismatch": undefined;
 	"settings.app.pin.new": undefined;
 	"settings.app.pin.retry": undefined;
@@ -1640,6 +1644,7 @@ export interface RichMessages {
 	"settings.app.discreetAppIcon.restart.macos": { appName: "placeholder" };
 	"settings.app.discreetAppIcon.unimplemented": { issueLink: "placeholder" };
 	"settings.app.pin.a11y.digit": { digit: "placeholder" };
+	"settings.app.pin.lockout.countdown": { time: "placeholder" };
 	"settings.app.pin.unimplemented": { issueLink: "placeholder" };
 	"settings.credits.highlights.bitsUi": { projectLink: "placeholder" };
 	"settings.credits.highlights.emblaCarouselSvelte": { projectLink: "placeholder" };
