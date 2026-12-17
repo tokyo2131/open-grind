@@ -273,7 +273,7 @@ describe("the PIN settings", () => {
 
 		it("types the current PIN at its saved 6-digit length", async () => {
 			const setPin = vi.fn();
-			tauri.invoke.mockImplementation(async (command: string, args) =>
+			tauri.invoke.mockImplementation(async (command: string, args?: unknown) =>
 				command === "app_lock_status"
 					? { ...on, pinLength: 6 }
 					: command === "app_lock_set_pin"
