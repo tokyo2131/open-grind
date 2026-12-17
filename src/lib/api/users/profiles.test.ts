@@ -423,6 +423,59 @@ describe("updateOwnProfile", () => {
 		expect(cached.aboutMe).toBe("the one");
 	});
 
+	it("keeps every saved field on the next read and tells open screens", async () => {
+		await getProfile(PROFILE_ID);
+		const edits: { profileId: number; patch: Partial<Profile> }[] = [];
+		const unsubscribe = onProfileEdit((edit) => edits.push(edit));
+
+		await updateOwnProfile({
+			cacheProfileId: PROFILE_ID,
+			profile: update({
+				displayName: "Neo",
+				aboutMe: "the one",
+				age: 31,
+				showAge: false,
+				height: 183,
+				weight: 80_000,
+				profileTags: ["coffee"],
+				socialNetworks: { instagram: { userId: "ig" } },
+			}),
+		});
+		unsubscribe();
+
+		const cached = await getProfile(PROFILE_ID);
+		expect(cached).toMatchObject({
+			displayName: "Neo",
+			aboutMe: "the one",
+			age: 31,
+			showAge: false,
+			height: 183,
+			weight: 80_000,
+			profileTags: ["coffee"],
+		});
+		expect(cached.socialNetworks.instagram?.userId).toBe("ig");
+		expect(countRequests("/v7/profiles/")).toBe(1);
+		expect(edits).toHaveLength(1);
+		expect(edits[0]?.profileId).toBe(PROFILE_ID);
+	});
+
+	it("leaves the cached profile as it was when the save fails", async () => {
+		await getProfile(PROFILE_ID);
+		const before = await getProfile(PROFILE_ID);
+		fetchRestMock.mockImplementationOnce(() =>
+			Promise.resolve(httpError(500, { type: "urn:gr:err:server" })),
+		);
+
+		await updateOwnProfile({
+			cacheProfileId: PROFILE_ID,
+			profile: update({ displayName: "Neo", age: 99 }),
+		}).catch(() => undefined);
+
+		const after = await getProfile(PROFILE_ID);
+		expect(after.displayName).toBe(before.displayName);
+		expect(after.age).toBe(before.age);
+	});
+
 	it("merges a moderated edit made after the cache entry expired", async () => {
 		let clock = 1_000;
 		setNowForTesting(() => clock);
