@@ -125,18 +125,31 @@ test.describe("the chat stack on a phone", () => {
 			(scroller) => scroller.scrollTop,
 		);
 		expect(listOffset).toBeGreaterThan(0);
-		const visibleRow = await page.evaluate(() =>
-			[
-				...document.querySelectorAll<HTMLAnchorElement>(
+		const visibleRow = await listScroller(page).evaluate((scroller) => {
+			const bounds = scroller.getBoundingClientRect();
+			// Focusing a row outside the scroll padding moves the list before
+			// navigation. Start with a row already inside the safe viewport.
+			const { scrollPaddingTop, scrollPaddingBottom } =
+				getComputedStyle(scroller);
+			const topEdge = bounds.top + (parseFloat(scrollPaddingTop) || 0);
+			const bottomEdge =
+				bounds.bottom - (parseFloat(scrollPaddingBottom) || 0);
+			return [
+				...scroller.querySelectorAll<HTMLAnchorElement>(
 					'a[href^="/chat/"]',
 				),
 			]
 				.find((row) => {
 					const { top, bottom, width } = row.getBoundingClientRect();
-					return width > 0 && top > 120 && bottom < innerHeight - 120;
+					return (
+						width > 0 &&
+						top > Math.max(topEdge, 120) &&
+						bottom < Math.min(bottomEdge, innerHeight - 120)
+					);
 				})
-				?.getAttribute("href"),
-		);
+				?.getAttribute("href");
+		});
+		expect(visibleRow).toBeTruthy();
 		await openConversation(page, { href: visibleRow! });
 
 		const recording = recordFrames(page);
