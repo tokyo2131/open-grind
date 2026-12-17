@@ -61,7 +61,7 @@
 		},
 		"unreachable": {
 			"title": "Can’t connect to Grindr",
-			"description": "Open Grind couldn’t connect to Grindr to refresh your session. Check your internet connection and try again. If it keeps happening, copy the error details and report them."
+			"description": "Nightgilt couldn’t connect to Grindr to refresh your session. Check your internet connection and try again. If it keeps happening, copy the error details and report them."
 		},
 		"detailAfterAttempts_one": "{{detail}} (after {{count}} attempt)",
 		"detailAfterAttempts_other": "{{detail}} (after {{count}} attempts)",
