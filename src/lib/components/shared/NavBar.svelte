@@ -27,6 +27,10 @@
 	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
+	import {
+		navLabelMode,
+		textScaleTierNow,
+	} from "#lib/platform/text-scale-tier.svelte.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
@@ -40,6 +44,7 @@
 		$props();
 
 	const TABS = ["browse", "activity", "inbox", "you"] as const;
+	const labelMode = $derived(navLabelMode(textScaleTierNow()));
 	let dock = $state<HTMLDivElement>();
 	const ios = currentPlatform() === "ios";
 	const nativeEnabled = () =>
@@ -177,6 +182,7 @@
 				role="toolbar"
 				aria-label={t("shell.navBar.a11y.sections")}
 				data-slot="navbar-dock"
+				data-label-mode={labelMode}
 				class="reference-tabs mx-auto grid max-w-120 grid-cols-4"
 				bind:this={dock}
 				{@attach referenceFocus.container}
@@ -234,6 +240,7 @@
 			role="toolbar"
 			aria-label={t("shell.navBar.a11y.sections")}
 			data-slot="navbar-dock"
+			data-label-mode={labelMode}
 			class={[
 				"dock flex items-center justify-center",
 				{ "ios-dock": ios },
@@ -533,6 +540,13 @@
 
 	.label {
 		@apply flex max-w-full flex-col items-center;
+	}
+
+	/* §19 adaptive labels: icon-only at the accessibility text sizes. The
+	   tab's aria-label still names it; the visible text is dropped so the
+	   dock keeps one row and never covers the content it floats over. */
+	[data-label-mode="icon"] .label {
+		@apply sr-only;
 	}
 
 	.label::after {
