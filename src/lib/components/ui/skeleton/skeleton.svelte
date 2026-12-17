@@ -19,6 +19,6 @@
 <div
 	bind:this={ref}
 	data-slot="skeleton"
-	class={cn("animate-pulse rounded-2xl bg-muted", className)}
+	class={cn("motion-safe:animate-pulse rounded-2xl bg-muted", className)}
 	{...restProps}
 ></div>

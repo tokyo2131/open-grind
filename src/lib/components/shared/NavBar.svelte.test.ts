@@ -429,3 +429,44 @@ describe("per-tab navigation stacks", () => {
 		expect(preventedByNavBar).toBe(false);
 	});
 });
+
+describe("dock positioning", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		resetDockSection();
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	const ROUTES = [
+		"/(protected)/(navbar)",
+		"/(protected)/(navbar)/interest/taps",
+		"/(protected)/chat",
+		"/(protected)/(navbar)/profile/[profileId]",
+		"/(protected)/(navbar)/settings/(me)",
+		"/(protected)/(navbar)/settings/(subpage)/app/display",
+	];
+
+	it.each(["ios", "android"] as const)(
+		"pins the %s dock to the same bottom edge on every screen",
+		(platform) => {
+			runningOn(platform);
+			const placements = ROUTES.map((route) => {
+				page.route.id = route;
+				const { unmount } = render(NavBar, {
+					props: { ourProfileId: OUR_ID },
+				});
+				const nav = screen.getByRole("navigation");
+				const classes = [...nav.classList].filter((name) =>
+					["fixed", "bottom-0", "pb-fixed-nav", "px-safe"].includes(name),
+				);
+				unmount();
+				return classes.sort().join(" ");
+			});
+			expect(new Set(placements).size).toBe(1);
+			expect(placements[0]).toBe("bottom-0 fixed pb-fixed-nav px-safe");
+		},
+	);
+});

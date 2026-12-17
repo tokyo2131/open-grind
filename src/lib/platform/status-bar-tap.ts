@@ -57,3 +57,12 @@ export function answerStatusBarTaps(
 
 export const scrollsToTopOnStatusBarTap: Attachment<HTMLElement> = (scroller) =>
 	answerStatusBarTaps({ scroller });
+
+/**
+ * Re-tapping the tab that is already showing scrolls its screen to the top,
+ * the same as a status-bar tap, so every tab answers it alike (Browse has its
+ * own handler for its header). A no-op on platforms without the targets.
+ */
+export function scrollCurrentScreenToTop(): void {
+	scrollTappedScreenToTop();
+}

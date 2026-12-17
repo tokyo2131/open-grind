@@ -42,6 +42,7 @@ import { GridSearchFiltersState } from "./grid-search-filters-state.svelte";
 const PUSH_DEEPLINK_WAIT_MS = 5000;
 const GRID_REPLAY_BUDGET_MS = 1500;
 const GRID_REPLAY_MAX_PAGES = 4;
+const SUPERSEDED_CELL_GRACE_MS = 3000;
 
 async function replayPage(
 	query: Parameters<typeof getGrid>[0],
@@ -89,6 +90,12 @@ class GridState {
 
 	#geohash: string | null = null;
 	#retargeted: string | null = null;
+	// Cells this grid published itself on automatic moves that a newer
+	// automatic move has already replaced, and when. Two quick moves can leave
+	// LocationGate's effect replaying the older cell after the newer one was
+	// adopted; without this that stale reload starts the grid over.
+	#supersededCells = new Set<string>();
+	#supersededAt = 0;
 	#stale = false;
 	#resolvingIds = new Set<number>();
 	#firstPageIds = new Set<number>();
@@ -141,6 +148,16 @@ class GridState {
 
 	load(geohash: string): void {
 		if (untrack(() => this.#retargeted === geohash)) return;
+		if (
+			untrack(
+				() =>
+					this.#supersededCells.has(geohash) &&
+					this.items.length > 0 &&
+					performance.now() - this.#supersededAt < SUPERSEDED_CELL_GRACE_MS,
+			)
+		)
+			return;
+		this.#supersededCells.clear();
 		if (untrack(() => this.#geohash === geohash && this.items.length > 0))
 			return;
 		this.#geohash = geohash;
@@ -252,6 +269,7 @@ class GridState {
 		this.scrollY = 0;
 		this.#geohash = null;
 		this.#retargeted = null;
+		this.#supersededCells.clear();
 		this.filters.reset();
 	}
 
@@ -328,6 +346,12 @@ class GridState {
 		// the grid with that string, so the retarget has to match it or the
 		// reload clears the profiles and drops this fetch.
 		const stored = coarsenGeohash(resolved);
+		const previous = this.#geohash;
+		if (previous && previous !== stored) {
+			this.#supersededCells.add(previous);
+			this.#supersededAt = performance.now();
+		}
+		this.#supersededCells.delete(stored);
 		this.#geohash = stored;
 		this.#retargeted = stored;
 		setPreferences({ geohash: stored }).catch((error: unknown) =>

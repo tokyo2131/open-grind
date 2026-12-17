@@ -233,6 +233,25 @@ describe("live location", () => {
 		expect(gridState.scrollY).toBe(4000);
 	});
 
+	it("ignores a stale reload of the previous cell after two quick moves", async () => {
+		const THIRD = "u33dbfcyegcz";
+		expect(coarsenGeohash(THIRD)).not.toBe(STORED);
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		await gridState.refresh();
+		resolveGeohashMock.mockResolvedValue(THIRD);
+		getGridMock.mockResolvedValue(page([3]));
+		await gridState.refresh();
+		getGridMock.mockClear();
+		gridState.scrollY = 4000;
+
+		// LocationGate's effect replays the first moved cell late.
+		gridState.load(STORED);
+
+		expect(getGridMock).not.toHaveBeenCalled();
+		expect(gridState.items.map((item) => item.id)).toEqual([3]);
+		expect(gridState.scrollY).toBe(4000);
+	});
+
 	it("keeps an in-flight refresh when the published cell reloads the grid", async () => {
 		const precise = encodeGeohash({ lat: 52.5200123, lon: 13.4050456 });
 		const coarse = coarsenGeohash(precise);

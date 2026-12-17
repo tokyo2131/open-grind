@@ -30,7 +30,7 @@
 			{t("common.someone")}
 		</span>{/if}{#if age === undefined}, <span
 			data-slot="skeleton"
-			class="inline-block h-5 w-[2ch] animate-pulse rounded-2xl bg-muted align-middle"
+			class="inline-block h-5 w-[2ch] rounded-2xl bg-muted align-middle motion-safe:animate-pulse"
 		></span>{:else if age !== null}, {age}
 	{/if}
 </h1>

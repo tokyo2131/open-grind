@@ -10,7 +10,10 @@
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
-	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import {
+		restoreScrollOnce,
+		settleScrollTop,
+	} from "#lib/util/scroll-restore.svelte.ts";
 	import {
 		glidingToTop,
 		jumpThenGlideToTop,
@@ -123,6 +126,7 @@
 			const savedTop = untrack(() => gridState.scrollY);
 			let cancelled = false;
 			let frame = 0;
+			let cancelSettle: (() => void) | undefined;
 			scrollReady = false;
 			void tick().then(() => {
 				if (cancelled) return;
@@ -139,7 +143,10 @@
 					scroller.scrollTop = top;
 					frame = requestAnimationFrame(() => {
 						if (cancelled) return;
-						scroller.scrollTop = top;
+						// Keep re-applying the offset for a few frames if the
+						// virtual rows are still too short to take it, so a
+						// return from a profile never lands clamped near the top.
+						cancelSettle = settleScrollTop(scroller, top);
 						directionAnchor = scroller.scrollTop;
 						headerHidden = directionAnchor > TOP_SLOP_PX;
 						scrollReady = true;
@@ -150,6 +157,7 @@
 			return () => {
 				cancelled = true;
 				cancelAnimationFrame(frame);
+				cancelSettle?.();
 				scrollReady = false;
 			};
 		});

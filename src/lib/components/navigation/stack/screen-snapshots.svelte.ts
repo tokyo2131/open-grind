@@ -133,6 +133,15 @@ export function trackScreenSnapshots(): void {
 			screenSnapshots.forget({ path: `/profile/${profileId}` }),
 		),
 	);
+	// A page WebKit brings back from its back-forward cache (or a reload that
+	// kept the JS heap) keeps these pictures, but the history entries they were
+	// keyed by may now belong to a different session, so a swipe back would
+	// slide in the wrong screen. Start over, as a fresh "enter" does.
+	$effect(() =>
+		on(window, "pageshow", (event) => {
+			if ((event as PageTransitionEvent).persisted) screenSnapshots.clear();
+		}),
+	);
 	$effect(() => {
 		let width = innerWidth;
 		return on(window, "resize", () => {

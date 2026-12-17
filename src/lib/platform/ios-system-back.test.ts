@@ -248,6 +248,44 @@ describe("IosSystemBack start", () => {
 	});
 });
 
+describe("IosSystemBack stale touches", () => {
+	it("ignores a noted touch whose control has left the document", () => {
+		const { gesture } = makeGesture();
+		systemBack.expose(gesture);
+		const slider = document.createElement("span");
+		row.append(slider);
+		const style = getComputedStyle;
+		vi.spyOn(window, "getComputedStyle").mockImplementation((element) =>
+			element === slider
+				? ({ touchAction: "none" } as CSSStyleDeclaration)
+				: style(element),
+		);
+		const cancelled = vi.fn();
+		slider.addEventListener("pointercancel", cancelled);
+		slider.dispatchEvent(pointerEvent("pointerdown"));
+		// The screen holding the slider is torn down before the lift arrives.
+		slider.remove();
+
+		expect(start()).toBe(true);
+		expect(gesture.start).toHaveBeenCalledOnce();
+		expect(cancelled).not.toHaveBeenCalled();
+	});
+
+	it("still refuses when the point native reports sits on a touch-action: none control", () => {
+		const { gesture } = makeGesture();
+		systemBack.expose(gesture);
+		const gone = document.createElement("span");
+		row.append(gone);
+		gone.dispatchEvent(pointerEvent("pointerdown"));
+		gone.remove();
+		vi.spyOn(window, "getComputedStyle").mockReturnValue({
+			touchAction: "none",
+		} as CSSStyleDeclaration);
+
+		expect(start()).toBe(false);
+	});
+});
+
 describe("IosSystemBack progress and release", () => {
 	it("hands the latest progress to the frame reader until the release", () => {
 		const { gesture } = makeGesture();
