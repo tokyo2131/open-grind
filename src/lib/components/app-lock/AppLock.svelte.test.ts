@@ -330,4 +330,29 @@ describe("AppLock", () => {
 		await press("1", "2", "3", "4");
 		expect(verify).not.toHaveBeenCalled();
 	});
+
+	it("asks for six digits when the saved PIN is a 6-digit one", async () => {
+		const verify = vi.fn();
+		answer({
+			app_lock_status: () => ({ ...LOCKED, pinLength: 6 }),
+			app_lock_verify: verify,
+		});
+		const state = await mountLock();
+		await lockDialog();
+		await vi.waitFor(() =>
+			expect(progress().querySelectorAll("span")).toHaveLength(6),
+		);
+
+		await press("1", "2", "3", "4");
+		expect(verify).not.toHaveBeenCalled();
+		expect(progress().getAttribute("aria-label")).toBe(
+			"4 PIN digits entered",
+		);
+		await press("5", "6");
+
+		await vi.waitFor(() =>
+			expect(state.appLockCanShowContent()).toBe(true),
+		);
+		expect(verify).toHaveBeenCalledExactlyOnceWith({ pin: "123456" });
+	});
 });

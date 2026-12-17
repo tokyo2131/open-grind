@@ -1,6 +1,6 @@
 <script lang="ts">
 	import FingerprintIcon from "phosphor-svelte/lib/FingerprintIcon";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -18,8 +18,10 @@
 	import {
 		deleteDigit,
 		pinDraft,
+		pinLength,
 		rejectPin,
 		typeDigit,
+		withLength,
 	} from "#lib/platform/pin-flow.ts";
 	import PinKeypad from "./PinKeypad.svelte";
 
@@ -68,6 +70,13 @@
 	});
 
 	const locked = $derived(appLockLocked());
+	const length = $derived(pinLength(appLockStatus().pinLength));
+
+	// The saved PIN's length arrives with the status; follow it.
+	$effect(() => {
+		const next = length;
+		untrack(() => (draft = withLength(draft, next)));
+	});
 	const biometrics = $derived(
 		appLockStatus().biometrics && appLockStatus().biometricsAvailable,
 	);
@@ -81,7 +90,7 @@
 		const unlocked = await unlockWithBiometrics();
 		busy = false;
 		if (unlocked) {
-			draft = pinDraft({ name: "current" });
+			draft = pinDraft({ name: "current" }, length);
 			return;
 		}
 		if (announce) message = t("settings.app.pin.biometrics.failed");
@@ -106,10 +115,10 @@
 		busy = false;
 		now = Date.now();
 		if (result === "ok") {
-			draft = pinDraft({ name: "current" });
+			draft = pinDraft({ name: "current" }, length);
 			return;
 		}
-		draft = rejectPin(pinDraft({ name: "current" }));
+		draft = rejectPin(pinDraft({ name: "current" }, length));
 		if (result === "lockedOut") {
 			message = null;
 			return;
@@ -185,6 +194,7 @@
 		</div>
 		<PinKeypad
 			entry={draft.entry}
+			{length}
 			disabled={busy || lockedOut}
 			{onDigit}
 			onDelete={() => (draft = deleteDigit(draft))}

@@ -277,6 +277,12 @@
 			"confirm": "Enter the PIN again",
 			"current": "Enter your current PIN",
 			"new": "Choose a new PIN",
+			"chooseLength": "Choose a {{digits}}-digit PIN",
+			"length": {
+				"label": "PIN length",
+				"four": "4 digits",
+				"six": "6 digits"
+			},
 			"mismatch": "Those PINs don’t match. Try again.",
 			"wrong": "That PIN is incorrect.",
 			"lockout": {

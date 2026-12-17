@@ -1084,12 +1084,16 @@ export interface Messages {
 	"settings.app.pin.biometrics.title": undefined;
 	"settings.app.pin.change": undefined;
 	"settings.app.pin.choose": undefined;
+	"settings.app.pin.chooseLength": { digits: string };
 	"settings.app.pin.confirm": undefined;
 	"settings.app.pin.current": undefined;
 	"settings.app.pin.description": undefined;
 	"settings.app.pin.disable": undefined;
 	"settings.app.pin.enter": undefined;
 	"settings.app.pin.failed": undefined;
+	"settings.app.pin.length.four": undefined;
+	"settings.app.pin.length.label": undefined;
+	"settings.app.pin.length.six": undefined;
 	"settings.app.pin.loading": undefined;
 	"settings.app.pin.lockout.announce": { count: number };
 	"settings.app.pin.lockout.countdown": { time: string };
@@ -1644,6 +1648,7 @@ export interface RichMessages {
 	"settings.app.discreetAppIcon.restart.macos": { appName: "placeholder" };
 	"settings.app.discreetAppIcon.unimplemented": { issueLink: "placeholder" };
 	"settings.app.pin.a11y.digit": { digit: "placeholder" };
+	"settings.app.pin.chooseLength": { digits: "placeholder" };
 	"settings.app.pin.lockout.countdown": { time: "placeholder" };
 	"settings.app.pin.unimplemented": { issueLink: "placeholder" };
 	"settings.credits.highlights.bitsUi": { projectLink: "placeholder" };

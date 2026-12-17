@@ -19,8 +19,11 @@
 		deleteDigit,
 		pinDraft,
 		type PinDraft,
+		pinLength,
+		type PinLength,
 		rejectPin,
 		typeDigit,
+		withLength,
 	} from "#lib/platform/pin-flow.ts";
 
 	type Mode = "idle" | "create" | "change" | "disable" | "biometrics";
@@ -37,7 +40,9 @@
 	const prompt = $derived.by(() => {
 		switch (draft.stage.name) {
 			case "choose":
-				return t("settings.app.pin.choose");
+				return t("settings.app.pin.chooseLength", {
+					digits: draft.length,
+				});
 			case "confirm":
 			case "confirmReplacement":
 				return t("settings.app.pin.confirm");
@@ -59,13 +64,26 @@
 			});
 	});
 
+	// The current PIN is typed at its saved length; a new one at the length
+	// the user picks (4 by default, 6 for a stronger PIN).
+	const choosingLength = $derived(
+		(draft.stage.name === "choose" || draft.stage.name === "replacement") &&
+			draft.entry.length === 0,
+	);
+
+	function chooseLength(length: PinLength) {
+		draft = withLength(draft, length);
+		message = null;
+	}
+
 	function begin(next: Exclude<Mode, "idle">) {
 		mode = next;
 		message = null;
 		held = null;
-		draft = pinDraft(
-			next === "create" ? { name: "choose" } : { name: "current" },
-		);
+		draft =
+			next === "create"
+				? pinDraft({ name: "choose" })
+				: pinDraft({ name: "current" }, pinLength(status.pinLength));
 	}
 
 	function idle() {
@@ -110,7 +128,7 @@
 		if (step.submit === null) return;
 		if (step.submit.kind === "current" && mode === "change") {
 			held = step.submit.pin;
-			draft = pinDraft({ name: "replacement" });
+			draft = pinDraft({ name: "replacement" }, draft.length);
 			return;
 		}
 		busy = true;
@@ -207,8 +225,36 @@
 		<p class="text-center text-base font-medium" aria-live="polite">
 			{prompt}
 		</p>
+		{#if choosingLength}
+			<div
+				class="inline-flex rounded-full bg-muted p-1"
+				role="radiogroup"
+				aria-label={t("settings.app.pin.length.label")}
+			>
+				{#each [4, 6] as const as length (length)}
+					<button
+						type="button"
+						role="radio"
+						aria-checked={draft.length === length}
+						class={[
+							"min-h-11 rounded-full px-4 text-sm font-medium",
+							draft.length === length
+								? "bg-background text-foreground shadow-sm"
+								: "text-muted-foreground",
+						]}
+						disabled={busy}
+						onclick={() => chooseLength(length)}
+					>
+						{length === 4
+							? t("settings.app.pin.length.four")
+							: t("settings.app.pin.length.six")}
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<PinKeypad
 			entry={draft.entry}
+			length={draft.length}
 			disabled={busy}
 			{onDigit}
 			onDelete={() => (draft = deleteDigit(draft))}

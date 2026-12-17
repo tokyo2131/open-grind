@@ -6,11 +6,13 @@
 
 	let {
 		entry,
+		length = PIN_LENGTH,
 		disabled = false,
 		onDigit,
 		onDelete,
 	}: {
 		entry: string;
+		length?: number;
 		disabled?: boolean;
 		onDigit: (digit: string) => void;
 		onDelete: () => void;
@@ -32,7 +34,7 @@
 	];
 	const marks = $derived.by(() => {
 		const dots: { index: number; filled: boolean }[] = [];
-		for (let index = 0; index < PIN_LENGTH; index += 1) {
+		for (let index = 0; index < length; index += 1) {
 			dots.push({ index, filled: index < entry.length });
 		}
 		return dots;

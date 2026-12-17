@@ -116,4 +116,34 @@ describe("the PIN settings", () => {
 			screen.getByRole("button", { name: "Turn off PIN" }),
 		).toBeTruthy();
 	});
+
+	it("offers a 4- or 6-digit PIN and sets a 6-digit one after it is entered twice", async () => {
+		status(off);
+		render(PinPage);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Set a PIN" }),
+		);
+		const lengths = screen.getByRole("radiogroup", { name: "PIN length" });
+		const four = screen.getByRole("radio", { name: "4 digits" });
+		const six = screen.getByRole("radio", { name: "6 digits" });
+		expect(lengths.contains(six)).toBe(true);
+		expect(four.getAttribute("aria-checked")).toBe("true");
+
+		await fireEvent.click(six);
+		expect(six.getAttribute("aria-checked")).toBe("true");
+		expect(screen.getByText("Choose a 6-digit PIN")).toBeTruthy();
+
+		await typePin("1234");
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+		await typePin("56");
+		expect(screen.getByText("Enter the PIN again")).toBeTruthy();
+		await typePin("123456");
+
+		await vi.waitFor(() =>
+			expect(tauri.invoke).toHaveBeenCalledWith("app_lock_set_pin", {
+				pin: "123456",
+				current: null,
+			}),
+		);
+	});
 });
