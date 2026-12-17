@@ -65,11 +65,32 @@ export const MESSAGE_JUMP_KEY = Symbol("message-jump");
 
 export type MessageJump = (messageId: string) => Promise<boolean>;
 
+export const MESSAGE_JUMP_SLOT_KEY = Symbol("message-jump-slot");
+
+/**
+ * A holder an ancestor (the conversation screen) provides so siblings of
+ * the message list, such as the nav bar's history search, can reach the
+ * list's jump once it mounts.
+ */
+export type MessageJumpSlot = { jump: MessageJump | null };
+
+export function provideMessageJumpSlot(): MessageJumpSlot {
+	const slot: MessageJumpSlot = { jump: null };
+	setContext(MESSAGE_JUMP_SLOT_KEY, slot);
+	return slot;
+}
+
 export function setMessageJump(jump: MessageJump): void {
 	setContext(MESSAGE_JUMP_KEY, jump);
+	const slot = getContext<MessageJumpSlot | undefined>(MESSAGE_JUMP_SLOT_KEY);
+	if (slot) slot.jump = jump;
 }
 
 /** Undefined outside a conversation (e.g. composer reply preview, tests). */
 export function getMessageJump(): MessageJump | undefined {
-	return getContext<MessageJump | undefined>(MESSAGE_JUMP_KEY);
+	const direct = getContext<MessageJump | undefined>(MESSAGE_JUMP_KEY);
+	if (direct) return direct;
+	const slot = getContext<MessageJumpSlot | undefined>(MESSAGE_JUMP_SLOT_KEY);
+	if (!slot) return undefined;
+	return async (messageId) => (slot.jump ? slot.jump(messageId) : false);
 }

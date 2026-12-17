@@ -46,7 +46,17 @@
 				"navigation": "Conversation",
 				"back": "Back to Inbox"
 			},
-			"distanceUnknown": "Distance unknown"
+			"distanceUnknown": "Distance unknown",
+			"search": {
+				"open": "Search messages",
+				"field": "Search this conversation",
+				"older": "Older match",
+				"newer": "Newer match",
+				"close": "Close search",
+				"position": "{{current}} of {{total}}",
+				"none": "No matches",
+				"loadedOnly": "Searches loaded messages"
+			}
 		},
 		"errors": {
 			"loadFailed": "Couldn’t load conversation",

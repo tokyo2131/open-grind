@@ -294,6 +294,14 @@ export interface Messages {
 	"chat.conversation.navBar.a11y.back": undefined;
 	"chat.conversation.navBar.a11y.navigation": undefined;
 	"chat.conversation.navBar.distanceUnknown": undefined;
+	"chat.conversation.navBar.search.close": undefined;
+	"chat.conversation.navBar.search.field": undefined;
+	"chat.conversation.navBar.search.loadedOnly": undefined;
+	"chat.conversation.navBar.search.newer": undefined;
+	"chat.conversation.navBar.search.none": undefined;
+	"chat.conversation.navBar.search.older": undefined;
+	"chat.conversation.navBar.search.open": undefined;
+	"chat.conversation.navBar.search.position": { current: string; total: string };
 	"chat.conversation.unavailable": undefined;
 	"chat.conversations.a11y.loadingMore": undefined;
 	"chat.conversations.a11y.unreadCount": { count: number };
@@ -1570,6 +1578,7 @@ export interface RichMessages {
 	"browse.rightNow.timeLeft.hoursMinutes": { hours: "placeholder"; minutes: "placeholder" };
 	"browse.rightNow.timeLeft.minutes": { minutes: "placeholder" };
 	"browse.rightNow.timeLeft.seconds": { seconds: "placeholder" };
+	"chat.conversation.navBar.search.position": { current: "placeholder"; total: "placeholder" };
 	"chat.conversations.empty.description": { gridLink: "tag" };
 	"chat.conversations.row.draft": { draft: "placeholder"; draftPrefix: "tag" };
 	"chat.message.contextMenu.doubleTapToReact": { fireIcon: "tag" };

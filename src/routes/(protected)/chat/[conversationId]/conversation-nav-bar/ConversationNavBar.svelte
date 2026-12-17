@@ -8,7 +8,9 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
+	import { getMessageJump } from "../messages/jump-to-message";
 	import ConversationCalls from "./ConversationCalls.svelte";
+	import ConversationHistorySearch from "./ConversationHistorySearch.svelte";
 	import ConversationNavBarProfile from "./ConversationNavBarProfile.svelte";
 
 	const testRelay = import.meta.env.DEV
@@ -16,6 +18,8 @@
 		: undefined;
 	const relay = testRelayFrom(testRelay);
 	const conversationState = $derived(getConversationState()());
+	const jump = getMessageJump();
+	let searching = $state(false);
 </script>
 
 <ProgressiveBlur
@@ -35,8 +39,17 @@
 		<ArrowLeftIcon size={32} />
 	</BackLink>
 	{#if conversationState.profile !== null}
-		<ConversationNavBarProfile profile={conversationState.profile} />
-		{#if relay}
+		{#if !searching}
+			<ConversationNavBarProfile profile={conversationState.profile} />
+		{/if}
+		{#key conversationState.conversationId}
+			<ConversationHistorySearch
+				messages={conversationState.messages}
+				{jump}
+				bind:open={searching}
+			/>
+		{/key}
+		{#if relay && !searching}
 			{#key conversationState.conversationId}
 				<ConversationCalls {relay} />
 			{/key}
