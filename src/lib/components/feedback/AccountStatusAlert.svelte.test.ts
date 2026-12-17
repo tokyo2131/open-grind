@@ -372,9 +372,9 @@ describe("unsupported app version", () => {
 	it("asks to update Open Grind", async () => {
 		const dialog = await showError(deprecatedVersion);
 
-		expect(heading()).toBe("Update Open Grind");
+		expect(heading()).toBe("Update Nightgilt");
 		expect(dialog.textContent).toContain(
-			"Grindr no longer supports this version of Open Grind.",
+			"Grindr no longer supports this version of Nightgilt.",
 		);
 		expect(button("Copy details")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();

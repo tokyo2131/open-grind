@@ -135,7 +135,7 @@ describe("the automatic update checks switch", () => {
 		expect(setting.blocked).toBe(false);
 		expect(setting.title).toBe("Check add-on updates automatically");
 		expect(setting.description).toBe(
-			"Open Grind can’t tell whether it may update itself. Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. No personally identifiable information is sent, and no requests are stored or analyzed.",
+			"Nightgilt can’t tell whether it may update itself. Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. No personally identifiable information is sent, and no requests are stored or analyzed.",
 		);
 	});
 
@@ -148,7 +148,7 @@ describe("the automatic update checks switch", () => {
 			}),
 		).toEqual({
 			title: "Check updates automatically",
-			description: "Open Grind can’t install the update in its directory",
+			description: "Nightgilt can’t install the update in its directory",
 			blocked: true,
 		});
 	});

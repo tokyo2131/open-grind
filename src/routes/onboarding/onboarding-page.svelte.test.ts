@@ -52,18 +52,18 @@ describe("Onboarding page", () => {
 	it("introduces the app and its setup choices", () => {
 		const { container } = render(OnboardingPage);
 
-		expect(document.title).toBe("Welcome — Open Grind");
+		expect(document.title).toBe("Welcome — Nightgilt");
 		expect(
 			[...container.querySelectorAll("h1, p, label, button")].map(
 				(node) => node.textContent.replaceAll(/\s+/g, " ").trim(),
 			),
 		).toEqual([
-			"Open Grind",
+			"Nightgilt",
 			"Unofficial Grindr client",
 			"Cross-platform, free, libre, ad-free, tracker-free, privacy-centered, and community-driven",
 			"Check updates automatically",
 			"",
-			"Add Open Grind to your apps menu",
+			"Add Nightgilt to your apps menu",
 			"",
 			"Get started",
 		]);
@@ -78,7 +78,7 @@ describe("Onboarding page", () => {
 		await vi.waitFor(() =>
 			expect(showErrorToast).toHaveBeenCalledWith(
 				expect.objectContaining({
-					label: "Couldn’t add Open Grind to your apps menu",
+					label: "Couldn’t add Nightgilt to your apps menu",
 				}),
 			),
 		);
@@ -107,7 +107,7 @@ describe("Onboarding page", () => {
 		const lines = [...container.querySelectorAll("p, label, button")]
 			.map((node) => node.textContent.trim())
 			.filter((line) => line !== "");
-		expect(heading.textContent.trim()).toBe("Open Grind");
+		expect(heading.textContent.trim()).toBe("Nightgilt");
 		expect(document.title).toMatch(PSEUDO_TITLE);
 		expect(lines).toHaveLength(5);
 		for (const line of lines) expect(line).toMatch(PSEUDO_MESSAGE);

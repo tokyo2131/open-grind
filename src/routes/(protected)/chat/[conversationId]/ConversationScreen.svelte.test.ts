@@ -74,7 +74,7 @@ describe("ConversationScreen window title", () => {
 
 		openConversation();
 
-		expect(document.title).toBe("Alex — Open Grind");
+		expect(document.title).toBe("Alex — Nightgilt");
 	});
 
 	it.each([
@@ -85,7 +85,7 @@ describe("ConversationScreen window title", () => {
 
 		openConversation();
 
-		expect(document.title).toBe("Conversation — Open Grind");
+		expect(document.title).toBe("Conversation — Nightgilt");
 	});
 
 	it("leaves the title to the next page while it leaves", () => {

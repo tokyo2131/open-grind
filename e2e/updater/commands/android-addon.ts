@@ -110,7 +110,7 @@ export async function androidAddon({
 							? ""
 							: " — the install-permission screen opens first; allow it and come back"
 					}`,
-					"confirm Android's update dialog — Open Grind stays open",
+					"confirm Android's update dialog — Nightgilt stays open",
 					`the toast now reads "Open Grind Google OAuth app updated: ${tag}"`,
 					`the served APK is the same build re-tagged, so the device still reports ${companionVersion}; the next check offers ${tag} again`,
 				];

@@ -645,12 +645,12 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: gridRow() });
 		await tick();
 
-		expect(document.title).toBe("Peer — Open Grind");
+		expect(document.title).toBe("Peer — Nightgilt");
 
 		response.resolve(fullProfile(LOADED));
 		await flush();
 
-		expect(document.title).toBe("Loaded — Open Grind");
+		expect(document.title).toBe("Loaded — Nightgilt");
 	});
 
 	it("falls back to Profile while a pane without a row loads", async () => {
@@ -658,7 +658,7 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: null });
 		await tick();
 
-		expect(document.title).toBe("Profile — Open Grind");
+		expect(document.title).toBe("Profile — Nightgilt");
 	});
 
 	it("leaves out the name of a hidden user", async () => {
@@ -666,7 +666,7 @@ describe("ProfilePane window title", () => {
 		renderPane({ active: true, row: gridRow() });
 		await flush();
 
-		expect(document.title).toBe("Profile — Open Grind");
+		expect(document.title).toBe("Profile — Nightgilt");
 	});
 
 	it("leaves the title to the active pane", async () => {

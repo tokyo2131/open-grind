@@ -204,5 +204,13 @@
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
+		<p
+			data-slot="profile-id"
+			class="mt-6 text-xs text-muted-foreground tabular-nums select-text"
+		>
+			{t("common.profileList.profileId", {
+				id: String(profileState.profileId),
+			})}
+		</p>
 	</div>
 {/if}
