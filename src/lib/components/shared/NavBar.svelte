@@ -34,6 +34,7 @@
 	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
+	import { scrollCurrentScreenToTop } from "#lib/platform/status-bar-tap.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
@@ -184,6 +185,8 @@
 				event.preventDefault();
 				if (ios && href === "/") {
 					window.dispatchEvent(new Event("nightgilt-browse-top"));
+				} else if (ios) {
+					scrollCurrentScreenToTop();
 				}
 				return;
 			}

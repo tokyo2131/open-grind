@@ -16,6 +16,7 @@ import { backGestureEventHandlers } from "#lib/platform/back-gesture-event.svelt
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import {
 	answerStatusBarTaps,
+	scrollCurrentScreenToTop,
 	scrollsToTopOnStatusBarTap,
 	type StatusBarTapTarget,
 } from "./status-bar-tap";
@@ -174,4 +175,26 @@ describe("status-bar taps elsewhere", () => {
 			expect(window.__iosStatusBarTap).toBeUndefined();
 		},
 	);
+});
+
+describe("re-tapping the current tab", () => {
+	it("scrolls the screen on show to its top like a status-bar tap", () => {
+		const scroller = list();
+		answer({ scroller });
+		showing(scroller);
+
+		scrollCurrentScreenToTop();
+
+		expect(jumpThenGlideToTop).toHaveBeenCalledWith({ element: scroller });
+	});
+
+	it("leaves a screen already at its top alone", () => {
+		const scroller = list({ scrollTop: 0 });
+		answer({ scroller });
+		showing(scroller);
+
+		scrollCurrentScreenToTop();
+
+		expect(jumpThenGlideToTop).not.toHaveBeenCalled();
+	});
 });
