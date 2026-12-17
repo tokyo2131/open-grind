@@ -204,4 +204,15 @@ describe("the Right Now feed screen", () => {
 			expect(scroller.scrollTop).toBe(to);
 		},
 	);
+
+	it("keeps the iOS action shelf light: no solid backing band, still 44pt tall", () => {
+		const { container } = mountScreen();
+		const shelf = container.querySelector<HTMLElement>(
+			'[data-slot="right-now-action-shelf"]',
+		);
+		expect(shelf).not.toBeNull();
+		expect(shelf?.classList.contains("bg-background")).toBe(false);
+		expect(shelf?.classList.contains("min-h-14")).toBe(false);
+		expect(shelf?.classList.contains("min-h-12")).toBe(true);
+	});
 });
