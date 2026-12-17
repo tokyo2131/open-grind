@@ -22,6 +22,7 @@
 		type OptimisticMessage,
 	} from "../conversation-state.svelte";
 	import { processMessages } from "../messages";
+	import { jumpToMessage, setMessageJump } from "./jump-to-message";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
@@ -41,6 +42,15 @@
 
 	const conversationState = $derived(getConversationState()());
 	setMediaRenewal(() => conversationState.dynamicRefresh.renewMedia());
+
+	let listElement: HTMLElement | null = $state(null);
+	setMessageJump((messageId) =>
+		jumpToMessage({
+			messageId,
+			root: listElement ?? document,
+			source: conversationState,
+		}),
+	);
 
 	const chronological = $derived(conversationState.messages.toReversed());
 	const messageIds = $derived(
@@ -179,7 +189,11 @@
 	}
 </script>
 
-<div class="flex flex-col gap-1 empty:hidden" {@attach roving.container}>
+<div
+	bind:this={listElement}
+	class="flex flex-col gap-1 empty:hidden"
+	{@attach roving.container}
+>
 	{#each chronological as message (message.messageId)}
 		{@const isOut = message.senderId === conversationState.ourProfileId}
 		{@const delivered = message.status === "sent"}

@@ -61,6 +61,14 @@
 			"deleteFailed": "Couldn’t delete message",
 			"reactFailed": "Couldn’t react to message"
 		},
+		"quote": {
+			"a11y": {
+				"jump": "Go to quoted message: {{label}}"
+			},
+			"errors": {
+				"notFound": "Couldn’t find the quoted message"
+			}
+		},
 		"scrollToBottomButton": {
 			"a11y": {
 				"label": "Scroll to newest messages"

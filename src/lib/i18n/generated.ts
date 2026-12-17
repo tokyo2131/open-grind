@@ -403,6 +403,8 @@ export interface Messages {
 	"chat.messages.errors.deleteFailed": undefined;
 	"chat.messages.errors.reactFailed": undefined;
 	"chat.messages.errors.unsendFailed": undefined;
+	"chat.messages.quote.a11y.jump": { label: string };
+	"chat.messages.quote.errors.notFound": undefined;
 	"chat.messages.scrollToBottomButton.a11y.label": undefined;
 	"chat.notification.album": undefined;
 	"chat.notification.albumReaction": undefined;
@@ -1575,6 +1577,7 @@ export interface RichMessages {
 	"chat.message.status.sentAt": { time: "placeholder" };
 	"chat.message.unsupported": { type: "placeholder" };
 	"chat.message.voice.a11y.positionValue": { length: "placeholder"; position: "placeholder" };
+	"chat.messages.quote.a11y.jump": { label: "placeholder" };
 	"commands.commandCenter.suggestions.filterGrid": { prefix: "placeholder" };
 	"commands.commandCenter.suggestions.openProfileById": { prefix: "placeholder" };
 	"commands.commandCenter.suggestions.quickGoTo": { prefix: "placeholder" };
