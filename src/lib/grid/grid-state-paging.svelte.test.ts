@@ -70,7 +70,7 @@ describe("a failed page", () => {
 	});
 
 	it("asks for the same page on retry and keeps paging after it", async () => {
-		gridState.paging.retry();
+		await gridState.paging.retry();
 		await vi.waitFor(() => expect(gridState.nextPage).toBe(2));
 
 		expect(getGridMock).toHaveBeenCalledExactlyOnceWith(

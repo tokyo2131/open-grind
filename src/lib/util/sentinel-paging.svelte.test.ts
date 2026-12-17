@@ -131,8 +131,9 @@ describe("SentinelPaging", () => {
 		await paging.run();
 		const afterFailure = paging.armToken;
 
-		paging.retry();
+		const retry = paging.retry();
 		await vi.advanceTimersByTimeAsync(60_000);
+		await retry;
 
 		expect(loadPage).toHaveBeenCalledTimes(2);
 		expect(paging.failure).toBeNull();
@@ -145,8 +146,9 @@ describe("SentinelPaging", () => {
 		await vi.advanceTimersByTimeAsync(60_000);
 		const exhausted = paging.armToken;
 
-		paging.retry();
+		const retry = paging.retry();
 		await vi.advanceTimersByTimeAsync(2_000);
+		await retry;
 
 		expect(paging.armToken).not.toBe(exhausted);
 	});
