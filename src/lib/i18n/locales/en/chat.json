@@ -300,7 +300,9 @@
 				},
 				"errors": {
 					"uploadFailed": "Couldn’t upload photo or video",
-					"openPickerFailed": "Couldn’t open the picker"
+					"openPickerFailed": "Couldn’t open the picker",
+					"cameraBlocked": "Camera access is off. Turn it on in Settings to take a photo for a message.",
+					"openSettings": "Settings"
 				},
 				"sent": "Sent"
 			},

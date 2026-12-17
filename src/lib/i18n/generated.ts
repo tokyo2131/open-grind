@@ -226,7 +226,9 @@ export interface Messages {
 	"chat.composer.attachments.media.addToChat": undefined;
 	"chat.composer.attachments.media.cameraShort": undefined;
 	"chat.composer.attachments.media.empty.title": undefined;
+	"chat.composer.attachments.media.errors.cameraBlocked": undefined;
 	"chat.composer.attachments.media.errors.openPickerFailed": undefined;
+	"chat.composer.attachments.media.errors.openSettings": undefined;
 	"chat.composer.attachments.media.errors.uploadFailed": undefined;
 	"chat.composer.attachments.media.libraryShort": undefined;
 	"chat.composer.attachments.media.photoLibrary": undefined;
