@@ -198,8 +198,11 @@
 						go: (target) => goto(target),
 						current: () => page.url.pathname + page.url.search,
 					});
-					return;
 				}
+				// Cross-tab switches without a saved stack follow their link.
+				// Browse's "/" also matches every pathname, so falling
+				// through would treat Activity → Browse as a Back gesture.
+				return;
 			}
 
 			const current = page.url.pathname;

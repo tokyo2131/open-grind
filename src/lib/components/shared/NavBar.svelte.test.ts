@@ -482,6 +482,28 @@ describe("per-tab navigation stacks", () => {
 		expect(goto).not.toHaveBeenCalled();
 		expect(preventedByNavBar).toBe(false);
 	});
+
+	it("does not turn a Right Now to Browse tap into Back when Browse is at its root", async () => {
+		const { recordTabVisit } = await import("./tab-stacks.ts");
+		recordTabVisit({ tab: "browse", href: "/", roots: ["/"] });
+
+		page.url = new URL("https://app.test/right-now");
+		page.route.id = "/(protected)/(navbar)/right-now";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+
+		const browse = screen.getByRole("link", { name: "Browse" });
+		let preventedByNavBar: boolean | undefined;
+		const stopJsdomNavigation = (event: Event) => {
+			preventedByNavBar = event.defaultPrevented;
+			event.preventDefault();
+		};
+		window.addEventListener("click", stopJsdomNavigation, { once: true });
+		browse.click();
+
+		const { goto } = await import("$app/navigation");
+		expect(preventedByNavBar).toBe(false);
+		expect(goto).not.toHaveBeenCalled();
+	});
 });
 
 describe("dock positioning", () => {
