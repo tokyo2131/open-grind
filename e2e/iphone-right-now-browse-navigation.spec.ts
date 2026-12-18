@@ -5,7 +5,7 @@ import { seedPreferences } from "./support/app-data";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("Right Now can return to the loaded Browse grid on iPhone", async ({
+test("Right Now returns to the Browse grid on iPhone without using Back", async ({
 	page,
 }) => {
 	await installTauriShim(page, { platform: "ios" });
@@ -20,7 +20,12 @@ test("Right Now can return to the loaded Browse grid on iPhone", async ({
 	await dock.getByRole("link", { name: "Activity", exact: true }).click();
 	await expect(page).toHaveURL(/\/right-now$/);
 	await expect(dock.locator('[aria-current="page"]')).toHaveCount(1);
-	await dock.getByRole("link", { name: "Browse", exact: true }).click();
+	await page.evaluate(() => {
+		history.go = () => {
+			document.documentElement.dataset.unexpectedDockBack = "true";
+		};
+	});
+	await dock.getByRole("link", { name: "Browse", exact: true }).tap();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(
 		page.locator('[data-slot="grid-cells"] a[href^="/profile/"]').first(),
@@ -29,4 +34,7 @@ test("Right Now can return to the loaded Browse grid on iPhone", async ({
 	await expect(
 		dock.getByRole("link", { name: "Browse", exact: true }),
 	).toHaveAttribute("aria-current", "page");
+	await expect(page.locator("html")).not.toHaveAttribute(
+		"data-unexpected-dock-back",
+	);
 });
