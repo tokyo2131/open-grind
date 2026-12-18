@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { attachGalleryLightboxMock, detachMock, preloadFullImageMock } =
@@ -117,6 +123,33 @@ describe("a Right Now post photo", () => {
 		expect(screen.getByText("May contain nudity")).toBeTruthy();
 	});
 
+	it("reveals the full photo only inside the viewer after an explicit tap", async () => {
+		const media = blurredPhoto();
+		render(RightNowPostPhoto, { props: { media, own: false } });
+
+		const reveal = screen.getByRole("button", { name: "Open photo" });
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(
+			screen.getByRole("img", { name: "Post photo" }).classList,
+		).toContain("blur-xl");
+		await fireEvent.click(reveal);
+		const viewer = await screen.findByRole("dialog", {
+			name: "Post photo",
+		});
+		const full = within(viewer).getByRole("img", { name: "Post photo" });
+		expect(full.classList).not.toContain("blur-xl");
+		expect(full.getAttribute("src")).toBe(
+			proxyMediaUrl(media.data.fullImageUrl),
+		);
+		await fireEvent.click(
+			within(viewer).getByRole("button", { name: "Close" }),
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(
+			screen.getByRole("img", { name: "Post photo" }).classList,
+		).toContain("blur-xl");
+	});
+
 	it("decodes no full-size photo behind a blurred thumbnail", async () => {
 		render(RightNowPostPhoto, {
 			props: { media: blurredPhoto(), own: false },
@@ -141,6 +174,7 @@ describe("a Right Now post photo on Google Play", () => {
 		).toBe("/settings/app/display#show-mature-content");
 		expect(screen.queryByRole("link", { name: "Open photo" })).toBeNull();
 		expect(attachGalleryLightboxMock).not.toHaveBeenCalled();
+		expect(screen.queryByRole("button", { name: "Open photo" })).toBeNull();
 		await showThumbnail();
 		expect(preloadFullImageMock).toHaveBeenCalledExactlyOnceWith(
 			proxyMediaUrl(media.data.fullImageUrl),
