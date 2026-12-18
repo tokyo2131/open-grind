@@ -78,7 +78,8 @@
 
 	$effect(() => model.setUpdating(updating));
 	model.onTrigger = () => onrefresh?.();
-	model.getBaseline = () => (restingButton.shown ? restRow.height : 0);
+	model.getBaseline = () =>
+		restingButton.shown && model.source !== "touch" ? restRow.height : 0;
 
 	const activeFace = $derived.by((): IndicatorFace | null => {
 		if (busy) return gestureFace(PULL_SOURCE);

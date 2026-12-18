@@ -15,6 +15,7 @@
 		video = false,
 		pending = false,
 		held = false,
+		cover,
 		deleteFocusable = true,
 		onDelete,
 	}: {
@@ -26,6 +27,7 @@
 		video?: boolean;
 		pending?: boolean;
 		held?: boolean;
+		cover?: { label: string; onclick: () => void };
 		deleteFocusable?: boolean;
 		onDelete?: () => void;
 	} = $props();
@@ -61,11 +63,21 @@
 			<VideoIcon weight="fill" class="size-3.5" />
 		</div>
 	{/if}
+	{#if cover !== undefined}
+		<button
+			type="button"
+			data-slot="media-slot-cover"
+			class="absolute inset-0 size-full rounded-xl"
+			tabindex={-1}
+			aria-label={cover.label}
+			onclick={cover.onclick}
+		></button>
+	{/if}
 	{#if onDelete !== undefined}
 		<Button
 			variant={removed ? "secondary" : "destructive"}
 			size="icon-sm"
-			class="absolute top-1.5 right-1.5 rounded-full after:absolute after:-inset-1.5 bg-background/80 scrim backdrop-filter-(--bd-veil) hover:bg-background dark:bg-background/80 dark:hover:bg-background"
+			class="absolute top-1.5 right-1.5 rounded-full bg-background/80 scrim backdrop-filter-(--bd-veil) hover:bg-background dark:bg-background/80 dark:hover:bg-background"
 			tabindex={deleteFocusable ? undefined : -1}
 			onclick={onDelete}
 			aria-label={removed ? (undoLabel ?? deleteLabel) : deleteLabel}

@@ -109,6 +109,54 @@ describe("a Right Now post card", () => {
 		);
 	});
 
+	it("lets the reader reach the next permitted photo and return to the first", async () => {
+		const first = photo(1);
+		const second = photo(2);
+		renderCard({ overrides: { media: [first, second] } });
+		expect(screen.getByRole("status").textContent).toContain("1 of 2");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Next photo" }),
+		);
+		expect(
+			screen
+				.getByRole("link", { name: "Open photo" })
+				.getAttribute("href"),
+		).toBe(proxyMediaUrl(second.data.fullImageUrl));
+		expect(screen.getByRole("status").textContent).toContain("2 of 2");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Previous photo" }),
+		);
+		expect(
+			screen
+				.getByRole("link", { name: "Open photo" })
+				.getAttribute("href"),
+		).toBe(proxyMediaUrl(first.data.fullImageUrl));
+	});
+
+	it("does not expose the next photo when the existing media policy blurs it", async () => {
+		const second = photo(2);
+		renderCard({
+			overrides: {
+				media: [
+					photo(1),
+					{
+						...second,
+						data: {
+							...second.data,
+							isNsfw: true,
+							shouldBlur: true,
+						},
+					},
+				],
+			},
+		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Next photo" }),
+		);
+		expect(screen.queryByRole("link", { name: "Open photo" })).toBeNull();
+		expect(screen.getByText("May contain nudity")).toBeTruthy();
+	});
+
 	it.each([
 		{ isNsfw: true, shouldBlur: true, blurred: true },
 		{ isNsfw: true, shouldBlur: false, blurred: false },

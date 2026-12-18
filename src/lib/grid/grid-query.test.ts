@@ -262,3 +262,21 @@ describe("sentFilterKeys", () => {
 		).toEqual(["favorites", "genders"]);
 	});
 });
+
+it("keeps nearby and Explore locations separate in cascade queries", () => {
+	const query = buildCascadeQuery({
+		geohash: "u33dc0cp",
+		exploreGeohash: "gcw2m0z8",
+		filters: null,
+		genderFilterFlag: false,
+	});
+	expect(query.nearbyGeoHash).toBe("u33dc0cp");
+	expect(query.exploreGeoHash).toBe("gcw2m0z8");
+	const nearby = buildCascadeQuery({
+		geohash: "u33dc0cp",
+		exploreGeohash: null,
+		filters: null,
+		genderFilterFlag: false,
+	});
+	expect(nearby.exploreGeoHash).toBeUndefined();
+});

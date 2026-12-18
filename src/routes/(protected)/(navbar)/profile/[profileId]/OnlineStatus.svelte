@@ -36,7 +36,7 @@
 <div
 	class={[
 		"flex items-center gap-1.5",
-		{ "whitespace-nowrap": online, "text-gray-500": !online },
+		{ "whitespace-nowrap": online, "text-foreground/80": !online },
 	]}
 >
 	{#if isVisiting}

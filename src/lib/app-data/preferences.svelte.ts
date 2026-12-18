@@ -13,6 +13,7 @@ import { savedLocationsSchema } from "#lib/location/saved-locations.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { coarsenGeohash, geohashSchema } from "#lib/model/geohash.ts";
 import { hiddenInboxSchema } from "#lib/model/messaging/hidden-inbox.ts";
+import { quickRepliesSchema } from "#lib/model/messaging/quick-replies.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -45,9 +46,15 @@ const preferencesSchema = z.object({
 		.default(null)
 		.catch(null),
 	geohash: geohashSchema.nullable().default(null),
+	exploreGeohash: geohashSchema
+		.nullable()
+		.default(null)
+		.catch(null)
+		.transform((value) => (value === null ? null : coarsenGeohash(value))),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
 	hiddenInbox: hiddenInboxSchema,
+	quickReplies: quickRepliesSchema,
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
@@ -370,8 +377,10 @@ async function resetToDefaults(): Promise<void> {
 const accountPreferenceKeys = [
 	"autoUpdateLocation",
 	"geohash",
+	"exploreGeohash",
 	"gridSearchFilters",
 	"hiddenInbox",
+	"quickReplies",
 	"notificationsEnabled",
 	"quietHours",
 	"revealMessageRead",

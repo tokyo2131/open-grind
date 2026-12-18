@@ -23,6 +23,7 @@
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
 	import AboutMe from "./AboutMe.svelte";
+	import CreationEstimate from "./CreationEstimate.svelte";
 	import Distance from "./Distance.svelte";
 	import Genders from "./fields/GendersPronouns.svelte";
 	import HivStatusIcon from "./fields/HivStatusIcon.svelte";
@@ -205,6 +206,7 @@
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
+		<CreationEstimate profileId={profileState.profileId} />
 		<p
 			data-slot="profile-id"
 			class="mt-6 text-xs text-muted-foreground tabular-nums select-text"

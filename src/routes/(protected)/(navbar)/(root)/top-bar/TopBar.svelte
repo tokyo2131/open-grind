@@ -2,6 +2,7 @@
 	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { commandCenterState } from "#lib/components/command-center/command-center-state.svelte.ts";
 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
 	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
@@ -18,9 +19,9 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background px-safe-4 pt-2 pb-3" {@attach topChrome}>
+	<div class="min-w-0 bg-background pt-2 px-safe-4 pb-3" {@attach topChrome}>
 		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
-			<LocationChange registerChip={false} showLabel />
+			<LocationChange registerChip={false} showLabel allowExplore />
 			<Button
 				variant="outline"
 				size="icon-lg"
@@ -43,14 +44,19 @@
 			</Button>
 		</div>
 		<h1 class="text-ios-large-title leading-tight font-bold tracking-tight">
-			{t("browse.nearbyHeading")}
+			{preferencesSnapshot().exploreGeohash
+				? t("browse.explore.heading")
+				: t("browse.nearbyHeading")}
 		</h1>
 	</div>
 {:else}
 	<QuickFiltersBar>
-		<LocationChange />
+		<LocationChange allowExplore />
 		<QuickFilters bind:openFilters />
 		<CommandCenterTrigger />
 	</QuickFiltersBar>
+{/if}
+{#if !ios && preferencesSnapshot().exploreGeohash}
+	<div role="status" class="sr-only">{t("browse.explore.heading")}</div>
 {/if}
 <GridFilters bind:open={openFilters.all} />

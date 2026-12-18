@@ -200,6 +200,10 @@
 					});
 					return;
 				}
+				// The root path is an ancestor of every route, not evidence that
+				// this is a repeat tap on Browse. Let the actual tab link navigate
+				// normally, rather than traversing stale back-history to root.
+				return;
 			}
 
 			const current = page.url.pathname;

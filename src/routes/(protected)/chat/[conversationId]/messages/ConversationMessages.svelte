@@ -29,6 +29,7 @@
 	} from "./chat-resize-observers";
 	import ConversationError from "./ConversationError.svelte";
 	import ConversationPaginationSentinel from "./ConversationPaginationSentinel.svelte";
+	import MessageAnnouncements from "./MessageAnnouncements.svelte";
 	import MessagesList from "./MessagesList.svelte";
 	import MessagesListSkeleton from "./MessagesListSkeleton.svelte";
 	import ScrollToBottomButton from "./ScrollToBottomButton.svelte";
@@ -340,6 +341,7 @@
 						manualTarget={olderHistoryTarget}
 					/>
 					<MessagesList {seenMessageIds} />
+					<MessageAnnouncements />
 				{/key}
 			</div>
 		{/if}

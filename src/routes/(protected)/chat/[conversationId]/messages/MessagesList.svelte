@@ -250,6 +250,7 @@
 				: null}
 		<Message
 			{message}
+			senderName={conversationState.profile?.name ?? null}
 			rovingItem={roving.item(message.messageId)}
 			{isOut}
 			{indexInStack}

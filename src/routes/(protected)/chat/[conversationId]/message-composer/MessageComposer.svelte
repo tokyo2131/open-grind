@@ -4,6 +4,7 @@
 
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { quickRepliesFor } from "#lib/chat/quick-replies.svelte.ts";
 	import MessageTextInput from "#lib/components/shared/MessageTextInput.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { draftFromMessage } from "#lib/model/messaging/messages.ts";
@@ -88,6 +89,33 @@
 	let submitting = false;
 	let dismissedCommandDraft = $state<string | null>(null);
 	let commandPanel = $state<HTMLDivElement | null>(null);
+	const owner = $derived(getConversationState()().ourProfileId);
+	const quickReplies = $derived(quickRepliesFor(owner));
+	let repliesOpen = $state(false);
+	let repliesTrigger = $state<HTMLButtonElement | null>(null);
+	const repliesId = statusId + "-replies";
+	function insertReply(phrase: string) {
+		if (
+			disabled ||
+			leaving ||
+			voiceUnderway ||
+			!quickReplies.includes(phrase)
+		)
+			return;
+		takeTypedText(textContent ? textContent + " " + phrase : phrase);
+		repliesOpen = false;
+		void tick().then(() => textInput?.focus({ preventScroll: true }));
+	}
+	$effect(() => {
+		if (
+			disabled ||
+			leaving ||
+			voiceUnderway ||
+			!quickReplies.length ||
+			sheets.hasOpenSheet({ conversationId })
+		)
+			repliesOpen = false;
+	});
 	const availableCommands = $derived(
 		disabled ||
 			leaving ||
@@ -277,6 +305,48 @@
 			{t("chat.composer.voiceMessage.a11y.stopped")}
 		{/if}
 	</div>
+	{#if quickReplies.length && !disabled && !leaving && !voiceUnderway}
+		<div class="grid gap-1">
+			<button
+				bind:this={repliesTrigger}
+				type="button"
+				class="min-h-8 justify-self-start rounded-lg px-2 text-sm text-primary focus-visible:ring-2"
+				aria-expanded={repliesOpen}
+				aria-controls={repliesOpen ? repliesId : undefined}
+				onclick={() => (repliesOpen = !repliesOpen)}
+				>{t("chat.quickReplies.title")}</button
+			>
+			{#if repliesOpen}
+				<div
+					id={repliesId}
+					role="group"
+					aria-label={t("chat.quickReplies.title")}
+					data-slot="composer-quick-replies"
+					class="grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-border bg-popover p-1"
+				>
+					{#each quickReplies as phrase (phrase)}
+						<button
+							type="button"
+							class="min-h-11 rounded-md px-3 text-start text-sm break-words hover:bg-secondary focus-visible:ring-2"
+							aria-label={t("chat.quickReplies.insert", {
+								phrase,
+							})}
+							onclick={() => insertReply(phrase)}
+							onkeydown={(event) => {
+								if (event.key === "Escape") {
+									event.preventDefault();
+									event.stopPropagation();
+									repliesOpen = false;
+									repliesTrigger?.focus();
+								}
+							}}
+							translate="no">{phrase}</button
+						>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
 	{#if availableCommands.length}
 		<ComposerQuickActions
 			id={commandsId}

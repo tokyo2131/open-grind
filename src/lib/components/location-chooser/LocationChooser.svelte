@@ -23,6 +23,7 @@
 
 	let {
 		onSubmit,
+		onExplore,
 		open = $bindable(),
 		pinPos = $bindable(),
 	}: {
@@ -30,6 +31,7 @@
 			geohash: string;
 			autoUpdateLocation: boolean;
 		}) => void;
+		onExplore?: (geohash: string | null) => void | Promise<void>;
 		open: boolean;
 		pinPos?: { lat: number; lon: number } | undefined;
 	} = $props();
@@ -171,6 +173,32 @@
 				{@render mapPicker()}
 			</div>
 			<SavedLocations {pinPos} onPick={pickSavedLocation} />
+			{#if onExplore}
+				<div class="grid gap-2 px-1">
+					<p class="text-xs text-muted-foreground">
+						{t("browse.explore.description")}
+					</p>
+					<Button
+						variant="outline"
+						disabled={!pinPos}
+						onclick={() => {
+							if (pinPos) {
+								open = false;
+								void onExplore?.(encodeGeohash(pinPos));
+							}
+						}}>{t("browse.explore.here")}</Button
+					>
+					{#if preferencesSnapshot().exploreGeohash}
+						<Button
+							variant="ghost"
+							onclick={() => {
+								open = false;
+								void onExplore?.(null);
+							}}>{t("browse.explore.nearby")}</Button
+						>
+					{/if}
+				</div>
+			{/if}
 			<ResponsiveDialog.Footer
 				dialogClass={{ "sm:justify-between": gpsAvailable }}
 				drawerClass="pt-2"

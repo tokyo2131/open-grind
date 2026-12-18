@@ -148,7 +148,8 @@
 	},
 	"message": {
 		"a11y": {
-			"actions": "Message actions"
+			"actions": "Message actions",
+			"you": "You"
 		},
 		"status": {
 			"sending": "Sending…",
@@ -518,5 +519,23 @@
 				"saveFailed": "Couldn’t enable GIPHY"
 			}
 		}
+	},
+	"quickReplies": {
+		"title": "Quick replies",
+		"description": "Save reusable messages on this device. Phrases are removed when you sign out. Do not save sensitive information.",
+		"new": "New phrase",
+		"add": "Add phrase",
+		"delete": "Remove phrase: {{phrase}}",
+		"empty": "No saved phrases.",
+		"import": "Import phrases",
+		"export": "Export phrases",
+		"lines": "One phrase per line",
+		"merge": "Import and merge",
+		"close": "Close quick replies",
+		"insert": "Insert: {{phrase}}",
+		"invalid": "Could not save. Use at most 100 phrases, each up to 500 characters.",
+		"saved": "Quick replies saved",
+		"copied": "Quick replies ready to copy",
+		"manage": "Manage quick replies"
 	}
 }

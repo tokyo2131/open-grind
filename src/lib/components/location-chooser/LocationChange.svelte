@@ -19,10 +19,12 @@
 		class: className,
 		registerChip = true,
 		showLabel = false,
+		allowExplore = false,
 	}: {
 		class?: import("svelte/elements").ClassValue;
 		registerChip?: boolean;
 		showLabel?: boolean;
+		allowExplore?: boolean;
 	} = $props();
 
 	const chips = insideQuickFilterBar() ? quickFilterChips() : undefined;
@@ -36,7 +38,11 @@
 		autoUpdateLocation: boolean;
 	}) {
 		try {
-			await setPreferences(submission);
+			await setPreferences(
+				allowExplore
+					? { ...submission, exploreGeohash: null }
+					: submission,
+			);
 		} catch (error) {
 			console.error(error);
 			showErrorToast({
@@ -46,8 +52,20 @@
 		}
 	}
 
+	async function explore(geohash: string | null) {
+		try {
+			await setPreferences({ exploreGeohash: geohash });
+		} catch (error) {
+			showErrorToast({
+				label: t("common.location.errors.saveFailed"),
+				error,
+			});
+		}
+	}
 	function openPicker() {
-		const geohash = preferencesSnapshot().geohash;
+		const prefs = preferencesSnapshot();
+		const geohash =
+			(allowExplore ? prefs.exploreGeohash : null) ?? prefs.geohash;
 		pinPos = geohash ? decodeGeohash(geohash) : undefined;
 		geoMapPickerOpen = true;
 	}
@@ -98,4 +116,9 @@
 		</span>
 	{/if}
 </div>
-<LocationChooser {onSubmit} bind:open={geoMapPickerOpen} bind:pinPos />
+<LocationChooser
+	{onSubmit}
+	onExplore={allowExplore ? explore : undefined}
+	bind:open={geoMapPickerOpen}
+	bind:pinPos
+/>

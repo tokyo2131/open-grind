@@ -1,1 +1,11 @@
-{}
+{
+	"media": {
+		"slots": {
+			"a11y": {
+				"move": "Déplacer : {{label}}",
+				"place": "Placer à la position {{position}} sur {{total}}",
+				"cancelMove": "Annuler le déplacement"
+			}
+		}
+	}
+}

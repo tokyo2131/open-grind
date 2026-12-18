@@ -79,6 +79,10 @@
 			"empty": {
 				"title": "No Previous Uploads"
 			}
+		},
+		"a11y": {
+			"expand": "Expand panel",
+			"collapse": "Collapse panel"
 		}
 	},
 	"grid": {

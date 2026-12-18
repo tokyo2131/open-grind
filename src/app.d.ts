@@ -38,6 +38,8 @@ declare global {
 		};
 		__iosStatusBarTap?: () => void;
 		__iosVoiceOver?: (running: boolean) => void;
+		__AndroidTalkBack?: { running(): boolean };
+		__AndroidOnTalkBackChange?: (running: boolean) => void;
 		pswp?: unknown;
 	}
 }

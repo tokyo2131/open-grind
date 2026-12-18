@@ -192,7 +192,10 @@
 			"mayContainNudity": "May contain nudity",
 			"a11y": {
 				"open": "Open photo"
-			}
+			},
+			"previous": "Previous photo",
+			"next": "Next photo",
+			"position": "Photo {{current}} of {{total}}"
 		},
 		"timeLeft": {
 			"seconds": "{{seconds}}s",
@@ -336,5 +339,11 @@
 			"locateFailed": "Couldn’t get your current location",
 			"autoUpdateFailed": "Couldn’t update your location automatically"
 		}
+	},
+	"explore": {
+		"heading": "Exploring",
+		"here": "Explore here",
+		"nearby": "Return to nearby",
+		"description": "Explore sends a separate browse location. Your selected nearby location stays unchanged in Nightgilt. Availability depends on the service."
 	}
 }

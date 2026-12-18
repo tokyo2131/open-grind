@@ -3,6 +3,8 @@
 	import { version } from "$app/env";
 	import { page } from "$app/state";
 
+	import ChildSafetyGuide from "#lib/components/report/ChildSafetyGuide.svelte";
+	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -32,6 +34,7 @@
 	const { data }: import("./$types").PageProps = $props();
 
 	let projectOpen = $state(false);
+	let childSafetyGuideOpen = $state(false);
 	const PROJECT_LINKS = [
 		"website",
 		"sourceCode",
@@ -90,6 +93,10 @@
 				<AppSettingsLink {@attach links.item("app")} />
 				<SignOutButton {@attach links.item("signOut")} />
 				<span role="separator"></span>
+				<ChildSafetyReportButton
+					onclick={() => (childSafetyGuideOpen = true)}
+				/>
+				<ChildSafetyGuide bind:open={childSafetyGuideOpen} />
 				{#if ios}
 					<details
 						bind:open={projectOpen}

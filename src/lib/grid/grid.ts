@@ -108,7 +108,7 @@ export async function getGrid(
 	};
 	const response = await atHomeLocation(async () => {
 		assertOwner();
-		if (query.favorites && !query.pageNumber) {
+		if (query.favorites && !query.pageNumber && !query.exploreGeoHash) {
 			await storeLocation({ geohash: query.nearbyGeoHash });
 		}
 		assertOwner();

@@ -2,6 +2,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
 	import PrivateJournal from "./PrivateJournal.svelte";
+	import QuickRepliesSettings from "./QuickRepliesSettings.svelte";
 	import QuietHours from "./QuietHours.svelte";
 	import SavedTextsPrivacy from "./SavedTextsPrivacy.svelte";
 </script>
@@ -44,3 +45,5 @@
 <SavedTextsPrivacy />
 
 <PrivateJournal />
+
+<QuickRepliesSettings />

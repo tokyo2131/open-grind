@@ -109,6 +109,7 @@ class GridState {
 	keyboardStop: RovingKey | null = null;
 
 	#geohash: string | null = null;
+	#exploreGeohash: string | null = null;
 	#retargeted: string | null = null;
 	// Cells this grid published itself on automatic moves that a newer
 	// automatic move has already replaced, and when. Two quick moves can leave
@@ -167,7 +168,15 @@ class GridState {
 		};
 	}
 
-	load(geohash: string): void {
+	load(geohash: string, exploreGeohash: string | null = null): void {
+		if (this.#exploreGeohash !== exploreGeohash) {
+			this.#exploreGeohash = exploreGeohash;
+			this.#geohash = geohash;
+			this.#retargeted = null;
+			this.#supersededCells.clear();
+			this.#startOver(geohash);
+			return;
+		}
 		if (untrack(() => this.#retargeted === geohash)) return;
 		if (
 			untrack(
@@ -292,6 +301,7 @@ class GridState {
 		this.refreshFailed = false;
 		this.scrollY = 0;
 		this.#geohash = null;
+		this.#exploreGeohash = null;
 		this.#retargeted = null;
 		this.#supersededCells.clear();
 		this.filters.reset();
@@ -436,6 +446,7 @@ class GridState {
 			if (!isCurrent()) return;
 			const query = buildCascadeQuery({
 				geohash,
+				exploreGeohash: this.#exploreGeohash,
 				filters: this.filters.value,
 				genderFilterFlag: genderFilterFlag(),
 			});
@@ -443,7 +454,10 @@ class GridState {
 				? getGrid(query, { assertCurrent })
 				: getGrid(query));
 			if (!isCurrent()) return;
-			const sameLocation = this.currentQuery?.nearbyGeoHash === geohash;
+			const sameLocation =
+				this.currentQuery?.nearbyGeoHash === geohash &&
+				(this.currentQuery?.exploreGeoHash ?? null) ===
+					this.#exploreGeohash;
 			const keepPages = opts?.keepLoadedPages && sameLocation;
 			const firstPageIds = new Set(result.items.map((item) => item.id));
 			let items = result.items;

@@ -53,15 +53,18 @@ export type CascadeFilterKey = keyof CascadeFilters;
 
 export function buildCascadeQuery({
 	geohash,
+	exploreGeohash,
 	filters,
 	genderFilterFlag,
 }: {
 	geohash: string;
+	exploreGeohash?: string | null;
 	filters: GridSearchFilters | null;
 	genderFilterFlag: boolean;
 }): CascadeQuery {
 	return {
 		nearbyGeoHash: geohash,
+		...(exploreGeohash ? { exploreGeoHash: exploreGeohash } : {}),
 		...(filters && cascadeFilters({ filters, genderFilterFlag })),
 	};
 }

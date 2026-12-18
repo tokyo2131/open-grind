@@ -9,7 +9,7 @@
 	import { formatHeight, formatWeightGrams } from "#lib/util/units.ts";
 	import type { DiscreetPostData } from "#lib/model/right-now/feed.ts";
 	import PostHeadline from "./PostHeadline.svelte";
-	import RightNowPostPhoto from "./RightNowPostPhoto.svelte";
+	import RightNowPostPhotos from "./RightNowPostPhotos.svelte";
 	import RightNowSendRequest from "./RightNowSendRequest.svelte";
 
 	let {
@@ -80,7 +80,7 @@
 			{/if}
 		</div>
 		{#if photo}
-			<RightNowPostPhoto media={photo} {own} />
+			<RightNowPostPhotos media={post.media ?? []} {own} />
 		{/if}
 		<div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
 			<RightNowPostMeta

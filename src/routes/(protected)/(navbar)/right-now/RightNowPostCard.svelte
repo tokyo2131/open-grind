@@ -12,7 +12,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import type { PostData } from "#lib/model/right-now/feed.ts";
 	import PostHeadline from "./PostHeadline.svelte";
-	import RightNowPostPhoto from "./RightNowPostPhoto.svelte";
+	import RightNowPostPhotos from "./RightNowPostPhotos.svelte";
 
 	let {
 		post,
@@ -97,7 +97,7 @@
 			</p>
 		{/if}
 		{#if photo}
-			<RightNowPostPhoto media={photo} own={ownPost} />
+			<RightNowPostPhotos media={post.media} own={ownPost} />
 		{/if}
 		<div
 			class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
