@@ -191,7 +191,13 @@ jobs:
           /usr/bin/xcrun --find strings
           test "$(/usr/bin/xcodebuild -version | tail -1)" = 'Build version 27A266a'
           test "$(/usr/bin/xcrun --sdk iphoneos --show-sdk-build-version)" = 24A430
-          nix develop .#macos --command bun run package:ios -- --testflight &
+          nix develop .#macos --command env \
+            DEVELOPER_DIR="$DEVELOPER_DIR" \
+            NIGHTGILT_PUSH_REQUIRED="$NIGHTGILT_PUSH_REQUIRED" \
+            NIGHTGILT_PUSH_URL="$NIGHTGILT_PUSH_URL" \
+            NIGHTGILT_PUSH_RELAY_KEY="$NIGHTGILT_PUSH_RELAY_KEY" \
+            NIGHTGILT_PUSH_VAPID_KEY="$NIGHTGILT_PUSH_VAPID_KEY" \
+            bun run package:ios -- --testflight &
           runner=$!
           trap 'kill -TERM "$runner" 2>/dev/null || true' INT TERM
           (
