@@ -218,6 +218,16 @@
 				<dd>
 					{t(`settings.app.appearance.presets.${palette.preset}`)}
 				</dd>
+				{#if review.incoming.version === 2}
+					<dt>{t("settings.app.hapticFeedback.title")}</dt>
+					<dd>
+						{t(
+							review.incoming.hapticFeedback
+								? "settings.app.displayBackup.hapticsOn"
+								: "settings.app.displayBackup.hapticsOff",
+						)}
+					</dd>
+				{/if}
 				{#if palette.preset === "custom"}
 					<dt>{t("settings.app.appearance.colours")}</dt>
 					<dd class="flex flex-wrap gap-2 font-mono">

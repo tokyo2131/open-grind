@@ -24,13 +24,14 @@ vi.mock("#lib/app-data/index.ts", () => ({
 	writeAppDataFileAtomic: write,
 }));
 
-const incoming = JSON.stringify({
+const legacyBackup = {
 	format: "nightgilt-display-settings",
 	version: 1,
 	mode: "light",
 	units: "metric",
 	palette: { preset: "tide" },
-});
+};
+const incoming = JSON.stringify(legacyBackup);
 const editor = () =>
 	screen.getByRole<HTMLTextAreaElement>("textbox", {
 		name: "Paste display backup JSON",
@@ -58,6 +59,7 @@ beforeEach(async () => {
 		units: "imperial",
 		incognitoMode: true,
 		notificationsEnabled: true,
+		hapticFeedback: true,
 	});
 	write.mockClear();
 });
@@ -89,7 +91,8 @@ it("copies nothing until requested", async () => {
 	await screen.findByText("Display settings copied.");
 	expect(JSON.parse(copyText.mock.calls[0]![0] as string)).toEqual({
 		format: "nightgilt-display-settings",
-		version: 1,
+		version: 2,
+		hapticFeedback: true,
 		mode: "system",
 		units: "imperial",
 		palette: { preset: "nightgilt" },
@@ -261,7 +264,8 @@ it("shares only a display backup file after an explicit click", async () => {
 		});
 		expect(JSON.parse(json)).toEqual({
 			format: "nightgilt-display-settings",
-			version: 1,
+			version: 2,
+			hapticFeedback: true,
 			mode: "system",
 			units: "imperial",
 			palette: { preset: "nightgilt" },
@@ -316,3 +320,26 @@ it.each([
 		}
 	},
 );
+
+it("previews haptics and applies the portable preference only on explicit confirmation", async () => {
+	await open();
+	await fireEvent.input(editor(), {
+		target: {
+			value: JSON.stringify({
+				...legacyBackup,
+				version: 2,
+				hapticFeedback: false,
+			}),
+		},
+	});
+	await fireEvent.click(
+		screen.getByRole("button", { name: "Preview display settings" }),
+	);
+	expect(screen.getByText("Off", { exact: true })).toBeTruthy();
+	expect(write).not.toHaveBeenCalled();
+	expect(preferencesSnapshot().hapticFeedback).toBe(true);
+	await fireEvent.click(apply());
+	await screen.findByText("Display settings restored.");
+	expect(preferencesSnapshot().hapticFeedback).toBe(false);
+	expect(preferencesSnapshot().incognitoMode).toBe(true);
+});

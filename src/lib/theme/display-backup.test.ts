@@ -22,6 +22,7 @@ const initial = {
 	appearanceMode: "system" as const,
 	units: "imperial" as const,
 	systemUnitsPending: true,
+	hapticFeedback: false,
 };
 const input = {
 	format: "nightgilt-display-settings",
@@ -35,7 +36,8 @@ it("exports only display settings, no local IDs, names or special device setting
 	const source = { ...initial, geohash: "private", revealProfileViews: true };
 	expect(JSON.parse(exportDisplayBackup(source))).toEqual({
 		format: "nightgilt-display-settings",
-		version: 1,
+		version: 2,
+		hapticFeedback: false,
 		mode: "system",
 		units: "imperial",
 		palette: {
@@ -96,4 +98,33 @@ it("keeps the existing preset link if the backed-up palette is already selected"
 		parseDisplayBackup(exportDisplayBackup(initial)),
 	);
 	expect(restored.appearance).toBe(initial.appearance);
+});
+
+it("restores explicit haptics from a v2 portable backup", () => {
+	const incoming = parseDisplayBackup(
+		JSON.stringify({ ...input, version: 2, hapticFeedback: true }),
+	);
+	expect(displayBackupPatch(initial, incoming)).toMatchObject({
+		hapticFeedback: true,
+	});
+});
+
+it("never changes haptics when importing a legacy backup", () => {
+	const incoming = parseDisplayBackup(JSON.stringify(input));
+	expect(displayBackupPatch(initial, incoming)).not.toHaveProperty(
+		"hapticFeedback",
+	);
+});
+
+it("rejects private fields in new backups too", () => {
+	expect(() =>
+		parseDisplayBackup(
+			JSON.stringify({
+				...input,
+				version: 2,
+				hapticFeedback: true,
+				quietHours: { enabled: true },
+			}),
+		),
+	).toThrow();
 });

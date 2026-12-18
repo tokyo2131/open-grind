@@ -15,16 +15,16 @@
 		ApiResponseMessage,
 		MessageDraft,
 	} from "#lib/model/messaging/messages.ts";
+	import DeleteConversationsDialog from "../../DeleteConversationsDialog.svelte";
 	import { getConversationState } from "../conversation-state.svelte";
 	import ComposerAttachmentsTrigger from "./attachments/ComposerAttachmentsTrigger.svelte";
-	import {
-		type ComposerCommand,
-		composerCommands,
-	} from "./composer-commands";
+	import { createComposerCommandActions } from "./composer-command-actions.svelte";
+	import { composerCommands } from "./composer-commands";
 	import {
 		type ComposerSheet,
 		getComposerSheets,
 	} from "./composer-sheets-state.svelte";
+	import ComposerProfileConfirmation from "./ComposerProfileConfirmation.svelte";
 	import ComposerQuickActions from "./ComposerQuickActions.svelte";
 	import ComposerReplyPreview from "./ComposerReplyPreview.svelte";
 	import ComposerSubmitButton from "./ComposerSubmitButton.svelte";
@@ -61,7 +61,9 @@
 
 	const statusId = $props.id();
 	const commandsId = statusId + "-commands";
-	const { drafts } = getConversations();
+	const conversations = getConversations();
+	const { drafts } = conversations;
+	const conversation = getConversationState();
 	const sheets = getComposerSheets();
 	const mobile = below("split");
 
@@ -89,7 +91,7 @@
 	let submitting = false;
 	let dismissedCommandDraft = $state<string | null>(null);
 	let commandPanel = $state<HTMLDivElement | null>(null);
-	const owner = $derived(getConversationState()().ourProfileId);
+	const owner = $derived(conversation().ourProfileId);
 	const quickReplies = $derived(quickRepliesFor(owner));
 	let repliesOpen = $state(false);
 	let repliesTrigger = $state<HTMLButtonElement | null>(null);
@@ -116,10 +118,31 @@
 		)
 			repliesOpen = false;
 	});
+	const commandActions = createComposerCommandActions({
+		conversations,
+		conversation,
+		currentId: () => conversationId,
+		canRun: () =>
+			!disabled &&
+			!leaving &&
+			!submitting &&
+			!voiceUnderway &&
+			!sheets.hasOpenSheet({ conversationId }),
+		leaving: () => leaving,
+		rewriteDraft: (text) => {
+			takeTypedText(text);
+			drafts.save({ conversationId, text });
+			void tick().then(remeasureBeforeResizeObserverCatchesUp);
+		},
+		focusInput: () => textInput?.focus({ preventScroll: true }),
+		openSheet: (sheet) =>
+			sheets.setOpen({ conversationId, sheet, open: true }),
+	});
 	const availableCommands = $derived(
 		disabled ||
 			leaving ||
 			voiceUnderway ||
+			commandActions.busy ||
 			sheets.hasOpenSheet({ conversationId }) ||
 			dismissedCommandDraft === textContent
 			? []
@@ -160,7 +183,8 @@
 
 	async function onSubmit() {
 		const text = textContent.trim();
-		if (text === "" || submitting) return;
+		if (text === "" || submitting || commandActions.busy) return;
+		if (commandActions.consume(textContent)) return;
 		submitting = true;
 		try {
 			await onSend([draftFromMessage({ type: "Text", body: { text } })]);
@@ -185,6 +209,7 @@
 		const openedConversationId = conversationId;
 		untrack(() => {
 			dismissedCommandDraft = null;
+			commandActions.clearNotice();
 			const stored = drafts.open(openedConversationId);
 			if (textContent === stored) return;
 			textContent = stored;
@@ -236,22 +261,16 @@
 
 	function takeTypedText(text: string) {
 		if (recording) return;
-		if (textContent !== text) dismissedCommandDraft = null;
+		if (textContent !== text) {
+			dismissedCommandDraft = null;
+			commandActions.clearNotice();
+		}
 		textContent = text;
 	}
 
 	function dismissCommands() {
 		dismissedCommandDraft = textContent;
 		textInput?.focus({ preventScroll: true });
-	}
-
-	function chooseCommand(command: ComposerCommand) {
-		if (submitting || !availableCommands.includes(command)) return;
-		textContent = "";
-		drafts.save({ conversationId, text: "" });
-		textInput?.focus({ preventScroll: true });
-		sheets.setOpen({ conversationId, sheet: command.sheet, open: true });
-		void tick().then(remeasureBeforeResizeObserverCatchesUp);
 	}
 
 	function focusTrigger({ sheet }: { sheet: ComposerSheet }) {
@@ -305,6 +324,16 @@
 			{t("chat.composer.voiceMessage.a11y.stopped")}
 		{/if}
 	</div>
+	<div
+		role="status"
+		aria-atomic="true"
+		class={{
+			"px-2 text-sm": commandActions.notice,
+			"sr-only": !commandActions.notice,
+		}}
+	>
+		{commandActions.notice}
+	</div>
 	{#if quickReplies.length && !disabled && !leaving && !voiceUnderway}
 		<div class="grid gap-1">
 			<button
@@ -351,7 +380,8 @@
 		<ComposerQuickActions
 			id={commandsId}
 			actions={availableCommands}
-			onSelect={chooseCommand}
+			onSelect={(command) =>
+				commandActions.chooseCommand(textContent, command)}
 			onDismiss={dismissCommands}
 			bind:ref={commandPanel}
 		/>
@@ -443,3 +473,18 @@
 		<ComposerSendMedia />
 	{/key}
 </form>
+
+{#if commandActions.confirmation?.action === "clear"}
+	<DeleteConversationsDialog
+		bind:open={() => commandActions.open, commandActions.setOpen}
+		count={1}
+		onConfirm={() => void commandActions.confirmCommand()}
+	/>
+{:else if commandActions.confirmation}
+	<ComposerProfileConfirmation
+		bind:open={() => commandActions.open, commandActions.setOpen}
+		action={commandActions.confirmation.action}
+		profileId={commandActions.confirmation.profileId}
+		onConfirm={() => void commandActions.confirmCommand()}
+	/>
+{/if}

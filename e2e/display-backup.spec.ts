@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 import { installTauriShim } from "./support/app";
 import { seedPreferences, storedPreferences } from "./support/app-data";
@@ -143,6 +144,7 @@ test("file sharing exports only display settings when the browser supports it", 
 			units: "imperial",
 			incognitoMode: true,
 			notificationsEnabled: true,
+			hapticFeedback: true,
 		},
 	});
 	await page.addInitScript(() => {
@@ -184,9 +186,66 @@ test("file sharing exports only display settings when the browser supports it", 
 	expect(exported?.name).toBe("nightgilt-display-settings.json");
 	expect(JSON.parse(exported!.text)).toEqual({
 		format: "nightgilt-display-settings",
-		version: 1,
+		version: 2,
+		hapticFeedback: true,
 		mode: "dark",
 		units: "imperial",
 		palette: { preset: "nightgilt" },
+	});
+});
+
+test("downloads a portable backup and restores its haptics without touching privacy", async ({
+	page,
+}) => {
+	await page.route("https://**/*", (request) => request.abort());
+	await installTauriShim(page, { platform: "ios" });
+	await seedPreferences(page, {
+		preferences: {
+			appearanceMode: "system",
+			hapticFeedback: false,
+			incognitoMode: true,
+		},
+	});
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "canShare", { value: () => false });
+	});
+	await page.goto(route);
+	await page
+		.locator("summary")
+		.and(page.getByText("Display settings backup", { exact: true }))
+		.click();
+	const download = page.waitForEvent("download");
+	await page
+		.getByRole("button", { name: "Download a settings backup file" })
+		.click();
+	const exported = await download;
+	expect(exported.suggestedFilename()).toBe(
+		"nightgilt-display-settings.json",
+	);
+	const path = await exported.path();
+	expect(path).not.toBeNull();
+	const data = JSON.parse(await readFile(path, "utf8")) as object;
+	expect(data).toEqual({
+		format: "nightgilt-display-settings",
+		version: 2,
+		mode: "system",
+		units: expect.any(String),
+		palette: { preset: "nightgilt" },
+		hapticFeedback: false,
+	});
+
+	const picker = page.getByLabel("Choose a display backup file");
+	await picker.setInputFiles({
+		name: exported.suggestedFilename(),
+		mimeType: "application/json",
+		buffer: Buffer.from(JSON.stringify({ ...data, hapticFeedback: true })),
+	});
+	await expect(page.getByText("On", { exact: true })).toBeVisible();
+	expect((await storedPreferences(page))?.hapticFeedback).toBe(false);
+	await page.getByRole("button", { name: "Apply display settings" }).click();
+	await expect(page.getByText("Display settings restored.")).toBeVisible();
+	expect(await storedPreferences(page)).toMatchObject({
+		hapticFeedback: true,
+		incognitoMode: true,
 	});
 });

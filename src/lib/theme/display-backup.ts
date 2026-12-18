@@ -24,18 +24,27 @@ const paletteSchema = z.union([
 		glass: hex,
 	}),
 ]);
-const backup = z.strictObject({
+const displayFields = {
 	format: z.literal(format),
-	version: z.literal(1),
 	mode: z.enum(APPEARANCE_MODES),
 	units: unitSystemSchema,
 	palette: paletteSchema,
+};
+const currentBackup = z.strictObject({
+	...displayFields,
+	version: z.literal(2),
+	hapticFeedback: z.boolean(),
 });
+const backup = z.discriminatedUnion("version", [
+	z.strictObject({ ...displayFields, version: z.literal(1) }),
+	currentBackup,
+]);
 type DisplayBackup = z.infer<typeof backup>;
 type DisplaySettings = {
 	appearance: Appearance;
 	appearanceMode: AppearanceMode;
 	units: UnitSystem;
+	hapticFeedback: boolean;
 };
 
 function portablePalette(appearance: Appearance): DisplayBackup["palette"] {
@@ -48,9 +57,10 @@ function portablePalette(appearance: Appearance): DisplayBackup["palette"] {
 
 export function exportDisplayBackup(current: DisplaySettings): string {
 	return JSON.stringify(
-		backup.parse({
+		currentBackup.parse({
 			format,
-			version: 1,
+			version: 2,
+			hapticFeedback: current.hapticFeedback,
 			mode: current.appearanceMode,
 			units: current.units,
 			palette: portablePalette(current.appearance),
@@ -67,8 +77,9 @@ export function parseDisplayBackup(text: string): DisplayBackup {
 
 export function displayBackupPatch(
 	current: DisplaySettings,
-	{ mode, units, palette }: DisplayBackup,
+	incoming: DisplayBackup,
 ) {
+	const { mode, units, palette } = incoming;
 	const paletteChanged =
 		JSON.stringify(palette) !==
 		JSON.stringify(portablePalette(current.appearance));
@@ -91,5 +102,8 @@ export function displayBackupPatch(
 		appearanceMode: mode,
 		units,
 		systemUnitsPending: false,
+		...(incoming.version === 2
+			? { hapticFeedback: incoming.hapticFeedback }
+			: {}),
 	};
 }

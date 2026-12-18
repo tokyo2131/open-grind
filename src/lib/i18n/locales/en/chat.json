@@ -344,7 +344,24 @@
 		"commands": {
 			"title": "Chat commands",
 			"attachments": "Open attachments",
-			"stickers": "Open GIFs and stickers"
+			"stickers": "Open GIFs and stickers",
+			"block": "Block profile",
+			"unblock": "Unblock profile",
+			"openProfile": "Open profile",
+			"openChat": "Open chat by profile ID",
+			"clear": "Delete this chat for me",
+			"mute": "Toggle mute",
+			"pin": "Toggle pin",
+			"favourite": "Toggle favourite",
+			"showId": "Show profile ID",
+			"invalid": "Enter a valid command. Profile IDs must be positive numbers.",
+			"unavailable": "This command is unavailable in this chat.",
+			"failed": "Couldn’t run chat command",
+			"blockTitle": "Block this profile?",
+			"unblockTitle": "Unblock this profile?",
+			"blockDescription": "Block profile {{id}}? This prevents further contact from this profile.",
+			"unblockDescription": "Unblock profile {{id}}? They will be able to contact you again.",
+			"profileId": "Profile ID: {{id}}"
 		},
 		"errors": {
 			"sendFailed": "Couldn’t send message"
