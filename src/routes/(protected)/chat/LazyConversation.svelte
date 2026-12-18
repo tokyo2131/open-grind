@@ -13,6 +13,7 @@
 		queue,
 		selection = null,
 		onEnterSelection,
+		onRequestHide,
 		onRequestDelete,
 	}: {
 		conversation: ConversationType;
@@ -20,6 +21,7 @@
 		queue: MountQueue;
 		selection?: SelectionSet<string> | null;
 		onEnterSelection?: () => void;
+		onRequestHide?: () => void;
 		onRequestDelete?: () => void;
 	} = $props();
 
@@ -45,6 +47,7 @@
 		{conversation}
 		{selection}
 		{onEnterSelection}
+		{onRequestHide}
 		{onRequestDelete}
 	/>
 {:else}

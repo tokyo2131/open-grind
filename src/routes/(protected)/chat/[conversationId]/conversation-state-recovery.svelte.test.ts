@@ -38,6 +38,7 @@ vi.mock("$app/state", () => ({ page: { route: { id: "/(protected)/chat" } } }));
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
 vi.mock("#lib/api/sign-out.ts", () => ({ signOut: signOutMock }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: false }),
 }));
 vi.mock("#lib/entitlements/honduras-hold.ts", () => ({

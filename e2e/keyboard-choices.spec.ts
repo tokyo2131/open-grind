@@ -202,7 +202,7 @@ test.describe("Discreet app icon", () => {
 	test("the icons are one Tab stop that rests on the current icon", async ({
 		page,
 	}) => {
-		const current = icon(page, "Open Grind");
+		const current = icon(page, "Nightgilt");
 
 		await expect(current).toHaveAttribute("aria-pressed", "true");
 		await expect(current).toHaveAttribute("tabindex", "0");
@@ -214,23 +214,23 @@ test.describe("Discreet app icon", () => {
 		page,
 	}) => {
 		const walk = await arrowThrough(page, {
-			start: icon(page, "Open Grind"),
+			start: icon(page, "Nightgilt"),
 			key: "ArrowRight",
 			stops: DISGUISE_PRESETS.length + 2,
 		});
 		expect(walk).toHaveLength(DISGUISE_PRESETS.length + 1);
 		expect(focusProblems(walk)).toEqual([]);
 
-		await icon(page, "Open Grind").focus();
+		await icon(page, "Nightgilt").focus();
 		await page.keyboard.press("ArrowDown");
 		await expect(icon(page, "Calculator")).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(icon(page, "Papizza")).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
-		await expect(icon(page, "Open Grind")).toBeFocused();
+		await expect(icon(page, "Nightgilt")).toBeFocused();
 		await page.keyboard.press("End");
-		await expect(icon(page, "Open Grind")).toBeFocused();
+		await expect(icon(page, "Nightgilt")).toBeFocused();
 	});
 });
 

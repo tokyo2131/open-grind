@@ -5,11 +5,14 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 
+	import { appLifecycle } from "#lib/api/app-lifecycle.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { getProfileViewBadge } from "#lib/interest/profile-view-badge.svelte.ts";
+	import { appLockLocked } from "#lib/platform/app-lock.svelte.ts";
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import {
 		gridColumns,
@@ -22,12 +25,29 @@
 	import ViewedProfile from "./ViewedProfile.svelte";
 	import { getViewsState } from "./views-state.svelte";
 
-	let { ourProfileId }: { ourProfileId: number } = $props();
+	let {
+		ourProfileId,
+		active = false,
+	}: { ourProfileId: number; active?: boolean } = $props();
 
 	const views = untrack(() => {
 		const state = getViewsState(ourProfileId);
 		state.load();
 		return state;
+	});
+
+	$effect(() => {
+		if (
+			!active ||
+			!appLifecycle.active ||
+			appLockLocked() ||
+			views.loading ||
+			views.error ||
+			views.viewedMeHidden
+		)
+			return;
+		const badge = untrack(() => getProfileViewBadge(ourProfileId));
+		if (badge.hasUnseen) badge.markViewed();
 	});
 
 	const grid = new RovingFocusState({
@@ -88,12 +108,12 @@
 	<div
 		bind:this={container}
 		data-slot="views-scroller"
-		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-nav-clear overscroll-x-auto"
+		class="pull-scroller scroll-pt-(--interest-header-clearance) scroll-pb-(--interest-footer-clearance) overscroll-x-auto"
 		onscroll={() => (views.scrollY = container?.scrollTop ?? 0)}
 	>
 		<div
 			data-refresh-content
-			class="@container/photo-grid mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-3 px-4 pt-(--interest-header-clearance) pb-nav-clear"
+			class="@container/photo-grid mx-auto min-h-overscrollable flex w-full max-w-120 flex-col gap-3 px-4 pt-(--interest-header-clearance) pb-(--interest-footer-clearance)"
 		>
 			{#if views.loading}
 				<div class="photo-grid">

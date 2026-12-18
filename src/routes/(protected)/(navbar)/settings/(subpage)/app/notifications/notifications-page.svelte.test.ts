@@ -77,6 +77,12 @@ vi.mock("#lib/api/app-lifecycle.svelte.ts", () => ({
 	appLifecycle: { active: true },
 }));
 
+vi.mock("#lib/push/ios-delivery.svelte.ts", () => ({
+	deliversDirectlyOnIos: () => false,
+	hydrateIosDelivery: vi.fn(),
+	iosDeliveryStatus: () => "helper",
+}));
+
 const NotificationsPage = (await import("./+page.svelte")).default;
 
 const { reconcileNotifications } =
@@ -125,7 +131,7 @@ describe("the notifications page", () => {
 		["unavailable", "Not available in this build"],
 		["off", "Get instant notifications through Open Grind Notifications"],
 		["paired", "Delivered by Open Grind Notifications"],
-		["outdated", "Update Open Grind to keep Fast Mode notifications."],
+		["outdated", "Update Nightgilt to keep Fast Mode notifications."],
 	] as const)(
 		"offers the helper’s Fast Mode on a self-signed iOS build in %s",
 		async (state, description) => {

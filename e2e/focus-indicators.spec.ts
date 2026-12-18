@@ -35,11 +35,14 @@ type Composite = {
 	key: ArrowKey;
 };
 
+type StandaloneStop = { name: string; at: (page: Page) => Locator };
+
 type CompositeScreen = {
 	name: string;
 	open: (page: Page) => Promise<unknown>;
 	ready: (page: Page) => Locator;
 	composites: Composite[];
+	standalone?: StandaloneStop[];
 	maxStops: number;
 };
 
@@ -115,6 +118,20 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 			},
 			NAV_BAR,
 		],
+		standalone: [
+			{
+				name: "Search conversations",
+				at: (page) =>
+					page.getByRole("searchbox", {
+						name: "Search conversations",
+					}),
+			},
+			{
+				name: "Hidden conversations",
+				at: (page) =>
+					page.getByRole("button", { name: "Hidden conversations" }),
+			},
+		],
 		maxStops: 5,
 	},
 	{
@@ -129,7 +146,27 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 				key: "ArrowUp",
 			},
 		],
-		maxStops: 14,
+		standalone: [
+			{
+				name: "Load older messages",
+				at: (page) =>
+					page.getByRole("button", {
+						name: "Load older messages",
+						exact: true,
+					}),
+			},
+			{
+				name: "Search messages",
+				at: (page) =>
+					page.getByRole("button", {
+						name: "Search messages",
+						exact: true,
+					}),
+			},
+		],
+		// Count both intentional history controls once, in order. No slack
+		// for extra stops from the header, the message list or the split pane.
+		maxStops: 13,
 	},
 	{
 		name: "Taps",
@@ -223,16 +260,27 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 async function expectOneStopPerComposite({
 	page,
 	composites,
+	standalone = [],
 	maxStops,
 }: {
 	page: Page;
 	composites: Composite[];
+	standalone?: StandaloneStop[];
 	maxStops: number;
 }): Promise<void> {
 	const compositeStops: string[] = [];
+	const standaloneStops: string[] = [];
 	const stops = await tabCycle(page, {
 		limit: STOPS,
 		onStop: async () => {
+			for (const { name, at } of standalone) {
+				if (
+					await at(page).evaluate(
+						(node) => node === document.activeElement,
+					)
+				)
+					standaloneStops.push(name);
+			}
 			for (const { name, within } of composites) {
 				const inside = await within(page).evaluate((node) =>
 					node.contains(document.activeElement),
@@ -244,7 +292,8 @@ async function expectOneStopPerComposite({
 	expect(compositeStops, "Tab crosses each composite once, in order").toEqual(
 		composites.map(({ name }) => name),
 	);
-	expect(stops.length).toBeLessThanOrEqual(maxStops);
+	expect(standaloneStops).toEqual(standalone.map(({ name }) => name));
+	expect(stops.length - standaloneStops.length).toBeLessThanOrEqual(maxStops);
 	expect(focusProblems(stops)).toEqual([]);
 	for (const { within, key } of composites) {
 		const arrows = await arrowThrough(page, {
@@ -357,6 +406,7 @@ test.describe("keyboard focus stays visible and unclipped", () => {
 		open,
 		ready,
 		composites,
+		standalone,
 		maxStops,
 	} of COMPOSITE_SCREENS) {
 		test(`on ${name}, crossing each composite in one Tab stop`, async ({
@@ -366,7 +416,12 @@ test.describe("keyboard focus stays visible and unclipped", () => {
 			await ready(page)
 				.first()
 				.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
-			await expectOneStopPerComposite({ page, composites, maxStops });
+			await expectOneStopPerComposite({
+				page,
+				composites,
+				standalone,
+				maxStops,
+			});
 		});
 	}
 

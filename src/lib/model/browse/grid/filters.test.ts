@@ -166,6 +166,14 @@ describe("tagCatalog", () => {
 		expect(catalog.textOf("hiking")).toBe("Hiking");
 	});
 
+	it("localizes the category and labels without losing aliases in other languages", () => {
+		const catalog = tagCatalog({ languages, locale: "de-DE" });
+		expect(catalog.categories[0]?.text).toBe("Interessen");
+		expect(catalog.textOf("hiking")).toBe("Wandern");
+		expect(catalog.keysOf(["Hiking", "Wandern"])).toEqual(["hiking"]);
+		expect(catalog.textOf("gaming")).toBe("Gaming");
+	});
+
 	it("leaves tags that are not offered out of the lists but still resolves them", () => {
 		const catalog = tagCatalog({
 			languages,

@@ -244,6 +244,16 @@ The dev server also serves a Google OAuth app release when given `COMPANION_PAYL
 
 [ShellCheck](https://www.shellcheck.net/) and [rustfmt](https://github.com/rust-lang/rustfmt) must be on `PATH`. `nix develop` provides both, along with the pinned Rust and Android toolchains.
 
+### Nightgilt change checklist
+
+`REGISTER.md` is the acceptance baseline. Each pull request fills in [the template](./.github/pull_request_template.md):
+
+- Name the register items it addresses and the root cause in the code, with `file:line`.
+- Give evidence: the tests added or run and their results, and say what was not verified. A green build, a signed IPA or a TestFlight upload is not evidence that a defect is fixed.
+- Keep existing tests. Adding tests is always fine. Removing or rewriting an existing assertion needs a `Test-change: <technical reason>` trailer in the commit that does it; `bun scripts/check-test-justification.ts [base]` enforces this in CI.
+- List what remains outstanding. No silent scope reductions, feature removals or completion claims without evidence.
+- Do not change the Grindr client identity, request headers, device fingerprint or CAPTCHA handling.
+
 ### Sending your changes as a PR
 
 1. [Create an account](https://git.opengrind.org/user/sign_up) on git.opengrind.org

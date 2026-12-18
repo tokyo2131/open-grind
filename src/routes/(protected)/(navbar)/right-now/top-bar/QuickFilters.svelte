@@ -66,6 +66,7 @@
 
 <a
 	href="/interest/taps"
+	data-slot="activity-section-switch"
 	class="flex min-h-11 shrink-0 items-center rounded-lg bg-secondary px-3 text-sm whitespace-nowrap"
 	{@attach chips?.chip("interest")}
 >

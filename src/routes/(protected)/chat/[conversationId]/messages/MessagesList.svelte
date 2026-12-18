@@ -21,7 +21,9 @@
 		getConversationState,
 		type OptimisticMessage,
 	} from "../conversation-state.svelte";
+	import { getFailedTextEditor } from "../message-composer/failed-text-editor";
 	import { processMessages } from "../messages";
+	import { jumpToMessage, setMessageJump } from "./jump-to-message";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
@@ -40,7 +42,18 @@
 	let reportGeneration = 0;
 
 	const conversationState = $derived(getConversationState()());
+	const editFailedText = getFailedTextEditor();
 	setMediaRenewal(() => conversationState.dynamicRefresh.renewMedia());
+
+	let listElement: HTMLElement | null = $state(null);
+	setMessageJump((messageId, options) =>
+		jumpToMessage({
+			messageId,
+			root: listElement ?? document,
+			source: conversationState,
+			...options,
+		}),
+	);
 
 	const chronological = $derived(conversationState.messages.toReversed());
 	const messageIds = $derived(
@@ -88,14 +101,22 @@
 		const generation = reportGeneration;
 		void tick().then(() => {
 			requestAnimationFrame(() => {
-				if (reportOpen || generation !== reportGeneration ||
-					conversationState.conversationId !== returning.conversationId) return;
+				if (
+					reportOpen ||
+					generation !== reportGeneration ||
+					conversationState.conversationId !==
+						returning.conversationId
+				)
+					return;
 				const opener = returning.opener;
 				if (opener?.isConnected && !opener.closest("[inert]")) {
 					opener.focus({ preventScroll: true });
 					if (document.activeElement === opener) return;
 				}
-				void roving.focus({ key: returning.messageId, preventScroll: true });
+				void roving.focus({
+					key: returning.messageId,
+					preventScroll: true,
+				});
 			});
 		});
 	}
@@ -151,6 +172,37 @@
 		}
 	}
 
+	function failedTextAction(message: OptimisticMessage) {
+		if (
+			editFailedText === undefined ||
+			message.senderId !== conversationState.ourProfileId ||
+			message.status !== "error" ||
+			message.unsent ||
+			message.type !== "Text"
+		)
+			return undefined;
+		return () => {
+			if (
+				message.status !== "error" ||
+				message.unsent ||
+				message.type !== "Text"
+			)
+				return "unavailable";
+			const replyToMessageId = message.replyToMessage?.messageId;
+			const reply = conversationState.messages.find(
+				(item) =>
+					item.messageId === replyToMessageId &&
+					item.status === "sent" &&
+					!item.unsent,
+			);
+			return editFailedText({
+				conversationId: message.conversationId,
+				text: message.body.text,
+				replyToMessageId: reply?.messageId,
+			});
+		};
+	}
+
 	async function deleteForMe({
 		message,
 		fromKeyboard,
@@ -179,7 +231,11 @@
 	}
 </script>
 
-<div class="flex flex-col gap-1 empty:hidden" {@attach roving.container}>
+<div
+	bind:this={listElement}
+	class="flex flex-col gap-1 empty:hidden"
+	{@attach roving.container}
+>
 	{#each chronological as message (message.messageId)}
 		{@const isOut = message.senderId === conversationState.ourProfileId}
 		{@const delivered = message.status === "sent"}
@@ -200,6 +256,8 @@
 			{stackLength}
 			{dayStart}
 			status={message.status}
+			sendFailurePhase={message.sendFailurePhase}
+			onEditFailedText={failedTextAction(message)}
 			{isRead}
 			onVisible={!isOut
 				? () => {
@@ -218,9 +276,15 @@
 						reportGeneration++;
 						reportProfileId =
 							conversationState.profile?.profileId ?? null;
-						reportReturn = fromKeyboard && reportProfileId !== null
-							? { conversationId: conversationState.conversationId, messageId: message.messageId, opener }
-							: null;
+						reportReturn =
+							fromKeyboard && reportProfileId !== null
+								? {
+										conversationId:
+											conversationState.conversationId,
+										messageId: message.messageId,
+										opener,
+									}
+								: null;
 						reportOpen = reportProfileId !== null;
 					}
 				: undefined}

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import { registerAccountCache } from "#lib/api/account-caches.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import {
 		deleteFavoriteNote,
@@ -18,6 +19,7 @@
 		type FavoriteNote,
 		favoriteNoteLimits,
 	} from "#lib/model/users/favorites.ts";
+	import { appLockLocked } from "#lib/platform/app-lock.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 
 	let {
@@ -36,9 +38,32 @@
 	let phoneNumber = $state(untrack(() => note.phoneNumber));
 	let saving = $state(false);
 	let confirmingDiscard = $state(false);
+	let editRevision = 0;
+	const editorProfileId = $derived(open ? profileId : null);
+
+	function dismissPrivateDraft() {
+		editRevision += 1;
+		saving = false;
+		confirmingDiscard = false;
+		notes = "";
+		phoneNumber = "";
+		open = false;
+	}
+	const unregister = registerAccountCache({ reset: dismissPrivateDraft });
+	$effect(() => {
+		if (open && appLockLocked()) dismissPrivateDraft();
+	});
+	onDestroy(() => {
+		editRevision += 1;
+		unregister();
+	});
 
 	$effect(() => {
-		if (!open) return;
+		const scope = editorProfileId;
+		editRevision += 1;
+		saving = false;
+		confirmingDiscard = false;
+		if (scope === null) return;
 		untrack(() => {
 			notes = note.notes;
 			phoneNumber = note.phoneNumber;
@@ -61,16 +86,23 @@
 	}
 
 	async function save() {
-		if (saving || !dirty || over) return;
+		if (appLockLocked() || saving || !dirty || over) return;
 		saving = true;
+		const revision = editRevision;
+		const targetId = profileId;
+		const stillEditing = () =>
+			!appLockLocked() &&
+			revision === editRevision &&
+			editorProfileId === targetId;
 		const next = {
 			notes: notes.trim(),
 			phoneNumber: phoneNumber.trim(),
 		} satisfies FavoriteNote;
 		const emptied = !next.notes && !next.phoneNumber;
 		try {
-			if (emptied) await deleteFavoriteNote({ profileId });
-			else await putFavoriteNote({ profileId, note: next });
+			if (emptied) await deleteFavoriteNote({ profileId: targetId });
+			else await putFavoriteNote({ profileId: targetId, note: next });
+			if (!stillEditing()) return;
 			onSave(next);
 			open = false;
 			toast.success(
@@ -79,13 +111,14 @@
 					: t("profile.favoriteNote.saved"),
 			);
 		} catch (error) {
+			if (!stillEditing()) return;
 			console.error(error);
 			showErrorToast({
 				label: t("profile.favoriteNote.errors.saveFailed"),
 				error,
 			});
 		} finally {
-			saving = false;
+			if (revision === editRevision) saving = false;
 		}
 	}
 </script>
@@ -117,6 +150,7 @@
 					data-autofocus={noteAutofocus(desktop)}
 				>
 					<MultilineField
+						label={t("profile.favoriteNote.title")}
 						bind:value={notes}
 						maxLength={favoriteNoteLimits.notes}
 						placeholder={t("profile.favoriteNote.placeholder")}

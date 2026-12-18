@@ -158,6 +158,40 @@ beforeEach(() => {
 });
 
 describe("ViewsState", () => {
+	it("does not read the replacement account's privacy preference after an old list arrives", async () => {
+		const oldFetch = deferred<ViewsSnapshot>();
+		getViewsMock
+			.mockReturnValueOnce(oldFetch.promise)
+			.mockResolvedValue({ profiles: [profile(22)], previews: [] });
+		const old = getViewsState(10);
+		await vi.waitFor(() => expect(getViewsMock).toHaveBeenCalledOnce());
+		clearAccountCaches();
+		const replacement = getViewsState(11);
+		await waitForLoaded(replacement);
+		oldFetch.resolve({ profiles: [], previews: [] });
+		await waitForLoaded(old);
+		expect(getAccountPreferencesMock).not.toHaveBeenCalled();
+		expect(replacement.views).toMatchObject([
+			{ profile: { profileId: 22 } },
+		]);
+	});
+
+	it("does not show a previous account's tracking error after replacement", async () => {
+		const write = Promise.withResolvers<void>();
+		getViewsMock.mockResolvedValue({ profiles: [], previews: [] });
+		setAccountPreferencesMock.mockReturnValueOnce(write.promise);
+		const old = getViewsState(10);
+		await waitForLoaded(old);
+		const pending = old.enableViewedMeTracking();
+		await vi.waitFor(() =>
+			expect(setAccountPreferencesMock).toHaveBeenCalledOnce(),
+		);
+		clearAccountCaches();
+		write.reject(new Error("Old tracking request failed"));
+		await pending;
+		expect(showErrorToastMock).not.toHaveBeenCalled();
+	});
+
 	it("loads profiles before previews and pages visible results", async () => {
 		getViewsMock.mockResolvedValue({
 			profiles: Array.from({ length: 24 }, (_, index) =>

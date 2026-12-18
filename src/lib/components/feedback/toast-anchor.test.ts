@@ -97,4 +97,25 @@ describe("anchorToastsAbove", () => {
 		expect(toaster.style.getPropertyValue("--sheet-anchor")).toBe("");
 		stop();
 	});
+	it("anchors above both open sheets and keeps the remaining anchor when one closes", () => {
+		vi.stubGlobal("innerHeight", 800);
+		const toaster = mount().showToaster();
+		const closeHigher = anchorToastsAbove(() => 320);
+		const closeLower = anchorToastsAbove(() => 520);
+
+		try {
+			expect(toaster.style.getPropertyValue("--sheet-anchor")).toBe(
+				"480px",
+			);
+			closeHigher();
+			expect(toaster.hasAttribute("data-sheet-anchored")).toBe(true);
+			expect(toaster.style.getPropertyValue("--sheet-anchor")).toBe(
+				"280px",
+			);
+		} finally {
+			closeHigher();
+			closeLower();
+		}
+		expect(toaster.hasAttribute("data-sheet-anchored")).toBe(false);
+	});
 });

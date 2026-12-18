@@ -11,6 +11,7 @@ vi.mock("#lib/entitlements/bypass.svelte.ts", () => ({
 	reportRefusedDespiteBypass: vi.fn(),
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: false }),
 }));
 vi.mock("#lib/api/messaging/messages.ts", async (importOriginal) => ({

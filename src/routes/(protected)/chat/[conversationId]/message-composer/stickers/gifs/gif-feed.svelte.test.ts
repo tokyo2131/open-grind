@@ -320,8 +320,9 @@ describe("GifFeed", () => {
 		expect(ids(feed)).toEqual(["t1", "t2"]);
 		expect(feed.nextOffset).toBe(50);
 
-		feed.paging.retry();
+		const retry = feed.paging.retry();
 		await vi.advanceTimersByTimeAsync(0);
+		await retry;
 
 		expect(api.getTrendingGifs.mock.calls).toEqual([
 			[{ offset: 50 }],

@@ -4,12 +4,17 @@
 
 <script lang="ts">
 	import { page } from "$app/state";
+	import { tick } from "svelte";
 
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { visibleBand } from "#lib/platform/reveal-keyboard-focus.ts";
+	import {
+		fitsInBand,
+		focusIsLost,
+		visibleBand,
+	} from "#lib/platform/reveal-keyboard-focus.ts";
 	import {
 		gridColumns,
 		RovingFocusState,
@@ -38,7 +43,10 @@
 	const placeholding = $derived(empty && gridState.loading);
 	const profileIds = $derived(gridState.profiles.map(({ id }) => id));
 	const pendingSkeletons = $derived(
-		gridState.paging.running ? PAGE_SKELETONS : 0,
+		Math.max(
+			gridState.refillSkeletonCount,
+			gridState.paging.running ? PAGE_SKELETONS : 0,
+		),
 	);
 	const view = virtualGrid({
 		grid: () => gridElement,
@@ -59,11 +67,20 @@
 		...visibleProfiles.map((profile) => ({
 			key: `profile-${profile.id}`,
 			profile,
+			continueRefill: false,
 		})),
-		...Array.from({ length: visibleSkeletons }, (_, index) => ({
-			key: `pending-${index}`,
-			profile: null,
-		})),
+		...Array.from({ length: visibleSkeletons }, (_, index) => {
+			// Put one real continuation control in the neutral band, not a
+			// row of fake profile links or a request loop down the old depth.
+			const continueRefill =
+				gridState.refillSkeletonCount > 0 &&
+				index === Math.floor(visibleSkeletons / 2);
+			return {
+				key: continueRefill ? "refill-action" : `pending-${index}`,
+				profile: null,
+				continueRefill,
+			};
+		}),
 	]);
 	const rows = $derived.by(() => {
 		if (columns === null) return [];
@@ -77,7 +94,8 @@
 					index: firstRow + at,
 					cells: rowCells,
 					hasProfiles: rowCells.some(
-						({ profile }) => profile !== null,
+						({ profile, continueRefill }) =>
+							profile !== null || continueRefill,
 					),
 				};
 			},
@@ -143,6 +161,66 @@
 			null,
 	});
 
+	async function continueRefill(button: HTMLButtonElement): Promise<void> {
+		const paging = gridState.paging;
+		if (paging.running) return;
+		const query = gridState.currentQuery;
+		const keyboard =
+			button === document.activeElement &&
+			button.matches(":focus-visible");
+		const intent = new AbortController();
+		const { signal } = intent;
+		if (keyboard) {
+			document.addEventListener(
+				"focusin",
+				({ target }) => {
+					if (target !== button && !focusIsLost()) intent.abort();
+				},
+				{ signal },
+			);
+			document.addEventListener("pointerdown", () => intent.abort(), {
+				capture: true,
+				signal,
+			});
+		}
+		try {
+			await (paging.failure ? paging.retry() : paging.run());
+			await tick();
+			if (
+				!keyboard ||
+				signal.aborted ||
+				!focusIsLost() ||
+				query !== gridState.currentQuery ||
+				page.url.pathname !== "/" ||
+				!wrapper?.isConnected ||
+				wrapper.closest("[inert]")
+			)
+				return;
+
+			const scroller = nearestScrollableAncestor(wrapper);
+			const band = visibleBand(scroller);
+			const action = wrapper.querySelector<HTMLButtonElement>(
+				'[data-slot="grid-refill-action"]',
+			);
+			// Keep the question in place if another page is needed. When fresh
+			// cards replace it, focus a fully visible card without scrolling.
+			const next =
+				action && fitsInBand({ element: action, band })
+					? action
+					: [
+							...(gridElement?.querySelectorAll<HTMLAnchorElement>(
+								'a[href^="/profile/"]',
+							) ?? []),
+						].find((element) => fitsInBand({ element, band }));
+			(
+				next ??
+				wrapper.querySelector<HTMLElement>('[data-slot="empty"] button')
+			)?.focus({ preventScroll: true });
+		} finally {
+			intent.abort();
+		}
+	}
+
 	export function focusFirstCard(): void {
 		void roving.focusFirst();
 	}
@@ -186,17 +264,19 @@
 				class="m-auto"
 			/>
 		</div>
-	{:else if empty && !gridState.loading && !gridState.paging.running}
+	{:else if empty && !gridState.loading && !gridState.paging.running && !gridState.refillSkeletonCount}
 		<EmptyGrid />
 	{:else}
 		<div
 			bind:this={gridElement}
 			data-slot="grid-cells"
+			data-refilling={gridState.refillSkeletonCount > 0 || undefined}
 			role={placeholding ? undefined : "grid"}
 			aria-label={placeholding
 				? undefined
 				: t("shell.navBar.tabs.browse")}
 			aria-rowcount={placeholding ? undefined : rowCount}
+			aria-busy={placeholding || gridState.paging.running || undefined}
 			class="photo-grid browse-photo-grid"
 			style:padding-top="{view.paddingTopPx}px"
 			style:padding-bottom="{view.paddingBottomPx}px"
@@ -219,11 +299,31 @@
 						{#each row.cells as cell (cell.key)}
 							{@const item = cell.profile}
 							<div
-								role={item === null ? undefined : "gridcell"}
+								role={item === null && !cell.continueRefill
+									? undefined
+									: "gridcell"}
 								class="cell contents"
 							>
-								{#if item === null}
-									<GridCellSkeleton />
+								{#if cell.continueRefill}
+									<button
+										type="button"
+										data-slot="grid-refill-action"
+										class="aspect-square min-w-0 bg-muted p-2 text-center text-xs font-semibold text-foreground outline-offset-[-3px] hover:bg-secondary focus-visible:outline focus-visible:outline-2 aria-disabled:opacity-60"
+										aria-disabled={gridState.paging
+											.running || undefined}
+										onclick={({ currentTarget }) =>
+											void continueRefill(currentTarget)}
+									>
+										{t(
+											gridState.paging.running
+												? "browse.grid.a11y.loadingMore"
+												: gridState.paging.failure
+													? "browse.grid.retryRefill"
+													: "browse.grid.continueRefill",
+										)}
+									</button>
+								{:else if item === null}
+									<GridCellSkeleton aria-hidden="true" />
 								{:else if item.type === "rendered"}
 									<GridProfileMiniCard
 										{@attach roving.item(item.id)}
@@ -266,13 +366,15 @@
 		</div>
 	{/if}
 	<div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
-		{gridState.paging.running
-			? t("browse.grid.a11y.loadingMore")
-			: gridState.paging.failure
-				? t("browse.grid.errors.loadMoreFailed")
-				: ""}
+		{placeholding
+			? t("browse.grid.a11y.loadingProfiles")
+			: gridState.paging.running
+				? t("browse.grid.a11y.loadingMore")
+				: gridState.paging.failure
+					? t("browse.grid.errors.loadMoreFailed")
+					: ""}
 	</div>
-	{#if gridState.nextPage !== 0 && gridState.nextPage !== null}
+	{#if gridState.nextPage !== 0 && gridState.nextPage !== null && !gridState.refillSkeletonCount}
 		{#if gridState.paging.failure}
 			<ApiErrorDisplay
 				error={gridState.paging.failure}

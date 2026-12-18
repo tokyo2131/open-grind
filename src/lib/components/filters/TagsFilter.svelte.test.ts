@@ -176,3 +176,16 @@ describe("TagsFilter", () => {
 		expect(failure.textContent).toMatch(PSEUDO_MESSAGE);
 	});
 });
+
+it("keeps selected tags readable offline and retries without clearing them", async () => {
+	getTagsMock.mockRejectedValueOnce(new Error("offline"));
+	renderFilter(["safer_sex"]);
+	await screen.findByText("Couldn’t load tags");
+	expect(screen.getByText("Safer sex")).toBeTruthy();
+	expect(screen.queryByText("safer_sex")).toBeNull();
+
+	await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	await screen.findByRole("button", { name: "Coffee" });
+	expect(screen.getByText("Safer sex")).toBeTruthy();
+	expect(getTagsMock).toHaveBeenCalledTimes(2);
+});

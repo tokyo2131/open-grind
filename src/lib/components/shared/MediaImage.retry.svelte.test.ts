@@ -222,6 +222,53 @@ describe("MediaImage recovery", () => {
 		expect(tile.broken()).not.toBeNull();
 	});
 
+	it("shows the unavailable photo instead of waiting forever if renewal rejects", async () => {
+		failures.mediaFailure.mockResolvedValue(failure({ status: 403 }));
+		const renewal = Promise.withResolvers<void>();
+		const onexpired = vi.fn(() => renewal.promise);
+		const tile = renderImage({ onexpired });
+
+		await failed(tile.image());
+		expect(tile.broken()).toBeNull();
+		renewal.reject(new Error("Renewal unavailable"));
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tile.broken()).not.toBeNull();
+		expect(tile.image()).toBeNull();
+		expect(onexpired).toHaveBeenCalledOnce();
+	});
+
+	it("leaves a replacement image alone when an old renewal rejects", async () => {
+		failures.mediaFailure.mockResolvedValue(failure({ status: 403 }));
+		const renewal = Promise.withResolvers<void>();
+		const onexpired = vi.fn(() => renewal.promise);
+		const tile = renderImage({ onexpired });
+
+		await failed(tile.image());
+		await tile.renew(`${SRC}NEW`);
+		renewal.reject(new Error("Old renewal unavailable"));
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tile.broken()).toBeNull();
+		expect(tile.image()?.getAttribute("src")).toBe(`${SRC}NEW`);
+		expect(onexpired).toHaveBeenCalledOnce();
+	});
+
+	it("ignores an old renewal after the same source is displayed again", async () => {
+		failures.mediaFailure.mockResolvedValue(failure({ status: 403 }));
+		const renewal = deferred();
+		const tile = renderImage({ onexpired: () => renewal.promise });
+
+		await failed(tile.image());
+		await tile.renew(`${SRC}OTHER`);
+		await tile.renew(SRC);
+		renewal.resolve();
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tile.broken()).toBeNull();
+		expect(tile.image()?.getAttribute("src")).toBe(SRC);
+	});
+
 	it("renews at most once until a photo loads", async () => {
 		failures.mediaFailure.mockResolvedValue(failure({ status: 403 }));
 		const tile = renderImage();

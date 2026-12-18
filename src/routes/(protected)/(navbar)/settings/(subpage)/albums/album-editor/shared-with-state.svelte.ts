@@ -1,6 +1,10 @@
 import { SvelteSet } from "svelte/reactivity";
 
 import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
+import {
 	getAlbumShares,
 	shareAlbum,
 	unshareAlbum,
@@ -9,6 +13,7 @@ import { albumShares } from "#lib/chat/album-shares.svelte.ts";
 import { Generation } from "#lib/util/generation.ts";
 
 export class AlbumSharedWith {
+	#epoch = accountEpoch();
 	#albumId: number;
 	#sharedCount: number;
 	#shared = new SvelteSet<number>();
@@ -27,18 +32,27 @@ export class AlbumSharedWith {
 	}
 
 	get count(): number {
+		if (!isAccountEpochCurrent(this.#epoch)) return 0;
 		return this.#loaded ? this.#shared.size : this.#sharedCount;
 	}
 
 	async load(): Promise<number[]> {
+		if (!isAccountEpochCurrent(this.#epoch)) return [];
 		const generation = this.#generation.next();
-		const { profileIds } = await getAlbumShares(this.#albumId);
-		if (this.#generation.isStale(generation)) return profileIds;
-		this.#shared.clear();
-		for (const profileId of profileIds) this.#shared.add(profileId);
-		this.#loaded = true;
-		albumShares.record({ albumId: this.#albumId, profileIds });
-		return profileIds;
+		try {
+			const { profileIds } = await getAlbumShares(this.#albumId);
+			if (!isAccountEpochCurrent(this.#epoch)) return [];
+			if (this.#generation.isStale(generation)) return [...this.#shared];
+			this.#shared.clear();
+			for (const profileId of profileIds) this.#shared.add(profileId);
+			this.#loaded = true;
+			albumShares.record({ albumId: this.#albumId, profileIds });
+			return profileIds;
+		} catch (error) {
+			if (!isAccountEpochCurrent(this.#epoch)) return [];
+			if (this.#generation.isStale(generation)) return [...this.#shared];
+			throw error;
+		}
 	}
 
 	#apply({
@@ -60,6 +74,7 @@ export class AlbumSharedWith {
 		profileId: number;
 		shared: boolean;
 	}): Promise<void> {
+		if (!isAccountEpochCurrent(this.#epoch)) return;
 		const albumId = this.#albumId;
 		const wasShared = this.#shared.has(profileId);
 		this.#generation.next();
@@ -68,6 +83,7 @@ export class AlbumSharedWith {
 			if (shared) await shareAlbum({ albumId, profileIds: [profileId] });
 			else await unshareAlbum({ albumId, profileIds: [profileId] });
 		} catch (error) {
+			if (!isAccountEpochCurrent(this.#epoch)) return;
 			this.#apply({ profileId, shared: wasShared });
 			throw error;
 		}

@@ -220,6 +220,82 @@ describe("live location", () => {
 		expect(gridState.nextPage).toBe(4);
 	});
 
+	it("keeps the deep grid height with neutral cells, then releases them as verified pages arrive", async () => {
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		for (let depth = 1; depth <= 6; depth++) {
+			getGridMock.mockResolvedValueOnce(
+				page([depth * 2 + 1, depth * 2 + 2], { nextPage: depth + 1 }),
+			);
+			await gridState.paging.run();
+		}
+		gridState.scrollY = 850;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		getGridMock.mockClear();
+		getGridMock.mockImplementation(
+			({ pageNumber = 0 }: { pageNumber?: number }) =>
+				Promise.resolve(
+					page([100 + pageNumber], { nextPage: pageNumber + 1 }),
+				),
+		);
+		await gridState.refresh({ automatic: true });
+
+		expect(getGridMock).toHaveBeenCalledTimes(4);
+		expect(gridState.profiles.map(({ id }) => id)).toEqual([
+			100, 101, 102, 103,
+		]);
+		expect(gridState.refillSkeletonCount).toBe(10);
+		expect(gridState.scrollY).toBe(850);
+
+		await gridState.paging.run();
+		expect(gridState.refillSkeletonCount).toBe(9);
+		getGridMock.mockResolvedValueOnce(page([110]));
+		await gridState.paging.run();
+		expect(gridState.refillSkeletonCount).toBe(0);
+		expect(gridState.nextPage).toBeNull();
+		expect(gridState.profiles.map(({ id }) => id)).toEqual([
+			100, 101, 102, 103, 104, 110,
+		]);
+	});
+
+	it("drops neutral cells on an intentional grid reset", async () => {
+		getGridMock.mockResolvedValueOnce(page([1, 2], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([3, 4], { nextPage: 2 }));
+		await gridState.paging.run();
+		gridState.scrollY = 500;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		getGridMock
+			.mockResolvedValueOnce(page([10], { nextPage: 1 }))
+			.mockRejectedValueOnce(new Error("refill unavailable"));
+		await gridState.refresh({ automatic: true });
+		expect(gridState.refillSkeletonCount).toBe(3);
+		gridState.reset();
+		expect(gridState.refillSkeletonCount).toBe(0);
+		expect(gridState.profiles).toEqual([]);
+	});
+
+	it("does not re-fetch a used replay cursor when a moved grid continues paging", async () => {
+		getGridMock.mockResolvedValueOnce(page([1], { nextPage: 1 }));
+		await gridState.refresh();
+		getGridMock.mockResolvedValueOnce(page([2], { nextPage: 2 }));
+		await gridState.paging.run();
+		gridState.scrollY = 300;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		getGridMock.mockClear();
+		getGridMock.mockResolvedValueOnce(page([10], { nextPage: 1 }));
+		getGridMock.mockResolvedValueOnce(page([11], { nextPage: 2 }));
+		getGridMock.mockResolvedValueOnce(page([12], { nextPage: 1 }));
+
+		await gridState.refresh({ automatic: true });
+		await gridState.paging.run();
+		await gridState.paging.run();
+
+		expect(getGridMock).toHaveBeenCalledTimes(3);
+		expect(gridState.items.map(({ id }) => id)).toEqual([10, 11, 12]);
+		expect(gridState.nextPage).toBeNull();
+	});
+
 	it("makes the follow-up geohash effect a no-op instead of a reset", async () => {
 		resolveGeohashMock.mockResolvedValue(NEXT);
 		await gridState.refresh();
@@ -230,6 +306,25 @@ describe("live location", () => {
 
 		expect(getGridMock).not.toHaveBeenCalled();
 		expect(gridState.items.map((item) => item.id)).toEqual([2]);
+		expect(gridState.scrollY).toBe(4000);
+	});
+
+	it("ignores a stale reload of the previous cell after two quick moves", async () => {
+		const THIRD = "u33dbfcyegcz";
+		expect(coarsenGeohash(THIRD)).not.toBe(STORED);
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		await gridState.refresh();
+		resolveGeohashMock.mockResolvedValue(THIRD);
+		getGridMock.mockResolvedValue(page([3]));
+		await gridState.refresh();
+		getGridMock.mockClear();
+		gridState.scrollY = 4000;
+
+		// LocationGate's effect replays the first moved cell late.
+		gridState.load(STORED);
+
+		expect(getGridMock).not.toHaveBeenCalled();
+		expect(gridState.items.map((item) => item.id)).toEqual([3]);
 		expect(gridState.scrollY).toBe(4000);
 	});
 

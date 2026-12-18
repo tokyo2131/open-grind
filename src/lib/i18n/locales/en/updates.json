@@ -30,7 +30,7 @@
 				"foreignSigner": "This build isn’t signed by Open Grind, so it can’t install the Open Grind Google OAuth app",
 				"foreignTarget": "The installed Open Grind Google OAuth app isn’t signed by Open Grind. Uninstall it to install the official one.",
 				"noReleaseArtifacts": "The Open Grind Google OAuth app isn’t published for this device",
-				"undetermined": "Open Grind can’t tell whether it may install the Open Grind Google OAuth app",
+				"undetermined": "Nightgilt can’t tell whether it may install the Open Grind Google OAuth app",
 				"downloadFailed": "Couldn’t download the Open Grind Google OAuth app",
 				"verifyFailed": "Couldn’t verify the Open Grind Google OAuth app",
 				"saveDownloadFailed": "Couldn’t save the Open Grind Google OAuth app download",
@@ -72,7 +72,7 @@
 				"foreignSigner": "This build isn’t signed by Open Grind, so it can’t install the Open Grind reCAPTCHA helper",
 				"foreignTarget": "The installed Open Grind reCAPTCHA helper isn’t signed by Open Grind. Uninstall it to install the official one.",
 				"noReleaseArtifacts": "The Open Grind reCAPTCHA helper isn’t published for this device",
-				"undetermined": "Open Grind can’t tell whether it may install the Open Grind reCAPTCHA helper",
+				"undetermined": "Nightgilt can’t tell whether it may install the Open Grind reCAPTCHA helper",
 				"downloadFailed": "Couldn’t download the Open Grind reCAPTCHA helper",
 				"verifyFailed": "Couldn’t verify the Open Grind reCAPTCHA helper",
 				"saveDownloadFailed": "Couldn’t save the Open Grind reCAPTCHA helper download",
@@ -114,7 +114,7 @@
 				"foreignSigner": "This build isn’t signed by Open Grind, so it can’t install the Open Grind FCM service",
 				"foreignTarget": "The installed Open Grind FCM service isn’t signed by Open Grind. Uninstall it to install the official one.",
 				"noReleaseArtifacts": "The Open Grind FCM service isn’t published for this device",
-				"undetermined": "Open Grind can’t tell whether it may install the Open Grind FCM service",
+				"undetermined": "Nightgilt can’t tell whether it may install the Open Grind FCM service",
 				"downloadFailed": "Couldn’t download the Open Grind FCM service",
 				"verifyFailed": "Couldn’t verify the Open Grind FCM service",
 				"saveDownloadFailed": "Couldn’t save the Open Grind FCM service download",
@@ -149,7 +149,7 @@
 		"manualInstall": "The update is ready in Finder",
 		"updatedTo": "Updated to {{tag}}",
 		"changelog": "Tap to see changelog",
-		"upToDate": "Open Grind is up to date"
+		"upToDate": "Nightgilt is up to date"
 	},
 	"errors": {
 		"network": "Couldn’t reach the release server",
@@ -163,14 +163,14 @@
 		"assetReplaced": "The release changed during the download. Try again.",
 		"canceled": "Update canceled",
 		"nothingStaged": "No update is ready to install",
-		"needsUnknownSources": "Open Grind needs permission to install updates",
-		"needsManualInstall": "Quit Open Grind, then drag it onto Applications",
+		"needsUnknownSources": "Nightgilt needs permission to install updates",
+		"needsManualInstall": "Quit Nightgilt, then drag it onto Applications",
 		"installFailed": "Couldn’t install the update",
 		"checkTooSoon": "Already checked for updates recently",
 		"autoChecksDisabled": "Automatic update checks are disabled",
-		"unknownComponent": "Open Grind doesn’t know that component",
+		"unknownComponent": "Nightgilt doesn’t know that component",
 		"busy": "Another download is already running",
-		"busyApp": "Wait for the Open Grind update to finish downloading",
+		"busyApp": "Wait for the Nightgilt update to finish downloading",
 		"noStorage": "Not enough storage to install the update",
 		"noRelease": "No Open Grind release is published yet",
 		"checkFailed": "Couldn’t check for updates",
@@ -178,10 +178,10 @@
 			"externallyManaged": "Updates are managed by the store that installed the app",
 			"foreignSigner": "This build isn’t signed by Open Grind",
 			"foreignTarget": "The installed app isn’t signed by Open Grind",
-			"undetermined": "Open Grind can’t tell whether it may update itself",
+			"undetermined": "Nightgilt can’t tell whether it may update itself",
 			"noReleaseArtifacts": "No release is published for this platform",
 			"sandboxed": "The sandbox this app runs in manages its own updates",
-			"locationNotWritable": "Open Grind can’t install the update in its directory"
+			"locationNotWritable": "Nightgilt can’t install the update in its directory"
 		}
 	},
 	"flow": {
@@ -222,25 +222,25 @@
 			"relayNoDistributor": "Install a UnifiedPush distributor app, such as ntfy, then try again.",
 			"relayActionRequired": "Finish setting up your UnifiedPush distributor app, then try again.",
 			"relayServerUnavailable": "Open Grind’s server isn’t answering. Try again later.",
-			"relayServerUnverified": "Open Grind’s server failed its security check, so Open Grind sent it nothing.",
+			"relayServerUnverified": "Open Grind’s server failed its security check, so Nightgilt sent it nothing.",
 			"relayDestinationRejected": "Open Grind’s server can’t deliver to your UnifiedPush app. Try another UnifiedPush app.",
 			"relayDestinationFull": "Too many setups already use this UnifiedPush address. Try another UnifiedPush app.",
 			"relayEnrollmentExists": "Open Grind’s server already has this setup. Try again.",
 			"relayStopped": "Fast Mode stopped working. Set it up again.",
 			"relayStoppedUnverified": "Fast Mode stopped because Open Grind’s server failed its security check.",
-			"relayStoppedOutdated": "Update Open Grind to keep Fast Mode notifications.",
+			"relayStoppedOutdated": "Update Nightgilt to keep Fast Mode notifications.",
 			"relayStoppedAction": "Set up",
 			"relayUpdateAction": "Update",
 			"apnsRegistrationFailed": "Couldn’t register for notifications. Try again."
 		},
-		"paused": "Notifications are paused until you open Open Grind."
+		"paused": "Notifications are paused until you open Nightgilt."
 	},
 	"transfers": {
 		"channel": "Transfers"
 	},
 	"location": {
-		"title": "Move Open Grind to Applications",
-		"description": "Open Grind updates itself in place, so it has to run from {{folder}}.",
+		"title": "Move Nightgilt to Applications",
+		"description": "Nightgilt updates itself in place, so it has to run from {{folder}}.",
 		"quit": "Quit"
 	}
 }

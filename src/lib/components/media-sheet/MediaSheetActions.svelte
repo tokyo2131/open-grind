@@ -52,7 +52,7 @@
 		class={cn(
 			"pointer-events-none absolute inset-x-0 bottom-6 flex justify-center gap-2 *:pointer-events-auto",
 			{
-				"bottom-[calc(--spacing(18)+var(--bar-content-gap))] z-20":
+				"bottom-[calc(max(--spacing(18),var(--media-sheet-footer-height,0px))+var(--bar-content-gap))] z-20":
 					aboveTabBar,
 			},
 		)}

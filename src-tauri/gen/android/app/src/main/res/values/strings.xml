@@ -25,7 +25,7 @@
 	<string name="transfer_channel_name">Transfers</string>
 	<string name="update_transfer_title">Downloading update…</string>
 	<string name="webview_warning_continue">Continue anyway</string>
-	<string name="webview_warning_description">Open Grind may not display correctly on older Android System WebView versions. This build expects WebView %1$s or newer.</string>
+	<string name="webview_warning_description">Nightgilt may not display correctly on older Android System WebView versions. This build expects WebView %1$s or newer.</string>
 	<string name="webview_warning_detected">Detected provider: %1$s (%2$s)</string>
 	<string name="webview_warning_title">Android WebView may be too old</string>
 	<string name="webview_warning_unknown_provider">Unknown provider</string>

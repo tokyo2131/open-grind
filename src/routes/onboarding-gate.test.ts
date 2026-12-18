@@ -41,6 +41,15 @@ describe("the onboarding gate on iOS", () => {
 		expect(invokeMock.mock.calls).toEqual([["push_ios_delivery"]]);
 	});
 
+	it("reads the saved icon state once onboarding is complete", async () => {
+		preferences.onboardingComplete = true;
+		await expect(loadAt("/")).resolves.toBeUndefined();
+		expect(invokeMock.mock.calls).toEqual([
+			["push_ios_delivery"],
+			["disguise_state"],
+		]);
+	});
+
 	it("leaves onboarding once it is complete", async () => {
 		preferences.onboardingComplete = true;
 

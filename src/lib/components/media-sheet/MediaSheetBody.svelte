@@ -173,7 +173,7 @@
 	class={[
 		"group/sheet no-scrollbar overflow-x-hidden overscroll-contain select-none",
 		{
-			"h-full scroll-pb-(--sheet-actions-clearance) overflow-y-auto":
+			"h-full scroll-pb-[calc(var(--sheet-actions-clearance)+max(0px,var(--media-sheet-footer-height,0px)_-_--spacing(18)))] overflow-y-auto":
 				fullsize,
 			"h-fit": !fullsize,
 			"touch-pan-down": fullsize && atTop,
@@ -193,7 +193,7 @@
 	<div
 		data-slot="sheet-panel"
 		class={[
-			"flex flex-col rounded-t-4xl bg-popover px-4 pb-(--sheet-panel-padding-bottom) shadow-xl ring-1 ring-border ring-inset",
+			"flex flex-col rounded-t-4xl bg-popover px-4 pb-[calc(var(--sheet-panel-padding-bottom)+max(0px,var(--media-sheet-footer-height,0px)_-_--spacing(18)))] shadow-xl ring-1 ring-border ring-inset",
 			{ "min-h-full": fullsize },
 		]}
 	>

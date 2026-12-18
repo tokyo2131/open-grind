@@ -37,6 +37,9 @@
 			return;
 		}
 		let anchor = Math.max(0, element.scrollTop);
+		// A sheet or covered tab can return the list to the top while its
+		// scroll listener is paused. Restore the controls without a gesture.
+		if (anchor <= TOP_SLOP_PX) collapsed = false;
 		let previousMax = element.scrollHeight - element.clientHeight;
 		let touchOrigin: {
 			id: number;

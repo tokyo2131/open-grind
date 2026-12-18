@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { fetchRestMock } = vi.hoisted(() => ({ fetchRestMock: vi.fn() }));
+const { fetchRestMock, readReceiptSharingAllowed } = vi.hoisted(() => ({
+	fetchRestMock: vi.fn(),
+	readReceiptSharingAllowed: vi.fn(() => true),
+}));
+vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	readReceiptSharingAllowed,
+}));
 
 vi.mock("#lib/api/transport.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/api/transport.ts")>()),
@@ -117,6 +123,18 @@ describe("conversation API wrappers", () => {
 			method: "POST",
 			body: filters,
 		});
+	});
+
+	it("does not contact the provider for a default or message-specific read when sharing is off", async () => {
+		readReceiptSharingAllowed
+			.mockReturnValueOnce(false)
+			.mockReturnValueOnce(false);
+		await markConversationAsRead({ conversationId: "conversation-1" });
+		await markConversationAsRead({
+			conversationId: "conversation-1",
+			messageId: "fixture-message",
+		});
+		expect(fetchRestMock).not.toHaveBeenCalled();
 	});
 
 	it("marks conversations as read using the default message id", async () => {

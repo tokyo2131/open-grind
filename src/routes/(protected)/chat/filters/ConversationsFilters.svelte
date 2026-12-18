@@ -1,6 +1,11 @@
 <script lang="ts">
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
@@ -44,6 +49,62 @@
 	const values = $derived(filters.value);
 
 	let open = $state({ distance: false, position: false });
+	type QuickSheet = "distance" | "position";
+	let sheet = $state.raw<{
+		kind: QuickSheet;
+		owner: ConversationFilters;
+	} | null>(null);
+	const account = accountEpoch();
+	let accountCurrent = $state(true);
+
+	function canEdit() {
+		return (
+			accountCurrent &&
+			!inert &&
+			!locked &&
+			isAccountEpochCurrent(account)
+		);
+	}
+
+	function discardSheets() {
+		sheet = null;
+		open.distance = false;
+		open.position = false;
+	}
+
+	$effect.pre(() => {
+		if (!canEdit() || (sheet !== null && sheet.owner !== filters))
+			discardSheets();
+	});
+
+	$effect(() =>
+		registerAccountCache({
+			reset: () => {
+				accountCurrent = false;
+				discardSheets();
+			},
+		}),
+	);
+
+	function openSheet(kind: QuickSheet) {
+		if (!canEdit() || open.distance || open.position) return;
+		sheet = { kind, owner: filters };
+		open[kind] = true;
+	}
+
+	function change(values: Partial<ConversationFilterValues>) {
+		if (canEdit()) onchange(values);
+	}
+
+	function applySheet(
+		kind: QuickSheet,
+		values: Partial<ConversationFilterValues>,
+	) {
+		if (!canEdit() || sheet?.kind !== kind || sheet.owner !== filters)
+			return;
+		sheet = null;
+		onchange(values);
+	}
 </script>
 
 {#snippet toolbar()}
@@ -59,29 +120,24 @@
 				"scrollbar-thin gap-0.5 overflow-x-auto px-4 pt-4": !inline,
 			},
 		]}
-		inert={locked}
+		inert={locked || !accountCurrent}
 		{@attach chips.container}
 	>
-		<div
-			class={{ contents: inline, "flex w-fit items-center": !inline }}
-		>
+		<div class={{ contents: inline, "flex w-fit items-center": !inline }}>
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}
 				bind:pressed={
-					() => values.favorites,
-					(favorites) => onchange({ favorites })
+					() => values.favorites, (favorites) => change({ favorites })
 				}
 				{@attach chips.item("favorites")}
 			>
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
-		<div
-			class={{ contents: inline, "flex w-fit items-center": !inline }}
-		>
+		<div class={{ contents: inline, "flex w-fit items-center": !inline }}>
 			<QuickFilterToggle
 				bind:pressed={
-					() => values.unread, (unread) => onchange({ unread })
+					() => values.unread, (unread) => change({ unread })
 				}
 				{@attach chips.item("unread")}
 			>
@@ -89,7 +145,7 @@
 			</QuickFilterToggle>
 			<QuickFilterToggle
 				bind:pressed={
-					() => values.online, (online) => onchange({ online })
+					() => values.online, (online) => change({ online })
 				}
 				{@attach chips.item("online")}
 			>
@@ -97,7 +153,7 @@
 			</QuickFilterToggle>
 			<QuickFilterToggle
 				bind:pressed={
-					() => values.rightNow, (rightNow) => onchange({ rightNow })
+					() => values.rightNow, (rightNow) => change({ rightNow })
 				}
 				{@attach chips.item("rightNow")}
 			>
@@ -107,7 +163,7 @@
 		<QuickFilterButton
 			active={values.distanceMetres !== null}
 			drawerOpen={open.distance}
-			onclick={() => (open.distance = true)}
+			onclick={() => openSheet("distance")}
 			{@attach chips.item("distance")}
 		>
 			{t("common.filters.distance.label")}
@@ -115,7 +171,7 @@
 		<QuickFilterButton
 			active={values.positions.length > 0}
 			drawerOpen={open.position}
-			onclick={() => (open.position = true)}
+			onclick={() => openSheet("position")}
 			{@attach chips.item("position")}
 		>
 			{t("common.filters.position.label")}
@@ -141,23 +197,29 @@
 <DistanceQuickFilter
 	bind:open={open.distance}
 	distanceMetres={values.distanceMetres}
-	onapply={(distanceMetres) => onchange({ distanceMetres })}
+	onapply={(distanceMetres) => applySheet("distance", { distanceMetres })}
 />
 <PositionQuickFilter
 	bind:open={open.position}
 	positions={values.positions}
-	onapply={(positions) => onchange({ positions })}
+	onapply={(positions) => applySheet("position", { positions })}
 />
 
 <style>
-	/* Avoid interpolating stale fill colours when appearance loads or a drawer applies. */
-	.conversation-filter-toolbar :global(button[data-slot="button"]) {
+	/* Avoid interpolating stale fill colours when appearance loads or a drawer
+	   applies. The toggles (Favourites, Unread, Online, Right Now) render
+	   data-slot="toggle", the drawer chips data-slot="button"; both need it or
+	   the two kinds of chip animate and fill differently side by side. */
+	.conversation-filter-toolbar :global(button[data-slot="button"]),
+	.conversation-filter-toolbar :global(button[data-slot="toggle"]) {
 		transition-property:
 			color, border-color, box-shadow, opacity, transform, translate;
 	}
 	/* Keep the idle fill stable when the pointer moves to the drawer. */
 	.conversation-filter-toolbar
-		:global(button[data-slot="button"]:not([data-active])) {
+		:global(button[data-slot="button"]:not([data-active])),
+	.conversation-filter-toolbar
+		:global(button[data-slot="toggle"]:not([data-state="on"])) {
 		background-color: var(--secondary);
 	}
 	.conversation-filter-toolbar :global(button[data-active="true"]),

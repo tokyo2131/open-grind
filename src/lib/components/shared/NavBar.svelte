@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import ChatCircleIcon from "phosphor-svelte/lib/ChatCircleIcon";
 	import LightningIcon from "phosphor-svelte/lib/LightningIcon";
@@ -15,14 +16,32 @@
 	import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import {
+		dockSectionForRoute,
+		type DockTab,
+		dockTabForRoute,
+	} from "#lib/components/shared/dock-section.ts";
+	import { claimNavOwnership } from "#lib/components/shared/nav-owner.svelte.ts";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
+	import {
+		recordTabVisit,
+		replayTabStack,
+		tabRestorePlan,
+	} from "#lib/components/shared/tab-stacks.ts";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { getProfileViewBadge } from "#lib/interest/profile-view-badge.svelte.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 	import { appLockStatus } from "#lib/platform/app-lock.svelte.ts";
 	import { startNativeGlassDock } from "#lib/platform/native-glass-dock.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
+	import { scrollCurrentScreenToTop } from "#lib/platform/status-bar-tap.ts";
+	import {
+		navLabelMode,
+		textScaleTierNow,
+	} from "#lib/platform/text-scale-tier.svelte.ts";
+	import { effectiveAppearance } from "#lib/theme/appearance-mode.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
@@ -36,6 +55,7 @@
 		$props();
 
 	const TABS = ["browse", "activity", "inbox", "you"] as const;
+	const labelMode = $derived(navLabelMode(textScaleTierNow()));
 	let dock = $state<HTMLDivElement>();
 	const ios = currentPlatform() === "ios";
 	const nativeEnabled = () =>
@@ -43,11 +63,17 @@
 		preferencesSnapshot().appearance.nativeGlass &&
 		!appLockStatus().enabled &&
 		!softKeyboardShrinksPage();
+	// Only one mounted dock drives the native glass at a time (nav-owner).
+	const ownership = claimNavOwnership();
+	$effect(() => ownership.release);
 	$effect(() => {
-		if (!ios || !dock || !nativeEnabled()) return;
+		if (!ios || !dock || !ownership.owns || !nativeEnabled()) return;
 		return startNativeGlassDock(
 			dock,
-			() => preferencesSnapshot().appearance,
+			() => {
+				const { appearance, appearanceMode } = preferencesSnapshot();
+				return effectiveAppearance(appearance, appearanceMode);
+			},
 			nativeEnabled,
 		);
 	});
@@ -72,33 +98,44 @@
 	const hasUnread = $derived(conversations.hasUnread);
 
 	const taps = untrack(() => getTapsState(ourProfileId));
-	const hasUnseenTaps = $derived(taps.hasUnseen);
-
-	const currentTab = $derived.by(() => {
-		const route = page.route.id ?? "";
-		if (route === "/(protected)/(navbar)/(root)") {
-			return "browse";
-		}
-		if (route === "/(protected)/(navbar)/right-now") {
-			return "activity";
-		}
-		if (route.startsWith("/(protected)/(navbar)/interest")) {
-			return "activity";
-		}
-		if (route === "/(protected)/chat") {
-			return "inbox";
-		}
-		if (route === "/(protected)/(navbar)/settings/(me)") {
-			return "you";
-		}
-		return null;
-	});
-
-	const currentSection = $derived(
-		page.route.id === "/(protected)/chat/[conversationId]"
-			? "inbox"
-			: currentTab,
+	const profileViews = untrack(() => getProfileViewBadge(ourProfileId));
+	const hasUnseenActivity = $derived(
+		taps.hasUnseen || profileViews.hasUnseen,
 	);
+
+	// Data-active highlight. A conversation in the desktop split view keeps
+	// Inbox as the current section without lighting it up.
+	const currentTab = $derived(
+		page.route.id === "/(protected)/chat/[conversationId]"
+			? null
+			: dockTabForRoute(page.route.id),
+	);
+
+	// Exactly one section is always current, including nested settings and
+	// shared screens such as a profile, so the dock never loses its selection.
+	const currentSection = $derived(dockSectionForRoute(page.route.id));
+
+	// Each tab keeps its own navigation stack (tab-stacks.ts): record every
+	// screen against the section it belongs to, so switching away and back
+	// returns to the screen the tab was left on.
+	const TAB_ROOTS: Record<DockTab, readonly string[]> = {
+		browse: ["/"],
+		activity: [
+			"/right-now",
+			"/interest",
+			"/interest/taps",
+			"/interest/views",
+		],
+		inbox: ["/chat"],
+		you: ["/settings"],
+	};
+	$effect(() => {
+		recordTabVisit({
+			tab: currentSection,
+			href: page.url.pathname + page.url.search,
+			roots: TAB_ROOTS[currentSection],
+		});
+	});
 
 	const referenceTabs = [
 		{
@@ -130,31 +167,48 @@
 		keys: () => referenceTabs.map(({ key }) => key),
 		orientation: "horizontal",
 		wrap: "loop",
-		restingKey: () => currentSection ?? "browse",
+		restingKey: () => currentSection,
 	});
 
 	const tabs = new RovingFocusState({
 		keys: () => TABS,
 		orientation: "horizontal",
 		wrap: "loop",
-		restingKey: () => currentSection ?? TABS[0],
+		restingKey: () => currentSection,
 	});
 
 	function tabNavigation({
+		tab,
 		href,
 		landsOn = href,
 	}: {
+		tab: DockTab;
 		href: string;
 		landsOn?: string;
 	}) {
 		return (event: MouseEvent) => {
 			if (!isPlainClick(event)) return;
 
+			if (tab !== currentSection) {
+				const plan = tabRestorePlan({ tab, home: landsOn });
+				if (plan) {
+					event.preventDefault();
+					void replayTabStack({
+						plan,
+						go: (target) => goto(target),
+						current: () => page.url.pathname + page.url.search,
+					});
+					return;
+				}
+			}
+
 			const current = page.url.pathname;
 			if (current === landsOn) {
 				event.preventDefault();
 				if (ios && href === "/") {
 					window.dispatchEvent(new Event("nightgilt-browse-top"));
+				} else if (ios) {
+					scrollCurrentScreenToTop();
 				}
 				return;
 			}
@@ -168,60 +222,62 @@
 
 {#snippet label(text: string)}
 	<span class="label" data-label={text}>
-		<span data-slot="navbar-tab-label" class="max-w-full text-center break-words whitespace-normal"
+		<span
+			data-slot="navbar-tab-label"
+			class="max-w-full text-center break-words whitespace-normal"
 			>{text}</span
 		>
 	</span>
 {/snippet}
 
 {#if ios}
-		<nav
-			{...attachments}
-			data-slot="navbar"
-			aria-label={t("shell.navBar.a11y.navigation")}
-			class="reference-rail fixed inset-x-0 bottom-0 z-50 px-safe pb-fixed-nav"
-			hidden={softKeyboardShrinksPage()}
-			{@attach bottomChrome}
+	<nav
+		{...attachments}
+		data-slot="navbar"
+		aria-label={t("shell.navBar.a11y.navigation")}
+		class="reference-rail fixed inset-x-0 bottom-0 z-50 px-safe pb-fixed-nav"
+		hidden={softKeyboardShrinksPage()}
+		{@attach bottomChrome}
+	>
+		<div
+			role="toolbar"
+			aria-label={t("shell.navBar.a11y.sections")}
+			data-slot="navbar-dock"
+			data-label-mode={labelMode}
+			class="reference-tabs mx-auto grid max-w-120 grid-cols-4"
+			bind:this={dock}
+			{@attach referenceFocus.container}
 		>
-			<div
-				role="toolbar"
-				aria-label={t("shell.navBar.a11y.sections")}
-				data-slot="navbar-dock"
-				class="reference-tabs mx-auto grid max-w-120 grid-cols-4"
-				bind:this={dock}
-				{@attach referenceFocus.container}
-			>
-				{#each referenceTabs as { key, href, icon: Icon, label: tabLabel } (key)}
-					<a
-						{href}
-						data-dock-tab={key}
-						aria-current={currentSection === key
-							? "page"
-							: undefined}
-						data-active={currentSection === key}
-						data-unread={(key === "activity" && hasUnseenTaps) ||
-							(key === "inbox" && hasUnread)}
-						aria-label={t(tabLabel)}
-						onclick={tabNavigation({ href })}
-						{@attach referenceFocus.item(key)}
-					>
-						<span class="relative">
-							<Icon
-								aria-hidden="true"
-								weight="regular"
-								class="size-6"
+			{#each referenceTabs as { key, href, icon: Icon, label: tabLabel } (key)}
+				<a
+					{href}
+					data-dock-tab={key}
+					aria-current={currentSection === key ? "page" : undefined}
+					data-active={currentSection === key}
+					data-unread={(key === "activity" && hasUnseenActivity) ||
+						(key === "inbox" && hasUnread)}
+					aria-label={t(tabLabel)}
+					onclick={tabNavigation({ tab: key, href })}
+					{@attach referenceFocus.item(key)}
+				>
+					<span class="relative">
+						<Icon
+							aria-hidden="true"
+							weight={currentSection === key ? "fill" : "regular"}
+							class="size-6"
+						/>
+						{#if (key === "activity" && hasUnseenActivity) || (key === "inbox" && hasUnread)}
+							<Badge
+								data-slot="navbar-badge"
+								class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
 							/>
-							{#if (key === "activity" && hasUnseenTaps) || (key === "inbox" && hasUnread)}
-								<Badge
-									class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
-								/>
-							{/if}
-						</span>
-						{@render label(t(tabLabel))}
-					</a>
-				{/each}
-			</div>
-		</nav>
+						{/if}
+					</span>
+					{@render label(t(tabLabel))}
+				</a>
+			{/each}
+		</div>
+	</nav>
 {:else}
 	<ProgressiveBlur
 		{...attachments}
@@ -243,6 +299,7 @@
 			role="toolbar"
 			aria-label={t("shell.navBar.a11y.sections")}
 			data-slot="navbar-dock"
+			data-label-mode={labelMode}
 			class={[
 				"dock flex items-center justify-center",
 				{ "ios-dock": ios },
@@ -259,75 +316,48 @@
 					aria-current={currentSection === "browse"
 						? "page"
 						: undefined}
-					onclick={tabNavigation({ href: "/" })}
+					onclick={tabNavigation({ tab: "browse", href: "/" })}
 					{@attach tabs.item("browse")}
 				>
-					<svg
-						viewBox="0 0 24 24"
+					<SquaresFourIcon
 						aria-hidden="true"
-						fill={currentTab === "browse" ? "currentColor" : "none"}
-						stroke="currentColor"
-						stroke-width="1.8"
-					>
-						<rect x="2.8" y="2.8" width="7.5" height="7.5" rx="2" />
-						<rect
-							x="13.7"
-							y="2.8"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-						<rect
-							x="2.8"
-							y="13.7"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-						<rect
-							x="13.7"
-							y="13.7"
-							width="7.5"
-							height="7.5"
-							rx="2"
-						/>
-					</svg>
+						weight={currentTab === "browse" ? "fill" : "regular"}
+						class="size-6"
+					/>
 					{@render label(t("shell.navBar.tabs.browse"))}
 				</a>
 				<a
 					href="/interest"
 					data-dock-tab="activity"
-					data-unread={hasUnseenTaps}
+					data-unread={hasUnseenActivity}
 					aria-label={t("shell.navBar.tabs.activity")}
 					data-active={currentTab === "activity"}
 					aria-current={currentSection === "activity"
 						? "page"
 						: undefined}
 					onclick={tabNavigation({
+						tab: "activity",
 						href: "/interest",
 						landsOn: "/interest/taps",
 					})}
 					{@attach tabs.item("activity")}
 				>
-					<svg
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linejoin="round"
-						fill={currentTab === "activity"
-							? "currentColor"
-							: "none"}
-						><path
-							d="M12 20.5 3.7 12.1C-1 6.9 6.3 1 12 7c5.7-6 13-.1 8.3 5.1Z"
-						/></svg
-					>
-					{@render label(t("shell.navBar.tabs.activity"))}
-					{#if hasUnseenTaps}
-						<Badge
-							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					<span class="relative">
+						<LightningIcon
+							aria-hidden="true"
+							weight={currentTab === "activity"
+								? "fill"
+								: "regular"}
+							class="size-6"
 						/>
-					{/if}
+						{#if hasUnseenActivity}
+							<Badge
+								data-slot="navbar-badge"
+								class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
+							/>
+						{/if}
+					</span>
+					{@render label(t("shell.navBar.tabs.activity"))}
 				</a>
 				<a
 					href="/chat"
@@ -338,32 +368,23 @@
 					aria-current={currentSection === "inbox"
 						? "page"
 						: undefined}
-					onclick={tabNavigation({ href: "/chat" })}
+					onclick={tabNavigation({ tab: "inbox", href: "/chat" })}
 					{@attach tabs.item("inbox")}
 				>
-					<svg
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						fill="none"
-						><path
-							d="M8 17.5c1.4 2 3.9 3.2 7 3.2 1 0 2-.2 3-.5l3.6 1-.9-3.3a6.2 6.2 0 0 0 1.3-3.7c0-2.4-1.4-4.5-3.5-5.7"
-						/><path
-							d="M10 3C5.6 3 2 5.9 2 9.5c0 1.5.6 2.8 1.6 3.9L2.5 17l4-1.2c1.1.4 2.3.7 3.5.7 4.4 0 8-2.9 8-6.5S14.4 3 10 3Z"
-							fill={currentTab === "inbox"
-								? "currentColor"
-								: "none"}
-						/></svg
-					>
-					{@render label(t("shell.navBar.tabs.inbox"))}
-					{#if hasUnread}
-						<Badge
-							class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					<span class="relative">
+						<ChatCircleIcon
+							aria-hidden="true"
+							weight={currentTab === "inbox" ? "fill" : "regular"}
+							class="size-6"
 						/>
-					{/if}
+						{#if hasUnread}
+							<Badge
+								data-slot="navbar-badge"
+								class="absolute -end-1 -top-0.5 size-2 rounded-full p-0"
+							/>
+						{/if}
+					</span>
+					{@render label(t("shell.navBar.tabs.inbox"))}
 				</a>
 			</div>
 			<a
@@ -372,7 +393,7 @@
 				data-active={currentTab === "you"}
 				aria-label={t("shell.navBar.tabs.you")}
 				aria-current={currentSection === "you" ? "page" : undefined}
-				onclick={tabNavigation({ href: "/settings" })}
+				onclick={tabNavigation({ tab: "you", href: "/settings" })}
 				{@attach tabs.item("you")}
 			>
 				{#if ios}
@@ -453,6 +474,13 @@
 			);
 			--nightgilt-dock-backdrop: var(--bd-rail);
 		}
+	}
+	/* WebKit can paint backdrop-filter as the element's square box on a
+	   transformed or composited ancestor. Clip the pill so only the rounded
+	   capsule is ever frosted, never a rectangle behind it. */
+	.reference-tabs,
+	.ios-dock {
+		clip-path: inset(0 round 9999px);
 	}
 	.reference-tabs:global([data-native-painted]) {
 		/* Leave the routing links and hit targets in place, but paint no fallback. */
@@ -574,6 +602,13 @@
 
 	.label {
 		@apply flex max-w-full flex-col items-center;
+	}
+
+	/* §19 adaptive labels: icon-only at the accessibility text sizes. The
+	   tab's aria-label still names it; the visible text is dropped so the
+	   dock keeps one row and never covers the content it floats over. */
+	[data-label-mode="icon"] .label {
+		@apply sr-only;
 	}
 
 	.label::after {

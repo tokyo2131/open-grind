@@ -221,7 +221,7 @@ describe("MediaImage", () => {
 
 		expect(image.getAttribute("src")).toBe(TRANSPARENT_PIXEL);
 		expect(image.classList).toContain("bg-muted");
-		expect(image.classList).not.toContain("animate-pulse");
+		expect(image.classList).not.toContain("motion-safe:animate-pulse");
 	});
 
 	it("pulses a skeleton only while its source is loading", async () => {
@@ -229,7 +229,7 @@ describe("MediaImage", () => {
 
 		expect(image.getAttribute("src")).toBe(SRC);
 		expect(image.classList).toContain("bg-muted");
-		expect(image.classList).toContain("animate-pulse");
+		expect(image.classList).toContain("motion-safe:animate-pulse");
 	});
 
 	it("drops the skeleton tone once loaded so a transparent image shows through", async () => {
@@ -238,7 +238,7 @@ describe("MediaImage", () => {
 		await loadedImage(image, 256);
 
 		expect(image.classList).not.toContain("bg-muted");
-		expect(image.classList).not.toContain("animate-pulse");
+		expect(image.classList).not.toContain("motion-safe:animate-pulse");
 		expect(image.classList).toContain("object-contain");
 	});
 
@@ -443,7 +443,7 @@ describe("MediaImage", () => {
 
 		expect(image.getAttribute("src")).toBe(SRC);
 		expect(image.classList).not.toContain("bg-muted");
-		expect(image.classList).not.toContain("animate-pulse");
+		expect(image.classList).not.toContain("motion-safe:animate-pulse");
 	});
 
 	it("holds an off-screen source that loaded before back until it comes into view", async () => {

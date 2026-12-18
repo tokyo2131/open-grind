@@ -14,7 +14,6 @@ export const csr = true;
 export const load: LayoutLoad = async ({ url }) => {
 	await hydrateUpdateCapability();
 	await hydrateDesktopEntryState();
-	await hydrateDisguiseState();
 	await hydrateIosDelivery();
 	const onboardingComplete = __SCREENSHOTS__
 		? !screenshotScene.onboarding
@@ -29,4 +28,7 @@ export const load: LayoutLoad = async ({ url }) => {
 	if (onboardingComplete && url.pathname === "/onboarding") {
 		redirect(303, "/");
 	}
+	// The icon/settings control is outside onboarding. Do not make the
+	// first-run permission flow wait on an unrelated native read.
+	if (onboardingComplete) await hydrateDisguiseState();
 };

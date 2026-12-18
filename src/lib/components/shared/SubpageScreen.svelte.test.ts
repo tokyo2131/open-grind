@@ -58,7 +58,7 @@ describe("SubpageScreen", () => {
 
 		renderAt("/settings/account");
 
-		expect(document.title).toBe("Account Settings — Open Grind");
+		expect(document.title).toBe("Account Settings — Nightgilt");
 	});
 
 	it("leaves an unlisted route untitled and goes back to the parent", () => {

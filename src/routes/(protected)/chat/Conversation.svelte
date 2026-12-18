@@ -3,6 +3,7 @@
 	import BellIcon from "phosphor-svelte/lib/BellIcon";
 	import BellSimpleSlashIcon from "phosphor-svelte/lib/BellSimpleSlashIcon";
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
+	import EyeSlashIcon from "phosphor-svelte/lib/EyeSlashIcon";
 	import PushPinIcon from "phosphor-svelte/lib/PushPinIcon";
 	import PushPinSlashIcon from "phosphor-svelte/lib/PushPinSlashIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
@@ -40,11 +41,13 @@
 		conversation,
 		selection = null,
 		onEnterSelection,
+		onRequestHide,
 		onRequestDelete,
 	}: {
 		conversation: Conversation;
 		selection?: SelectionSet<string> | null;
 		onEnterSelection?: () => void;
+		onRequestHide?: () => void;
 		onRequestDelete?: () => void;
 	} = $props();
 
@@ -63,7 +66,7 @@
 	let contextMenuUsed = $state(false);
 	let contextMenuOpen = $state(false);
 	let pressedByTouch = false;
-	let deleteChosen = false;
+	let actionOnClose: (() => void) | undefined;
 	let trigger: HTMLElement | null = $state(null);
 
 	function togglePinned() {
@@ -84,10 +87,10 @@
 		selection?.toggle(conversationId);
 	}
 
-	function requestDeleteOnceMenuCloses() {
-		if (!deleteChosen) return;
-		deleteChosen = false;
-		onRequestDelete?.();
+	function finishMenuAction() {
+		const action = actionOnClose;
+		actionOnClose = undefined;
+		action?.();
 	}
 	function openMenuAt({ x, y }: PagePoint) {
 		trigger?.dispatchEvent(
@@ -268,7 +271,7 @@
 		{#if contextMenuUsed}
 			<ContextMenu.Content
 				class="w-48"
-				onCloseAutoFocus={requestDeleteOnceMenuCloses}
+				onCloseAutoFocus={finishMenuAction}
 			>
 				<ContextMenu.Item onSelect={togglePinned}>
 					{#if conversation.data.pinned}
@@ -288,10 +291,18 @@
 						{t("chat.conversations.row.actions.mute")}
 					{/if}
 				</ContextMenu.Item>
+				{#if onRequestHide}
+					<ContextMenu.Item
+						onSelect={() => (actionOnClose = onRequestHide)}
+					>
+						<EyeSlashIcon weight="fill" class="size-5" />
+						{t("chat.conversations.hidden.hide")}
+					</ContextMenu.Item>
+				{/if}
 				<ContextMenu.Separator />
 				<ContextMenu.Item
 					variant="destructive"
-					onSelect={() => (deleteChosen = true)}
+					onSelect={() => (actionOnClose = onRequestDelete)}
 				>
 					<TrashIcon class="size-5" />
 					{t("common.actions.delete")}

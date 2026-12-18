@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
+
 const {
 	getConversationMock,
 	sendMessageMock,
@@ -19,6 +21,7 @@ vi.mock("#lib/entitlements/bypass.svelte.ts", () => ({
 	reportRefusedDespiteBypass: reportRefusedMock,
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: true }),
 }));
 vi.mock("#lib/api/messaging/conversations.ts", () => ({
@@ -188,6 +191,7 @@ describe("ConversationState send failures", () => {
 
 		expect(state.messages[0]?.status).toBe("error");
 		expect(state.messages[0]?.sendError).toBe(rejection);
+		expect(state.messages[0]?.sendFailurePhase).toBe("submission");
 		expect(console.error).toHaveBeenCalledWith(
 			"Failed to send message (urn:gr:err:unauthorized_action)",
 			rejection,
@@ -523,7 +527,25 @@ describe("ConversationState send failures", () => {
 		await flush();
 
 		expect(state.messages[0]?.status).toBe("error");
+		expect(state.messages[0]?.sendFailurePhase).toBe("preparation");
 		expect(sent).toEqual([]);
+		expect(sendMessageMock).not.toHaveBeenCalled();
+	});
+
+	it("never submits an attachment prepared after the account reset", async () => {
+		const sent = sendAfterUploads();
+		const { draft, upload } = uploadingPhoto();
+		const state = create();
+		await flush();
+
+		state.send([draft]);
+		await flush();
+		clearAccountCaches();
+		upload.resolve(uploaded);
+		await flush();
+
+		expect(sent).toEqual([]);
+		expect(sendMessageMock).not.toHaveBeenCalled();
 	});
 
 	it("still sends a photo whose upload finishes after the chat closed", async () => {

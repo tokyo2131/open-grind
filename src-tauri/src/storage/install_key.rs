@@ -13,7 +13,7 @@ use super::private_file::replace_private;
 #[cfg(target_os = "ios")]
 use super::sealed::SealedStore;
 use super::sealed::SealingKey;
-use super::ACCOUNTS;
+use super::IOS_INSTALL_ACCOUNTS as ACCOUNTS;
 
 const KEY_FILE: &str = "keychain.key";
 

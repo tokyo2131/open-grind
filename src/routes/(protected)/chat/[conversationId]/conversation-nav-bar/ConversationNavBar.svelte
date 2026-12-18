@@ -6,16 +6,32 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { looksLikeIos } from "#lib/platform/os.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
+	import { getMessageJump } from "../messages/jump-to-message";
 	import ConversationCalls from "./ConversationCalls.svelte";
+	import ConversationHistorySearch from "./ConversationHistorySearch.svelte";
 	import ConversationNavBarProfile from "./ConversationNavBarProfile.svelte";
+	import SavedChatDialog from "./SavedChatDialog.svelte";
 
 	const testRelay = import.meta.env.DEV
 		? import.meta.env.VITE_NIGHTGILT_TEST_CALL_RELAY
 		: undefined;
 	const relay = testRelayFrom(testRelay);
+	let {
+		loadEarlier,
+		olderHistoryTarget = $bindable(null),
+	}: {
+		loadEarlier: () => Promise<boolean>;
+		olderHistoryTarget?: HTMLDivElement | null;
+	} = $props();
 	const conversationState = $derived(getConversationState()());
+	const conversationKey = $derived(
+		`${conversationState.ourProfileId}:${conversationState.conversationId}`,
+	);
+	const jump = getMessageJump();
+	let searching = $state(false);
 </script>
 
 <ProgressiveBlur
@@ -34,12 +50,44 @@
 	>
 		<ArrowLeftIcon size={32} />
 	</BackLink>
+	<div class="contents" bind:this={olderHistoryTarget}></div>
 	{#if conversationState.profile !== null}
-		<ConversationNavBarProfile profile={conversationState.profile} />
-		{#if relay}
-			{#key conversationState.conversationId}
+		{#if !searching}
+			{#if looksLikeIos()}
+				{#key conversationKey}
+					<SavedChatDialog
+						conversationId={conversationState.conversationId}
+						ourProfileId={conversationState.ourProfileId}
+						peerId={conversationState.profile.profileId}
+						messages={conversationState.messages}
+						hasEarlier={conversationState.pageKey !== null}
+						loadingEarlier={conversationState.loadingMore}
+						{loadEarlier}
+						ready={!conversationState.loading &&
+							!conversationState.error &&
+							!conversationState.refreshFailed}
+					/>
+				{/key}
+			{/if}
+		{/if}
+		{#key conversationKey}
+			<ConversationHistorySearch
+				messages={conversationState.messages}
+				hasEarlier={conversationState.pageKey !== null}
+				loadingEarlier={conversationState.loadingMore}
+				{loadEarlier}
+				{jump}
+				bind:open={searching}
+			/>
+		{/key}
+		{#if relay && !searching}
+			{#key conversationKey}
 				<ConversationCalls {relay} />
 			{/key}
+		{/if}
+		{#if !searching}
+			<!-- Keep visual and focus order aligned: the profile link leads into messages. -->
+			<ConversationNavBarProfile profile={conversationState.profile} />
 		{/if}
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>

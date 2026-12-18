@@ -85,7 +85,7 @@ test("Grindr refusing the app version asks once to update, and the update toast 
 	await cascade.start();
 	await onlineFilter.click();
 	await expect(
-		dialog.getByRole("heading", { name: "Update Open Grind" }),
+		dialog.getByRole("heading", { name: "Update Nightgilt", exact: true }),
 	).toBeVisible();
 
 	await page.evaluate(async (module) => {

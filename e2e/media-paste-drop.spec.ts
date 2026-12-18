@@ -186,6 +186,72 @@ test.describe("pasting and dropping media", () => {
 		await expect(page.locator(MESSAGE_ROW)).toHaveCount(rows);
 	});
 
+	test("a cancelled iPhone preview cannot show a failure over the next photo", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 700 });
+		await page.addInitScript(() => {
+			const original = Reflect.get(HTMLImageElement.prototype, "decode");
+			let holdFirst = true;
+			HTMLImageElement.prototype.decode = function () {
+				if (!holdFirst || !this.src.startsWith("data:image/"))
+					return original.call(this);
+				holdFirst = false;
+				return new Promise<void>((_resolve, reject) => {
+					Object.assign(window, {
+						__failClosedMediaPreview: () =>
+							reject(new Error("old fictional decode failed")),
+					});
+				});
+			};
+		});
+		await installTauriShim(page, { platform: "ios" });
+		await page.goto(DEMO_CONVERSATION);
+		await page.locator(MESSAGE_ROW).first().waitFor();
+		const before = await page.locator(MESSAGE_ROW).count();
+		await paste(page, PNG);
+		const dialog = sendDialog(page);
+		await expect(dialog).toBeVisible();
+		await page.waitForFunction(() =>
+			Reflect.has(window, "__failClosedMediaPreview"),
+		);
+		await dialog
+			.getByRole("button", { name: "Cancel", exact: true })
+			.click();
+		await expect(dialog).toHaveCount(0);
+		await paste(page, await drawnPhoto(page, { width: 120, height: 60 }));
+		await expect(dialog.getByRole("img")).toBeVisible();
+
+		const notices = await page.evaluate(async () => {
+			const seen: string[] = [];
+			const collect = () => {
+				for (const toast of document.querySelectorAll(
+					"[data-sonner-toast]",
+				))
+					seen.push(toast.textContent ?? "");
+			};
+			const observer = new MutationObserver(collect);
+			observer.observe(document.body, { childList: true, subtree: true });
+			const fail = Reflect.get(
+				window,
+				"__failClosedMediaPreview",
+			) as () => void;
+			fail();
+			await new Promise((resolve) => setTimeout(resolve, 350));
+			collect();
+			observer.disconnect();
+			return seen;
+		});
+
+		expect(notices.join("\n")).not.toContain("Couldn’t read that photo");
+		await expect(dialog.getByRole("img")).toBeVisible();
+		await dialog
+			.getByRole("button", { name: "Cancel", exact: true })
+			.click();
+		await expect(dialog).toHaveCount(0);
+		await expect(page.locator(MESSAGE_ROW)).toHaveCount(before);
+	});
+
 	test("a single preview opens at the photo's shape, before the preview decodes", async ({
 		page,
 	}) => {

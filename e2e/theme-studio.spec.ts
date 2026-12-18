@@ -72,3 +72,61 @@ test("previews, saves and reloads a custom palette without changing other prefer
 		.poll(() => storedPreferences(page))
 		.toMatchObject({ appearance: { savedThemes: [] } });
 });
+
+test("switches Light, Dark, and System without rewriting the selected custom theme", async ({
+	page,
+}) => {
+	await installTauriShim(page, { platform: "ios" });
+	await page.emulateMedia({ colorScheme: "light" });
+	const theme = {
+		id: "saved-test-theme",
+		name: "Saved test theme",
+		accent: "#1c6ca3",
+		background: "#123456",
+		glass: "#ddeeaa",
+	};
+	const appearance = {
+		preset: "custom",
+		accent: theme.accent,
+		background: theme.background,
+		glass: theme.glass,
+		nativeGlass: true,
+		activeThemeId: theme.id,
+		savedThemes: [theme],
+	};
+	await seedPreferences(page, { preferences: { appearance } });
+	await page.goto("/settings/app/display");
+	const html = page.locator("html");
+	const appearanceRadio = (name: string) =>
+		page.getByRole("radio", { name, exact: true });
+	await expect(appearanceRadio("Theme Studio palette")).toBeChecked();
+	await expect(html).toHaveCSS("--primary", theme.accent);
+
+	for (const [name, mode] of [
+		["Light", "light"],
+		["Dark", "dark"],
+	] as const) {
+		await appearanceRadio(name).check();
+		await expect(html).toHaveCSS("color-scheme", mode);
+		await expect
+			.poll(() => storedPreferences(page))
+			.toMatchObject({ appearanceMode: mode, appearance });
+	}
+
+	await appearanceRadio("System").check();
+	await expect(html).toHaveCSS("color-scheme", "light");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect(html).toHaveCSS("color-scheme", "dark");
+	await expect
+		.poll(() => storedPreferences(page))
+		.toMatchObject({ appearanceMode: "system", appearance });
+	await page.reload();
+	await expect(appearanceRadio("System")).toBeChecked();
+	await expect(html).toHaveCSS("color-scheme", "dark");
+
+	await appearanceRadio("Theme Studio palette").check();
+	await expect(html).toHaveCSS("--primary", theme.accent);
+	await expect(
+		page.getByRole("button", { name: theme.name }),
+	).toHaveAttribute("aria-pressed", "true");
+});

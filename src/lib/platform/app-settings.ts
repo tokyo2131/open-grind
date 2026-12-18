@@ -16,7 +16,12 @@ export function canOpenAppSettings(): boolean {
 
 export function openAppSettings(): void {
 	if (!canOpenAppSettings()) return;
-	void invoke("open_app_settings").catch(console.error);
+	void requestOpenAppSettings().catch(console.error);
+}
+
+export async function requestOpenAppSettings(): Promise<void> {
+	if (!canOpenAppSettings()) return;
+	await invoke("open_app_settings");
 }
 
 export function microphoneSettings(): (() => void) | null {

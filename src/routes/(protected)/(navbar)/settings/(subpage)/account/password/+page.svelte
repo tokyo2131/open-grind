@@ -7,11 +7,18 @@
 	import SaveChangesBar from "#lib/components/shared/SaveChangesBar.svelte";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { credentialFormScope } from "../credential-form-scope.svelte";
 
 	let currentPassword = $state("");
 	let newPassword = $state("");
 	let confirmPassword = $state("");
 	let saving = $state(false);
+	function clearDraft() {
+		currentPassword = "";
+		newPassword = "";
+		confirmPassword = "";
+	}
+	const scope = credentialFormScope(clearDraft);
 
 	const dirty = $derived(
 		currentPassword !== "" || newPassword !== "" || confirmPassword !== "",
@@ -32,15 +39,16 @@
 	);
 
 	async function save() {
-		if (saving || !ready) return;
+		const scopeAtSave = scope.capture();
+		if (saving || !ready || scopeAtSave === null) return;
 		saving = true;
 		try {
 			await updatePassword({ currentPassword, newPassword });
-			currentPassword = "";
-			newPassword = "";
-			confirmPassword = "";
+			if (!scope.current(scopeAtSave)) return;
+			clearDraft();
 			toast.success(t("settings.account.passwordForm.saved"));
 		} catch (error) {
+			if (!scope.current(scopeAtSave)) return;
 			showErrorToast({
 				label: t("settings.account.passwordForm.errors.saveFailed"),
 				error,
@@ -61,7 +69,7 @@
 	<p class="px-1 text-sm text-muted-foreground">
 		{t("settings.account.passwordForm.description")}
 	</p>
-	<fieldset disabled={saving} class="contents">
+	<fieldset disabled={saving || !scope.allowed()} class="contents">
 		<Field label={t("settings.account.passwordForm.current")}>
 			{#snippet control({ id })}
 				<Input
@@ -104,7 +112,7 @@
 	{#if dirty}
 		<SaveChangesBar
 			{saving}
-			disabled={!ready}
+			disabled={!ready || !scope.allowed()}
 			onclick={() => void save()}
 		/>
 	{/if}

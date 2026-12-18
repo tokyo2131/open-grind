@@ -11,6 +11,7 @@
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { helperState } from "#lib/push/helper.ts";
+	import { deliversDirectlyOnIos } from "#lib/push/ios-delivery.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import LanguageSetting from "./LanguageSetting.svelte";
 	import { updateSettingsOffered } from "./updates/update-settings-offered";
@@ -38,7 +39,7 @@
 		}
 	});
 
-	const notificationsDescription = $derived.by((): PlainMessageKey | null => {
+	const notificationsDescription = $derived.by((): PlainMessageKey => {
 		switch (currentPlatform()) {
 			case "android":
 				return "settings.app.sectionDescriptions.notifications.android";
@@ -47,9 +48,14 @@
 			case "linux":
 				return "settings.app.sectionDescriptions.notifications.desktop";
 			case "ios":
+				// The row stays on iOS whatever the helper or the delivery
+				// path answers: the page explains the state, so hiding the
+				// entry point left people with no way to reach it.
+				if (deliversDirectlyOnIos())
+					return "settings.app.sectionDescriptions.notifications.android";
 				return helperApplies
 					? "settings.notifications.helper.title"
-					: null;
+					: "settings.app.sectionDescriptions.notifications.ios";
 		}
 	});
 
@@ -77,15 +83,11 @@
 				: t("settings.app.sectionDescriptions.display.withoutHaptics"),
 			href: "/settings/app/display",
 		},
-		...(notificationsDescription === null
-			? []
-			: [
-					{
-						title: t("settings.subpage.titles.notifications"),
-						description: t(notificationsDescription),
-						href: "/settings/app/notifications",
-					},
-				]),
+		{
+			title: t("settings.subpage.titles.notifications"),
+			description: t(notificationsDescription),
+			href: "/settings/app/notifications",
+		},
 		{
 			title: t("settings.app.sections.privacy"),
 			description: t("settings.app.sectionDescriptions.privacy"),
@@ -165,7 +167,7 @@
 	href: string;
 })}
 	{@const id = `${rowId}-${href.slice(href.lastIndexOf("/") + 1)}`}
-	<Item.Root variant="outline">
+	<Item.Root variant="outline" data-settings-navigation-row>
 		{#snippet child({ props })}
 			<a
 				{href}
@@ -195,7 +197,7 @@
 		{@render linkItem(subscreen)}
 	{/each}
 	<span role="separator"></span>
-	<Item.Root variant="outline">
+	<Item.Root variant="outline" data-settings-navigation-row>
 		{#snippet child({ props })}
 			<Link
 				href={PRIVACY_POLICY}
@@ -214,12 +216,3 @@
 		href: CREDITS,
 	})}
 </div>
-
-<style>
-	[data-ios-list] > :global([data-slot="item"]) {
-		min-height: 48px;
-		border-width: 0 0 1px;
-		border-color: var(--border);
-		border-radius: 0;
-	}
-</style>

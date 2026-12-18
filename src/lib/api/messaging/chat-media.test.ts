@@ -15,6 +15,7 @@ vi.mock("#lib/api/transport.ts", async (importOriginal) => ({
 	fetchRest: fetchRestMock,
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import {
 	addMediaToDrawer,
@@ -94,6 +95,52 @@ afterEach(() => {
 });
 
 describe("addMediaToDrawer", () => {
+	it("never uploads an inspected file into a replacement account", async () => {
+		backend();
+		const inspected = Promise.withResolvers<MediaFileInspection>();
+		invokeMock.mockImplementationOnce(() => inspected.promise);
+		const action = Promise.allSettled([addMediaToDrawer(pickedMedia)]);
+		expect(invokeMock).toHaveBeenCalledWith(
+			"inspect_media_file",
+			expect.anything(),
+		);
+		clearAccountCaches();
+		inspected.resolve(photo);
+		const [result] = await action;
+		expect(uploadCall()).toBeUndefined();
+		expect(fetchRestMock).not.toHaveBeenCalled();
+		expect(result?.status).toBe("rejected");
+	});
+
+	it("never adds an old account’s already uploaded media ID to a replacement drawer", async () => {
+		backend();
+		const uploaded = Promise.withResolvers<object>();
+		const response = uploadResponse({
+			status: 200,
+			body: { mediaId: 910_001, url: uploadedUrl, mediaHash: "hash-1" },
+		});
+		invokeMock
+			.mockImplementationOnce(() => Promise.resolve(photo))
+			.mockImplementationOnce(() =>
+				Promise.resolve({
+					profileId: 42,
+					expiresAt: null,
+					stale: false,
+				}),
+			)
+			.mockImplementationOnce(() => uploaded.promise);
+		const action = Promise.allSettled([addMediaToDrawer(pickedMedia)]);
+		await vi.waitFor(() => expect(uploadCall()).toBeDefined());
+		clearAccountCaches();
+		uploaded.resolve({
+			response,
+			sha256: "a".repeat(64),
+			bodySize: photo.size,
+		});
+		const [result] = await action;
+		expect(fetchRestMock).not.toHaveBeenCalled();
+		expect(result?.status).toBe("rejected");
+	});
 	it("streams the picked photo as the raw body, saves it to the drawer and returns it as the JPEG it was re-encoded to", async () => {
 		vi.spyOn(Date, "now").mockReturnValue(1_720_000_000_000);
 		backend();

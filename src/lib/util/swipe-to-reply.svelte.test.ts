@@ -107,6 +107,37 @@ describe("SwipeToReply", () => {
 		expect(onReply).not.toHaveBeenCalled();
 	});
 
+	it("does not let a second finger release an armed reply", () => {
+		const { swipe, onReply } = swipeToReply({ reducedMotion: true });
+		drag(swipe, { x: TRIGGER_DISTANCE_PX + 20 });
+		expect(swipe.armed).toBe(true);
+
+		const second = pointer({ pointerId: 2, isPrimary: false });
+		swipe.handlers.onpointerdown?.(second as never);
+		swipe.handlers.onpointerup?.(second as never);
+		swipe.handlers.onpointerup?.(pointer() as never);
+
+		expect(onReply).not.toHaveBeenCalled();
+		expect(swipe.armed).toBe(false);
+		expect(swipe.deltaX).toBe(0);
+
+		drag(swipe, { x: TRIGGER_DISTANCE_PX + 20 });
+		swipe.handlers.onpointerup?.(pointer() as never);
+		expect(onReply).toHaveBeenCalledOnce();
+	});
+
+	it("ignores a secondary touch even when the first finger began outside the message", () => {
+		const { swipe, onReply, onArm } = swipeToReply();
+		const second = { pointerId: 2, isPrimary: false };
+		swipe.handlers.onpointerdown?.(pointer(second) as never);
+		const moved = pointer({ ...second, clientX: TRIGGER_DISTANCE_PX + 20 });
+		swipe.handlers.onpointermove?.(moved as never);
+		swipe.handlers.onpointerup?.(moved as never);
+
+		expect(onReply).not.toHaveBeenCalled();
+		expect(onArm).not.toHaveBeenCalled();
+	});
+
 	it("drags in the opposite direction for an outgoing message", () => {
 		const { swipe, onReply } = swipeToReply({ direction: "left" });
 

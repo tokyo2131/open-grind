@@ -10,14 +10,17 @@
 	import type { DiscreetPostData } from "#lib/model/right-now/feed.ts";
 	import PostHeadline from "./PostHeadline.svelte";
 	import RightNowPostPhoto from "./RightNowPostPhoto.svelte";
+	import RightNowSendRequest from "./RightNowSendRequest.svelte";
 
 	let {
 		post,
 		own,
+		canRequest = false,
 		onreport,
 	}: {
 		post: DiscreetPostData;
 		own: boolean;
+		canRequest?: boolean;
 		onreport: (() => Promise<void>) | null;
 	} = $props();
 
@@ -79,12 +82,18 @@
 		{#if photo}
 			<RightNowPostPhoto media={photo} {own} />
 		{/if}
-		<div class="flex min-h-8 items-center">
+		<div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
 			<RightNowPostMeta
 				posted={post.posted}
 				distance={post.distance}
 				hosting={post.hosting}
 			/>
+			{#if canRequest && !own}
+				<RightNowSendRequest
+					postId={post.id}
+					expiresAt={post.expiration}
+				/>
+			{/if}
 		</div>
 	</div>
 </article>

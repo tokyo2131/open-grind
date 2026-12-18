@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { collapsed } = vi.hoisted(() => ({ collapsed: { current: false } }));
@@ -84,4 +84,24 @@ describe("ConversationsSelectionBar", () => {
 		expect(button("Selection actions")).not.toBeNull();
 		expect(button("Pin selected")).toBeNull();
 	});
+});
+
+it("offers the mobile hide action separately from delete", async () => {
+	const onHide = vi.fn();
+	const onDelete = vi.fn();
+	render(ConversationsSelectionBar, {
+		count: 1,
+		allPinned: false,
+		allMuted: false,
+		onPin: vi.fn(),
+		onMute: vi.fn(),
+		onDelete,
+		onHide,
+		onClose: vi.fn(),
+	});
+	await fireEvent.click(
+		screen.getByRole("button", { name: "Hide selected from Inbox" }),
+	);
+	expect(onHide).toHaveBeenCalledOnce();
+	expect(onDelete).not.toHaveBeenCalled();
 });

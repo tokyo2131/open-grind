@@ -21,6 +21,7 @@
 		ZOOM_SVG,
 	} from "#lib/util/photoswipe/index.ts";
 	import { applyProfilePhotoReply } from "#lib/util/photoswipe/profile-photo-reply.ts";
+	import { retireLightbox } from "#lib/util/photoswipe/retire.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { devicePixelHeight } from "./device-pixel-height";
 	import ImageCarouselItem from "./ImageCarouselItem.svelte";
@@ -72,13 +73,13 @@
 	}
 
 	$effect(() => {
-		if (!gallery) return;
+		if (!gallery || covered) return;
 		let disposed = false;
 		let lightbox: PhotoSwipeLightbox | undefined;
 		let stopOpenTracking: (() => void) | undefined;
 		import("photoswipe/lightbox")
 			.then(({ default: PhotoSwipeLightbox }) => {
-				if (disposed || !gallery) return;
+				if (disposed || !gallery || covered) return;
 				lightbox = new PhotoSwipeLightbox({
 					gallery,
 					children: ".item[href]",
@@ -155,8 +156,9 @@
 			.catch((error) => console.error(error));
 		return () => {
 			disposed = true;
-			lightbox?.destroy();
+			if (lightbox) retireLightbox(lightbox);
 			stopOpenTracking?.();
+			if (viewer === lightbox) viewer = undefined;
 		};
 	});
 

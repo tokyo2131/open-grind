@@ -342,6 +342,25 @@ describe("dynamic message refresh", () => {
 		refresh.destroy();
 	});
 
+	it("settles a cooldown renewal when the conversation is destroyed without fetching again", async () => {
+		const { refresh } = start([message({ id: "young", ageMinutes: 1 })]);
+		await settle();
+		await refresh.renewMedia();
+		const afterDestroy = vi.fn();
+		void refresh.renewMedia().then(afterDestroy);
+		await settle();
+		expect(afterDestroy).not.toHaveBeenCalled();
+
+		refresh.destroy();
+		await settle();
+
+		expect(afterDestroy).toHaveBeenCalledOnce();
+		await vi.advanceTimersByTimeAsync(2 * MINUTE);
+		await expect(refresh.renewMedia()).resolves.toBeUndefined();
+		expect(refreshMessagesByIdMock).toHaveBeenCalledTimes(1);
+		expect(reconcileMock).toHaveBeenCalledTimes(1);
+	});
+
 	it("settles a requested renewal only once its answer is applied", async () => {
 		const young = message({ id: "young", ageMinutes: 1, text: "before" });
 		const answer = deferred<{ messages: unknown[] }>();

@@ -29,7 +29,7 @@ const LIGHTBOX = ".pswp";
 const LIGHTBOX_PHOTO = ".pswp__img:not(.pswp__img--placeholder)";
 const OPEN_PHOTO = "Open photo";
 const NOT_OPEN_PHOTO = /^(?!Open photo$)/;
-const NOT_REPORT_POST = /^(?!Report post$)/;
+const NOT_DISCREET_ACTION = /^(?!(?:Report post|Ask to chat)$)/u;
 const DEMO_DISCREET_POSTS = 2;
 const ORDERED_DISTANCES_CHECKED = 10;
 const SCROLLED_TOP = 1200;
@@ -85,7 +85,7 @@ test.describe("the demo feed", () => {
 			.waitFor({ timeout: RIGHT_NOW_FEED_TIMEOUT });
 	});
 
-	test("posts show their headlines, and discreet posts offer no link or button but their photo and Report", async ({
+	test("demo discreet posts stay anonymous and offer only their photo, Report and Ask to chat", async ({
 		page,
 	}) => {
 		await expect(
@@ -106,10 +106,13 @@ test.describe("the demo feed", () => {
 		for (const card of await discreet.all()) {
 			await expect(card.getByRole("heading")).not.toBeEmpty();
 			await expect(
-				card.getByRole("button", { name: "Report post" }),
+				card.getByRole("button", { name: "Report post", exact: true }),
 			).toHaveCount(1);
 			await expect(
-				card.getByRole("button", { name: NOT_REPORT_POST }),
+				card.getByRole("button", { name: "Ask to chat", exact: true }),
+			).toHaveCount(1);
+			await expect(
+				card.getByRole("button", { name: NOT_DISCREET_ACTION }),
 			).toHaveCount(0);
 			await expect(
 				card.getByRole("link", { name: NOT_OPEN_PHOTO }),

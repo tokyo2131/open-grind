@@ -57,11 +57,11 @@ export class SentinelPaging {
 		}
 	}
 
-	retry(): void {
+	retry(): Promise<void> {
 		this.#cancelRetry();
 		this.failure = null;
 		this.#consecutiveFailures = 0;
-		void this.run();
+		return this.run();
 	}
 
 	rearm(): void {

@@ -103,7 +103,7 @@ export const failureLabels = {
 	relayServerUnavailable:
 		"Open Grind’s server isn’t answering. Try again later.",
 	relayServerUnverified:
-		"Open Grind’s server failed its security check, so Open Grind sent it nothing.",
+		"Open Grind’s server failed its security check, so Nightgilt sent it nothing.",
 	relayDestinationRejected:
 		"Open Grind’s server can’t deliver to your UnifiedPush app. Try another UnifiedPush app.",
 	relayDestinationFull:
@@ -115,7 +115,7 @@ export const failureLabels = {
 	relayStoppedAction: "Set up",
 	relayStoppedUnverified:
 		"Fast Mode stopped because Open Grind’s server failed its security check.",
-	relayStoppedOutdated: "Update Open Grind to keep Fast Mode notifications.",
+	relayStoppedOutdated: "Update Nightgilt to keep Fast Mode notifications.",
 	relayUpdateAction: "Update",
 };
 

@@ -10,6 +10,7 @@
 		APP_LOCK_OFF,
 		appLockFailure,
 		type AppLockStatus,
+		appLockWaitSeconds,
 		disableAppPin,
 		readAppLockStatus,
 		setAppBiometrics,
@@ -19,8 +20,10 @@
 		deleteDigit,
 		pinDraft,
 		type PinDraft,
-		rejectPin,
+		pinLength,
+		type PinLength,
 		typeDigit,
+		withLength,
 	} from "#lib/platform/pin-flow.ts";
 
 	type Mode = "idle" | "create" | "change" | "disable" | "biometrics";
@@ -37,7 +40,9 @@
 	const prompt = $derived.by(() => {
 		switch (draft.stage.name) {
 			case "choose":
-				return t("settings.app.pin.choose");
+				return t("settings.app.pin.chooseLength", {
+					digits: String(draft.length),
+				});
 			case "confirm":
 			case "confirmReplacement":
 				return t("settings.app.pin.confirm");
@@ -49,19 +54,40 @@
 	});
 
 	onMount(() => {
-		void readAppLockStatus().then((next) => {
-			status = next;
-			ready = true;
-		}).catch(() => { message = t("settings.app.pin.statusUnavailable"); });
+		void readAppLockStatus()
+			.then((next) => {
+				status = next;
+				ready = true;
+			})
+			.catch(() => {
+				message = t("settings.app.pin.statusUnavailable");
+			});
 	});
+
+	// The current PIN is typed at its saved length; a new one at the length
+	// the user picks (4 by default, 6 for a stronger PIN).
+	const choosingLength = $derived(
+		(draft.stage.name === "choose" || draft.stage.name === "replacement") &&
+			draft.entry.length === 0,
+	);
+
+	function chooseLength(length: PinLength) {
+		draft = withLength(draft, length);
+		message = null;
+	}
+
+	function lockoutTime(seconds: number): string {
+		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+	}
 
 	function begin(next: Exclude<Mode, "idle">) {
 		mode = next;
 		message = null;
 		held = null;
-		draft = pinDraft(
-			next === "create" ? { name: "choose" } : { name: "current" },
-		);
+		draft =
+			next === "create"
+				? pinDraft({ name: "choose" })
+				: pinDraft({ name: "current" }, pinLength(status.pinLength));
 	}
 
 	function idle() {
@@ -77,6 +103,27 @@
 		idle();
 	}
 
+	// Same hardware-keyboard entry as the lock screen (AppLock.svelte).
+	function onKeydown(event: KeyboardEvent) {
+		if (mode === "idle" || busy || event.defaultPrevented) return;
+		if (event.altKey || event.ctrlKey || event.metaKey) return;
+		const target = event.target;
+		if (
+			target instanceof HTMLElement &&
+			(target.isContentEditable ||
+				target instanceof HTMLInputElement ||
+				target instanceof HTMLTextAreaElement)
+		)
+			return;
+		if (/^[0-9]$/.test(event.key)) {
+			event.preventDefault();
+			void onDigit(event.key);
+		} else if (event.key === "Backspace") {
+			event.preventDefault();
+			draft = deleteDigit(draft);
+		}
+	}
+
 	async function onDigit(digit: string) {
 		if (busy || mode === "idle") return;
 		const step = typeDigit(draft, digit);
@@ -85,7 +132,7 @@
 		if (step.submit === null) return;
 		if (step.submit.kind === "current" && mode === "change") {
 			held = step.submit.pin;
-			draft = pinDraft({ name: "replacement" });
+			draft = pinDraft({ name: "replacement" }, draft.length);
 			return;
 		}
 		busy = true;
@@ -101,20 +148,66 @@
 			}
 			saved(await readAppLockStatus());
 		} catch (error) {
-			draft = rejectPin(draft);
+			const reason = appLockFailure(error);
+			if (
+				mode === "biometrics" &&
+				(reason === "biometricsUnavailable" ||
+					reason === "biometricsFailed")
+			) {
+				// The PIN was fine; the device said no. Leave biometrics as
+				// they were, re-read whether the device can use them, and say
+				// why.
+				const why =
+					reason === "biometricsUnavailable"
+						? t("settings.app.pin.biometrics.unavailable")
+						: t("settings.app.pin.biometrics.notConfirmed");
+				idle();
+				message = why;
+				try {
+					status = await readAppLockStatus();
+				} catch {
+					// Keep the last status; the message already explains.
+				}
+				return;
+			}
+			if (mode === "change" && reason !== "store") {
+				// The current PIN is what failed: ask for it again rather than
+				// leaving the user on the new-PIN step with a "don't match".
+				held = null;
+				draft = pinDraft(
+					{ name: "current" },
+					pinLength(status.pinLength),
+				);
+			} else {
+				draft = { ...draft, entry: "", mismatch: false };
+			}
 			message =
-				appLockFailure(error) === "wrongPin"
+				reason === "wrongPin"
 					? t("settings.app.pin.wrong")
-					: t("settings.app.pin.failed");
+					: reason === "lockedOut"
+						? `${t("settings.app.pin.lockout.title")}. ${t(
+								"settings.app.pin.lockout.countdown",
+								{
+									time: lockoutTime(
+										appLockWaitSeconds(error),
+									),
+								},
+							)}`
+						: t("settings.app.pin.failed");
 		} finally {
 			busy = false;
 		}
 	}
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <p class="text-sm text-muted-foreground">{t("settings.app.pin.description")}</p>
 {#if ready && mode === "idle"}
 	<div class="flex flex-col gap-3" data-slot="pin-settings">
+		{#if message}
+			<p class="text-sm text-destructive" role="alert">{message}</p>
+		{/if}
 		{#if !status.enabled}
 			<Item.Root variant="outline">
 				{#snippet child({ props })}
@@ -177,9 +270,42 @@
 	</div>
 {:else if mode !== "idle"}
 	<div class="flex flex-col items-center gap-6" data-slot="pin-entry">
-		<p class="text-center text-base font-medium">{prompt}</p>
+		<p class="text-center text-base font-medium" aria-live="polite">
+			{prompt}
+		</p>
+		{#if choosingLength}
+			<div
+				class="inline-flex rounded-full bg-muted p-1"
+				role="radiogroup"
+				aria-label={t("settings.app.pin.length.label")}
+			>
+				{#each [4, 6] as const as length (length)}
+					<button
+						type="button"
+						role="radio"
+						aria-checked={draft.length === length}
+						class={[
+							"min-h-11 rounded-full px-4 text-sm font-medium",
+							{
+								"bg-background text-foreground shadow-sm":
+									draft.length === length,
+								"text-muted-foreground":
+									draft.length !== length,
+							},
+						]}
+						disabled={busy}
+						onclick={() => chooseLength(length)}
+					>
+						{length === 4
+							? t("settings.app.pin.length.four")
+							: t("settings.app.pin.length.six")}
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<PinKeypad
 			entry={draft.entry}
+			length={draft.length}
 			disabled={busy}
 			{onDigit}
 			onDelete={() => (draft = deleteDigit(draft))}

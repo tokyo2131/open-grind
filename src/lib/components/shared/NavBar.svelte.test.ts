@@ -10,25 +10,46 @@ import type { Profile } from "#lib/model/users/profiles.ts";
 const OUR_ID = 100;
 const OTHER_ID = 200;
 
-const { getProfileMock, page } = vi.hoisted(() => ({
-	getProfileMock: vi.fn<(profileId: number) => Promise<Profile>>(),
-	page: {
-		url: new URL("https://app.test/settings"),
-		route: { id: "/(protected)/(navbar)/settings/(me)" },
-	},
-}));
+const { getProfileMock, page, scrollCurrentScreenToTop, unread } = vi.hoisted(
+	() => ({
+		unread: { value: false },
+		scrollCurrentScreenToTop: vi.fn(),
+		getProfileMock: vi.fn<(profileId: number) => Promise<Profile>>(),
+		page: {
+			url: new URL("https://app.test/settings"),
+			route: { id: "/(protected)/(navbar)/settings/(me)" },
+		},
+	}),
+);
 
 vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 vi.mock("$app/state", () => ({ page }));
+vi.mock("#lib/platform/status-bar-tap.ts", () => ({
+	scrollCurrentScreenToTop,
+}));
 vi.mock("#lib/api/users/profiles.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/api/users/profiles.ts")>()),
 	getProfile: getProfileMock,
 }));
 vi.mock("#lib/chat/conversations-context.svelte.ts", () => ({
-	getOrCreateConversationsState: () => ({ hasUnread: false }),
+	getOrCreateConversationsState: () => ({
+		get hasUnread() {
+			return unread.value;
+		},
+	}),
 }));
 vi.mock("#lib/interest/taps-state.svelte.ts", () => ({
 	getTapsState: () => ({ hasUnseen: false }),
+}));
+const { incomingViews } = vi.hoisted(() => ({
+	incomingViews: { value: false },
+}));
+vi.mock("#lib/interest/profile-view-badge.svelte.ts", () => ({
+	getProfileViewBadge: () => ({
+		get hasUnseen() {
+			return incomingViews.value;
+		},
+	}),
 }));
 vi.mock("#lib/util/media.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/util/media.ts")>()),
@@ -41,6 +62,7 @@ import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { noteSoftKeyboardOpen } from "#lib/platform/soft-keyboard.svelte.ts";
 import { runningOn } from "#lib/test/platform.ts";
+import { resetDockSection } from "./dock-section.ts";
 import NavBar from "./NavBar.svelte";
 
 function medias(...mediaHashes: string[]): Profile["medias"] {
@@ -102,6 +124,33 @@ describe("NavBar", () => {
 		getProfileMock.mockResolvedValue(profileWith(medias()));
 	});
 
+	it.each(["ios", "windows"] as const)(
+		"marks Activity for a new profile view on %s",
+		(os) => {
+			runningOn(os);
+			incomingViews.value = true;
+			try {
+				const { container } = render(NavBar, {
+					props: { ourProfileId: OUR_ID },
+				});
+				const activity = container.querySelector(
+					'[data-dock-tab="activity"]',
+				);
+				expect(activity?.getAttribute("data-unread")).toBe("true");
+				expect(
+					activity?.querySelector('[data-slot="navbar-badge"]'),
+				).not.toBeNull();
+				expect(
+					container
+						.querySelector('[data-dock-tab="inbox"]')
+						?.getAttribute("data-unread"),
+				).not.toBe("true");
+			} finally {
+				incomingViews.value = false;
+			}
+		},
+	);
+
 	it("names the main navigation and its tabs", () => {
 		render(NavBar, { props: { ourProfileId: OUR_ID } });
 
@@ -162,6 +211,130 @@ describe("NavBar", () => {
 					.getAttribute("tabindex"),
 			).toBe("-1");
 		});
+	});
+});
+
+describe("iOS dock selection", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		runningOn("ios");
+		resetDockSection();
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	function selected() {
+		return screen
+			.getAllByRole("link")
+			.filter((link) => link.dataset.active === "true")
+			.map((link) => link.getAttribute("aria-label"));
+	}
+
+	it("keeps You selected on a nested settings screen", () => {
+		page.route.id = "/(protected)/(navbar)/settings/(subpage)/app/display";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+
+		expect(selected()).toEqual(["You"]);
+		expect(
+			screen
+				.getByRole("link", { name: "You" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+	});
+
+	it("keeps the originating tab selected on a profile", () => {
+		page.route.id = "/(protected)/(navbar)/interest/taps";
+		const { unmount } = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		expect(selected()).toEqual(["Activity"]);
+		unmount();
+
+		page.route.id = "/(protected)/(navbar)/profile/[profileId]";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		expect(selected()).toEqual(["Activity"]);
+	});
+});
+
+describe("dock icons", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		resetDockSection();
+		page.route.id = "/(protected)/(navbar)/(root)";
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	function icons(container: HTMLElement) {
+		return Object.fromEntries(
+			["browse", "activity", "inbox"].map((tab) => [
+				tab,
+				container
+					.querySelector(`a[data-dock-tab="${tab}"] svg`)
+					?.innerHTML.trim(),
+			]),
+		);
+	}
+
+	it("draws the same glyphs on iOS and the other platforms", () => {
+		runningOn("ios");
+		const ios = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const iosIcons = icons(ios.container);
+		ios.unmount();
+
+		runningOn("android");
+		const android = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const androidIcons = icons(android.container);
+
+		for (const markup of Object.values(iosIcons))
+			expect(markup).toBeTruthy();
+		expect(androidIcons).toEqual(iosIcons);
+	});
+
+	it("fills only the active tab's glyph", () => {
+		runningOn("ios");
+		const { container } = render(NavBar, {
+			props: { ourProfileId: OUR_ID },
+		});
+		const active = icons(container);
+		cleanup();
+		page.route.id = "/(protected)/(navbar)/interest/taps";
+		const other = render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const inactive = icons(other.container);
+
+		expect(active.browse).not.toEqual(inactive.browse);
+		expect(active.inbox).toEqual(inactive.inbox);
+		expect(active.activity).not.toEqual(inactive.activity);
+	});
+
+	it("places the unread badge identically on every platform", () => {
+		unread.value = true;
+		try {
+			const badge = (platform: "ios" | "android") => {
+				runningOn(platform);
+				const { container, unmount } = render(NavBar, {
+					props: { ourProfileId: OUR_ID },
+				});
+				const node = container.querySelector(
+					'a[data-dock-tab="inbox"] [data-slot="navbar-badge"]',
+				);
+				const result = {
+					className: node?.getAttribute("class"),
+					besideIcon:
+						node?.parentElement?.querySelector("svg") !== null,
+				};
+				unmount();
+				return result;
+			};
+			const ios = badge("ios");
+			expect(ios.className).toBeTruthy();
+			expect(ios.besideIcon).toBe(true);
+			expect(badge("android")).toEqual(ios);
+		} finally {
+			unread.value = false;
+		}
 	});
 });
 
@@ -244,5 +417,139 @@ describe("navbar under the soft keyboard", () => {
 		noteSoftKeyboardOpen(false);
 		await tick();
 		expect(nav.hidden).toBe(false);
+	});
+});
+
+describe("per-tab navigation stacks", () => {
+	beforeEach(async () => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		runningOn("ios");
+		resetDockSection();
+		const { resetTabStacks } = await import("./tab-stacks.ts");
+		resetTabStacks();
+		const { goto } = await import("$app/navigation");
+		vi.mocked(goto).mockReset();
+		vi.mocked(goto).mockImplementation((target) => {
+			page.url = new URL(String(target), "https://app.test");
+			return Promise.resolve();
+		});
+	});
+
+	afterEach(() => {
+		page.url = new URL("https://app.test/settings");
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	it("returns You to the nested screen it was left on, with its parent behind it for Back", async () => {
+		const { recordTabVisit } = await import("./tab-stacks.ts");
+		recordTabVisit({ tab: "you", href: "/settings", roots: ["/settings"] });
+		recordTabVisit({
+			tab: "you",
+			href: "/settings/app",
+			roots: ["/settings"],
+		});
+
+		page.url = new URL("https://app.test/chat");
+		page.route.id = "/(protected)/chat";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		screen.getByRole("link", { name: "You" }).click();
+
+		const { goto } = await import("$app/navigation");
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(2));
+		expect(vi.mocked(goto).mock.calls.map(([href]) => href)).toEqual([
+			"/settings",
+			"/settings/app",
+		]);
+	});
+
+	it("opens a tab with no remembered screen at its root as before", async () => {
+		page.url = new URL("https://app.test/chat");
+		page.route.id = "/(protected)/chat";
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const you = screen.getByRole("link", { name: "You" });
+		let preventedByNavBar: boolean | undefined;
+		const stopJsdomNavigation = (event: Event) => {
+			preventedByNavBar = event.defaultPrevented;
+			event.preventDefault();
+		};
+		window.addEventListener("click", stopJsdomNavigation);
+		you.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, cancelable: true }),
+		);
+		window.removeEventListener("click", stopJsdomNavigation);
+
+		const { goto } = await import("$app/navigation");
+		expect(goto).not.toHaveBeenCalled();
+		expect(preventedByNavBar).toBe(false);
+	});
+});
+
+describe("dock positioning", () => {
+	beforeEach(() => {
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		resetDockSection();
+	});
+
+	afterEach(() => {
+		page.route.id = "/(protected)/(navbar)/settings/(me)";
+	});
+
+	const ROUTES = [
+		"/(protected)/(navbar)",
+		"/(protected)/(navbar)/interest/taps",
+		"/(protected)/chat",
+		"/(protected)/(navbar)/profile/[profileId]",
+		"/(protected)/(navbar)/settings/(me)",
+		"/(protected)/(navbar)/settings/(subpage)/app/display",
+	];
+
+	it.each(["ios", "android"] as const)(
+		"pins the %s dock to the same bottom edge on every screen",
+		(platform) => {
+			runningOn(platform);
+			const placements = ROUTES.map((route) => {
+				page.route.id = route;
+				const { unmount } = render(NavBar, {
+					props: { ourProfileId: OUR_ID },
+				});
+				const nav = screen.getByRole("navigation");
+				const classes = [...nav.classList].filter((name) =>
+					["fixed", "bottom-0", "pb-fixed-nav", "px-safe"].includes(
+						name,
+					),
+				);
+				unmount();
+				return classes.sort().join(" ");
+			});
+			expect(new Set(placements).size).toBe(1);
+			expect(placements[0]).toBe("bottom-0 fixed pb-fixed-nav px-safe");
+		},
+	);
+});
+
+describe("iOS dock integration", () => {
+	afterEach(() => {
+		delete document.documentElement.dataset.textScaleTier;
+		resetDockSection();
+	});
+
+	it("retains accessible names and the active-tab scroll action in icon-only mode", () => {
+		runningOn("ios");
+		getProfileMock.mockResolvedValue(profileWith(medias()));
+		scrollCurrentScreenToTop.mockClear();
+		document.documentElement.dataset.textScaleTier = "accessibility";
+
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		expect(screen.getByRole("toolbar").dataset.labelMode).toBe("icon");
+		expect(tabNames().links).toEqual([
+			"Browse",
+			"Activity",
+			"Inbox",
+			"You",
+		]);
+
+		const you = screen.getByRole("link", { name: "You", current: "page" });
+		you.click();
+		expect(scrollCurrentScreenToTop).toHaveBeenCalledTimes(1);
 	});
 });

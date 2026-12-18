@@ -6,6 +6,7 @@ import {
 import { on } from "svelte/events";
 import { SvelteMap } from "svelte/reactivity";
 
+import { registerAccountCache } from "#lib/api/account-caches.ts";
 import { onSignOut } from "#lib/api/sign-out.ts";
 import { onProfileEdit } from "#lib/api/users/profiles.ts";
 import { type FormatLocales, getFormatLocales } from "#lib/i18n/index.ts";
@@ -94,6 +95,11 @@ export class ScreenSnapshots {
 		this.#cached.clear();
 	}
 
+	resetSession(): void {
+		this.clear();
+		this.#shown = undefined;
+	}
+
 	forget({ path }: { path: string }): void {
 		for (const [entry, { snapshot }] of [...this.#cached])
 			if (snapshot.path === path) this.#cached.delete(entry);
@@ -125,6 +131,15 @@ function clearOnSignOut(): Promise<void> {
 }
 
 export function trackScreenSnapshots(): void {
+	$effect(() => {
+		const unregister = registerAccountCache({
+			reset: () => screenSnapshots.resetSession(),
+		});
+		return () => {
+			unregister();
+			screenSnapshots.resetSession();
+		};
+	});
 	onSignOut(clearOnSignOut);
 	onNavigate(() => screenSnapshots.navigating());
 	afterNavigate(({ type }) => screenSnapshots.navigated({ type }));
@@ -132,6 +147,16 @@ export function trackScreenSnapshots(): void {
 		onProfileEdit(({ profileId }) =>
 			screenSnapshots.forget({ path: `/profile/${profileId}` }),
 		),
+	);
+	// A page WebKit brings back from its back-forward cache (or a reload that
+	// kept the JS heap) keeps these pictures, but the history entries they were
+	// keyed by may now belong to a different session, so a swipe back would
+	// slide in the wrong screen. Start over, as a fresh "enter" does.
+	$effect(() =>
+		on(window, "pageshow", (event) => {
+			if ((event as PageTransitionEvent).persisted)
+				screenSnapshots.clear();
+		}),
 	);
 	$effect(() => {
 		let width = innerWidth;

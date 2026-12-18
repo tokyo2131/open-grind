@@ -17,11 +17,20 @@
 	import { getConversationState } from "../conversation-state.svelte";
 	import ComposerAttachmentsTrigger from "./attachments/ComposerAttachmentsTrigger.svelte";
 	import {
+		type ComposerCommand,
+		composerCommands,
+	} from "./composer-commands";
+	import {
 		type ComposerSheet,
 		getComposerSheets,
 	} from "./composer-sheets-state.svelte";
+	import ComposerQuickActions from "./ComposerQuickActions.svelte";
 	import ComposerReplyPreview from "./ComposerReplyPreview.svelte";
 	import ComposerSubmitButton from "./ComposerSubmitButton.svelte";
+	import type {
+		FailedTextDraft,
+		FailedTextEditResult,
+	} from "./failed-text-editor";
 	import { setMessageComposerContext } from "./message-composer-context.svelte";
 	import ComposerSendMedia from "./send-media/ComposerSendMedia.svelte";
 	import ComposerStickersTrigger from "./stickers/ComposerStickersTrigger.svelte";
@@ -50,6 +59,7 @@
 	} = $props();
 
 	const statusId = $props.id();
+	const commandsId = statusId + "-commands";
 	const { drafts } = getConversations();
 	const sheets = getComposerSheets();
 	const mobile = below("split");
@@ -75,14 +85,55 @@
 			(keptRecording !== null && keptRecording.phase !== "idle"),
 	);
 	let hasRecorded = $state(false);
+	let submitting = false;
+	let dismissedCommandDraft = $state<string | null>(null);
+	let commandPanel = $state<HTMLDivElement | null>(null);
+	const availableCommands = $derived(
+		disabled ||
+			leaving ||
+			voiceUnderway ||
+			sheets.hasOpenSheet({ conversationId }) ||
+			dismissedCommandDraft === textContent
+			? []
+			: composerCommands(textContent),
+	);
 
 	export function lockHintShowing(): boolean {
 		return voiceMessage?.lockHintShowing() ?? false;
 	}
 
+	// Recovery is an edit, never a retry; the prior delivery may be ambiguous.
+	export function editFailedText({
+		conversationId: sourceId,
+		text,
+		replyToMessageId,
+	}: FailedTextDraft): FailedTextEditResult {
+		if (
+			conversationId !== sourceId ||
+			disabled ||
+			leaving ||
+			submitting ||
+			voiceUnderway ||
+			sheets.hasOpenSheet({ conversationId }) ||
+			text.trim() === ""
+		)
+			return "unavailable";
+		if (textContent !== "" || drafts.replyTo(conversationId) !== null)
+			return "occupied";
+
+		textContent = text;
+		drafts.save({ conversationId, text });
+		if (replyToMessageId !== undefined)
+			drafts.setReplyTo({ conversationId, messageId: replyToMessageId });
+		textInput?.focus();
+		void tick().then(remeasureBeforeResizeObserverCatchesUp);
+		return "restored";
+	}
+
 	async function onSubmit() {
 		const text = textContent.trim();
-		if (text === "") return;
+		if (text === "" || submitting) return;
+		submitting = true;
 		try {
 			await onSend([draftFromMessage({ type: "Text", body: { text } })]);
 			textContent = "";
@@ -93,6 +144,8 @@
 				label: t("chat.composer.errors.sendFailed"),
 				error,
 			});
+		} finally {
+			submitting = false;
 		}
 	}
 
@@ -103,6 +156,7 @@
 	$effect(() => {
 		const openedConversationId = conversationId;
 		untrack(() => {
+			dismissedCommandDraft = null;
 			const stored = drafts.open(openedConversationId);
 			if (textContent === stored) return;
 			textContent = stored;
@@ -153,7 +207,23 @@
 	});
 
 	function takeTypedText(text: string) {
-		if (!recording) textContent = text;
+		if (recording) return;
+		if (textContent !== text) dismissedCommandDraft = null;
+		textContent = text;
+	}
+
+	function dismissCommands() {
+		dismissedCommandDraft = textContent;
+		textInput?.focus({ preventScroll: true });
+	}
+
+	function chooseCommand(command: ComposerCommand) {
+		if (submitting || !availableCommands.includes(command)) return;
+		textContent = "";
+		drafts.save({ conversationId, text: "" });
+		textInput?.focus({ preventScroll: true });
+		sheets.setOpen({ conversationId, sheet: command.sheet, open: true });
+		void tick().then(remeasureBeforeResizeObserverCatchesUp);
 	}
 
 	function focusTrigger({ sheet }: { sheet: ComposerSheet }) {
@@ -207,6 +277,15 @@
 			{t("chat.composer.voiceMessage.a11y.stopped")}
 		{/if}
 	</div>
+	{#if availableCommands.length}
+		<ComposerQuickActions
+			id={commandsId}
+			actions={availableCommands}
+			onSelect={chooseCommand}
+			onDismiss={dismissCommands}
+			bind:ref={commandPanel}
+		/>
+	{/if}
 	<div
 		data-slot="message-composer-field"
 		class={[
@@ -236,6 +315,24 @@
 				tabindex={recording ? -1 : undefined}
 				aria-disabled={recording ? true : undefined}
 				aria-describedby={recording ? statusId : undefined}
+				aria-controls={availableCommands.length
+					? commandsId
+					: undefined}
+				onkeydown={(event) => {
+					if (
+						event.key !== "ArrowDown" ||
+						!availableCommands.length ||
+						event.defaultPrevented ||
+						event.isComposing ||
+						event.altKey ||
+						event.ctrlKey ||
+						event.metaKey ||
+						event.shiftKey
+					)
+						return;
+					event.preventDefault();
+					commandPanel?.querySelector("button")?.focus();
+				}}
 				{disabled}
 				bind:value={() => textContent, takeTypedText}
 				bind:ref={textInput}
@@ -244,7 +341,9 @@
 				}}
 				onEscape={voiceUnderway
 					? () => voiceMessage?.dismiss()
-					: onCancelReply}
+					: availableCommands.length
+						? dismissCommands
+						: onCancelReply}
 			/>
 		</div>
 		<div class={fadedWhileRecording} inert={recording}>

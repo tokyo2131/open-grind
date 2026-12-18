@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Combobox } from "bits-ui";
+	import { onDestroy } from "svelte";
 	import type { KeyboardEventHandler } from "svelte/elements";
 
 	import { getPlaces } from "#lib/api/browse/location.ts";
@@ -30,6 +31,7 @@
 	]);
 
 	let query = $state("");
+	const trimmedQuery = $derived(query.trim());
 	let showResults = $state(false);
 	let highlightShown = $state(false);
 	let input = $state<HTMLInputElement | null>(null);
@@ -37,15 +39,23 @@
 	let listbox = $state<HTMLElement | null>(null);
 	let pickedByPointer = false;
 	let tabbingFromPanel = false;
+	let blurTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const places = $derived.by(async () => {
-		const trimmed = query.trim();
-		if (!trimmed) return;
-		const response = await getPlaces({ query: trimmed });
+		if (!trimmedQuery) return;
+		const response = await getPlaces({ query: trimmedQuery });
 		return response.places.toSorted((a, b) => b.importance - a.importance);
 	});
 
+	function cancelBlurClose() {
+		clearTimeout(blurTimer);
+		blurTimer = undefined;
+	}
+
+	onDestroy(cancelBlurClose);
+
 	function closeResults() {
+		cancelBlurClose();
 		showResults = false;
 		highlightShown = false;
 	}
@@ -81,9 +91,12 @@
 		forwardToList(event);
 	}
 
-	function closeUnlessKeyboardFocusMovesIntoPanel() {
-		setTimeout(() => {
+	function closeUnlessSearchKeepsFocus() {
+		cancelBlurClose();
+		blurTimer = setTimeout(() => {
+			blurTimer = undefined;
 			const focused = document.activeElement;
+			if (focused === input) return;
 			const keyboardFocusInPanel =
 				focused instanceof HTMLElement &&
 				focused !== panel &&
@@ -111,7 +124,7 @@
 	bind:open={
 		() => showResults,
 		(open: boolean) => {
-			if (open && query.length > 0) {
+			if (open && trimmedQuery) {
 				showResults = true;
 			} else {
 				closeResults();
@@ -122,7 +135,9 @@
 	<div
 		class={[
 			"absolute bottom-4 z-1010 w-full p-2",
-			{ "max-w-[calc(100%-2.5rem)]": clearsLocateButton },
+			// The locate button is 40px wide at right-2 and the bar has 8px
+			// padding, so 3rem leaves an 8px gap instead of butting into it.
+			{ "max-w-[calc(100%-3rem)]": clearsLocateButton },
 		]}
 	>
 		<Combobox.Input
@@ -133,16 +148,17 @@
 			oninput={(event) => {
 				query = event.currentTarget.value;
 				highlightShown = false;
-				if (query.length > 0) {
+				if (trimmedQuery) {
 					showResults = true;
 				} else {
 					closeResults();
 				}
 			}}
 			onfocus={() => {
-				if (query.trim()) showResults = true;
+				cancelBlurClose();
+				if (trimmedQuery) showResults = true;
 			}}
-			onblur={closeUnlessKeyboardFocusMovesIntoPanel}
+			onblur={closeUnlessSearchKeepsFocus}
 		>
 			{#snippet child({ props })}
 				<Input
@@ -186,48 +202,63 @@
 					class="flex flex-col rounded-md bg-popover px-1 py-3 text-popover-foreground shadow-md backdrop-filter-(--bd-panel)"
 				>
 					{#await places}
-						<Spinner class="m-auto size-8" />
-					{:then response}
 						<div
-							bind:this={listbox}
-							id={resultsId}
-							role="listbox"
-							aria-label={t(
-								"browse.locationChooser.a11y.results",
-							)}
-							class="flex flex-1 flex-col gap-2"
+							class="flex items-center justify-center gap-2 p-2 text-sm"
+							role="status"
 						>
-							{#each response ?? [] as place, index (`${place.lat},${place.lon},${place.name}`)}
-								<Combobox.Item
-									value={String(index)}
-									label={place.name}
-									onpointerup={() => {
-										pickedByPointer = true;
-									}}
-									class={cn(
-										buttonVariants({ variant: "link" }),
-										"flex h-auto cursor-pointer flex-col items-start justify-start gap-0 text-left text-current",
-										{
-											"data-highlighted:focus-ring data-highlighted:-outline-offset-2":
-												highlightShown,
-										},
-									)}
-								>
-									<span
-										class="line-clamp-1 block max-w-full truncate"
-										translate="no"
-									>
-										{place.name}
-									</span>
-									<span
-										class="line-clamp-1 block max-w-full truncate text-sm text-muted-foreground"
-										translate="no"
-									>
-										{place.address}
-									</span>
-								</Combobox.Item>
-							{/each}
+							<Spinner role="presentation" aria-hidden={true} />
+							{t("common.spinner.a11y.loading")}
 						</div>
+					{:then response}
+						{#if response?.length}
+							<div
+								bind:this={listbox}
+								id={resultsId}
+								role="listbox"
+								aria-label={t(
+									"browse.locationChooser.a11y.results",
+								)}
+								class="flex flex-1 flex-col gap-2"
+							>
+								{#each response ?? [] as place, index (`${place.lat},${place.lon},${place.name}`)}
+									<Combobox.Item
+										value={String(index)}
+										label={place.name}
+										onpointerup={() => {
+											pickedByPointer = true;
+										}}
+										class={cn(
+											buttonVariants({ variant: "link" }),
+											"flex h-auto cursor-pointer flex-col items-start justify-start gap-0 text-left text-current",
+											{
+												"data-highlighted:focus-ring data-highlighted:-outline-offset-2":
+													highlightShown,
+											},
+										)}
+									>
+										<span
+											class="line-clamp-1 block max-w-full truncate"
+											translate="no"
+										>
+											{place.name}
+										</span>
+										<span
+											class="line-clamp-1 block max-w-full truncate text-sm text-muted-foreground"
+											translate="no"
+										>
+											{place.address}
+										</span>
+									</Combobox.Item>
+								{/each}
+							</div>
+						{:else}
+							<p
+								class="p-2 text-center text-sm text-muted-foreground"
+								role="status"
+							>
+								{t("common.filters.noResults")}
+							</p>
+						{/if}
 					{:catch error}
 						<ApiErrorDisplay
 							{error}
@@ -240,7 +271,6 @@
 		{/snippet}
 	</Combobox.ContentStatic>
 </Combobox.Root>
-
 
 <style>
 	/* Keep keyboard focus visible against the input itself, not the

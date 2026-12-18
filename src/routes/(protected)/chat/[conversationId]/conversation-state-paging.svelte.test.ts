@@ -7,6 +7,7 @@ const { getConversationMock, reconcileHandlers } = vi.hoisted(() => ({
 
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null }),
 	getPreferences: () => Promise.resolve({ revealMessageRead: true }),
 }));
 vi.mock("#lib/api/messaging/conversations.ts", () => ({
@@ -141,6 +142,29 @@ describe("ConversationState paging", () => {
 		await state.loadMore();
 
 		expect(snapshot(state)).toEqual({
+			messageIds: ["m2", "m1", "m0"],
+			pageKey: null,
+			loadingMore: false,
+		});
+	});
+
+	it("lets a quote jump await the older page a scroll started", async () => {
+		const state = await withOlderPage();
+		const page = deferred<typeof olderPage>();
+		getConversationMock.mockReturnValueOnce(page.promise);
+		const commit = vi.fn((apply: () => void) => apply());
+		const scrollLoad = state.loadMore({ commit });
+		const afterJumpLoad = vi.fn(() => snapshot(state));
+		const quoteLoad = state.loadMore().then(afterJumpLoad);
+
+		await flush();
+		expect(getConversationMock).toHaveBeenCalledTimes(2);
+		expect(afterJumpLoad).not.toHaveBeenCalled();
+
+		page.resolve(olderPage);
+		await Promise.all([scrollLoad, quoteLoad]);
+		expect(commit).toHaveBeenCalledTimes(1);
+		expect(afterJumpLoad).toHaveReturnedWith({
 			messageIds: ["m2", "m1", "m0"],
 			pageKey: null,
 			loadingMore: false,

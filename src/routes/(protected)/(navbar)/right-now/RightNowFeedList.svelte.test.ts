@@ -9,9 +9,11 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { platformMock } = vi.hoisted(() => ({ platformMock: vi.fn(() => "linux") }));
+const { platformMock } = vi.hoisted(() => ({
+	platformMock: vi.fn(() => "linux"),
+}));
 vi.mock("#lib/platform/os.ts", async (importOriginal) => ({
-	...await importOriginal<typeof import("#lib/platform/os.ts")>(),
+	...(await importOriginal<typeof import("#lib/platform/os.ts")>()),
 	currentPlatform: platformMock,
 }));
 
@@ -182,6 +184,30 @@ describe("the Right Now feed list", () => {
 				"right-now-discreet-post",
 			);
 		}
+	});
+
+	it("keeps discreet cards anonymous and offers requests only on the supported variant", () => {
+		const discreetLockedPost = {
+			type: "discreet_locked_post_v1",
+			data: discreetPostData({ id: 4, text: "Discreet locked post" }),
+		} as const;
+		renderList({ items: [discreetPost, discreetLockedPost] });
+
+		const supported = within(
+			screen.getByRole("article", { name: "Discreet post text" }),
+		);
+		const locked = within(
+			screen.getByRole("article", { name: "Discreet locked post" }),
+		);
+		expect(supported.queryAllByRole("link")).toHaveLength(0);
+		expect(locked.queryAllByRole("link")).toHaveLength(0);
+		expect(supported.getAllByRole("button")).toEqual([
+			supported.getByRole("button", { name: /^Report post$/ }),
+			supported.getByRole("button", { name: /^Ask to chat$/ }),
+		]);
+		expect(locked.getAllByRole("button")).toEqual([
+			locked.getByRole("button", { name: /^Report post$/ }),
+		]);
 	});
 
 	it("marks our own post as under review and opens the editor from it", async () => {

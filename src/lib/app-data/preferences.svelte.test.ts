@@ -331,6 +331,88 @@ describe("stored units", () => {
 	});
 });
 
+describe("unattended presence", () => {
+	it.each([{ stayOnline: false }, { incognitoMode: true }])(
+		"stops when %o is requested, before saving",
+		async (change) => {
+			const { preferences } = await launch({
+				system: systemWith({
+					locale: "en-US",
+					measurementSystem: "us",
+				}),
+			});
+			const { staysOnline } =
+				await import("#lib/presence/presence-gate.ts");
+			await preferences.hydratePreferences();
+			expect(staysOnline()).toBe(true);
+
+			const saving = preferences.setPreferences(change);
+			expect(staysOnline()).toBe(false);
+			await saving;
+			expect(staysOnline()).toBe(false);
+		},
+	);
+});
+
+describe("outgoing read receipts", () => {
+	it.each([{ revealMessageRead: false }, { incognitoMode: true }])(
+		"stops immediately when %o is requested",
+		async (change) => {
+			const { preferences } = await launch({
+				system: systemWith({
+					locale: "en-US",
+					measurementSystem: "us",
+				}),
+			});
+			await preferences.setPreferences({ revealMessageRead: true });
+			expect(preferences.readReceiptSharingAllowed()).toBe(true);
+
+			const saving = preferences.setPreferences(change);
+			expect(preferences.readReceiptSharingAllowed()).toBe(false);
+			await saving;
+			expect(preferences.readReceiptSharingAllowed()).toBe(false);
+		},
+	);
+});
+describe("profile view sharing", () => {
+	it.each([{ revealProfileViews: false }, { incognitoMode: true }])(
+		"stops immediately when %o is requested, before its disk write",
+		async (change) => {
+			const { preferences } = await launch({
+				system: systemWith({
+					locale: "en-US",
+					measurementSystem: "us",
+				}),
+			});
+			await preferences.setPreferences({ revealProfileViews: true });
+			expect(preferences.profileViewSharingAllowed()).toBe(true);
+
+			const saving = preferences.setPreferences(change);
+			expect(preferences.profileViewSharingAllowed()).toBe(false);
+			await saving;
+			expect(preferences.profileViewSharingAllowed()).toBe(false);
+		},
+	);
+
+	it("does not carry consent to a new account, but preserves the local pause switch", async () => {
+		const first = await launch({
+			system: systemWith({ locale: "en-US", measurementSystem: "us" }),
+		});
+		await first.preferences.setPreferences({
+			revealProfileViews: true,
+			incognitoMode: true,
+		});
+		await first.preferences.clearAccountPreferences();
+		const next = await launch({
+			system: systemWith({ locale: "en-US", measurementSystem: "us" }),
+		});
+		expect(await next.preferences.getPreferences()).toMatchObject({
+			revealProfileViews: false,
+			incognitoMode: true,
+		});
+	});
+});
+
 describe("signing out", () => {
 	it("drops the account settings and keeps the app settings", async () => {
 		const { preferences } = await launch({
@@ -484,4 +566,122 @@ describe("stored settings that can’t be read", () => {
 			}),
 		);
 	});
+});
+
+describe("appearance mode", () => {
+	it("persists quick mode without altering the active palette or saved themes", async () => {
+		const savedTheme = {
+			id: "custom",
+			name: "Custom",
+			accent: "#842723",
+			background: "#123456",
+			glass: "#ddeeaa",
+		};
+		const appearance = {
+			...savedTheme,
+			preset: "custom",
+			activeThemeId: savedTheme.id,
+			savedThemes: [savedTheme],
+			nativeGlass: true,
+		};
+		files.set(PREFERENCES, encode({ appearance }));
+		const system = systemWith({ locale: "en-US", measurementSystem: "us" });
+		const { preferences } = await launch({ system });
+		const initial = await preferences.getPreferences();
+		expect(initial.appearanceMode).toBe("palette");
+
+		for (const appearanceMode of [
+			"light",
+			"dark",
+			"system",
+			"palette",
+		] as const) {
+			await preferences.setPreferences({ appearanceMode });
+			expect(stored()?.appearanceMode).toBe(appearanceMode);
+			expect(stored()?.appearance).toEqual(initial.appearance);
+		}
+
+		await preferences.setPreferences({ appearanceMode: "system" });
+		const reopened = await launch({ system });
+		expect(await reopened.preferences.getPreferences()).toMatchObject({
+			appearanceMode: "system",
+			appearance: initial.appearance,
+		});
+	});
+});
+
+describe("hidden Inbox membership", () => {
+	it("persists only for the owner and is cleared with sign-out preferences", async () => {
+		const system = systemWith({ locale: "en-US", measurementSystem: "us" });
+		const first = await launch({ system });
+		await first.preferences.hydratePreferences();
+		let { LocalHiddenInbox } =
+			await import("#lib/chat/local-hidden-inbox.svelte.ts");
+		const owner = new LocalHiddenInbox(42);
+		const entry = { id: "a:0", name: "Hidden Name" };
+		expect(await owner.setHidden([entry], true)).toBe(true);
+		expect(owner.entries).toEqual([entry]);
+		owner.destroy();
+
+		const reopened = await launch({ system });
+		await reopened.preferences.hydratePreferences();
+		({ LocalHiddenInbox } =
+			await import("#lib/chat/local-hidden-inbox.svelte.ts"));
+		const sameOwner = new LocalHiddenInbox(42);
+		const otherAccount = new LocalHiddenInbox(43);
+		expect(sameOwner.entries).toEqual([entry]);
+		expect(otherAccount.entries).toEqual([]);
+		await otherAccount.setHidden([entry], false);
+		expect(sameOwner.entries).toEqual([entry]);
+		await reopened.preferences.clearAccountPreferences();
+		expect(sameOwner.entries).toEqual([]);
+		expect(stored()?.hiddenInbox).toBeNull();
+		sameOwner.destroy();
+		otherAccount.destroy();
+	});
+
+	it("does not change the list when storage fails or a queued request outlives its account", async () => {
+		const { preferences } = await launch({
+			system: systemWith({ locale: "en-US" }),
+		});
+		await preferences.hydratePreferences();
+		const { LocalHiddenInbox } =
+			await import("#lib/chat/local-hidden-inbox.svelte.ts");
+		const { clearAccountCaches } =
+			await import("#lib/api/account-caches.ts");
+		const hidden = new LocalHiddenInbox(42);
+		const entry = { id: "a:1", name: "Someone" };
+		storage.writable = false;
+		expect(await hidden.setHidden([entry], true)).toBe(false);
+		expect(hidden.entries).toEqual([]);
+		storage.writable = true;
+
+		const pending = hidden.setHidden([entry], true);
+		clearAccountCaches();
+		expect(await pending).toBe(false);
+		expect(stored()?.hiddenInbox).toBeNull();
+		hidden.destroy();
+	});
+});
+
+it("gates profile views and outgoing read receipts without changing their saved opt-ins", async () => {
+	const { preferences } = await launch({ system: usSystemAfter(0) });
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date(2026, 11, 17, 23));
+	await preferences.setPreferences({
+		revealMessageRead: true,
+		revealProfileViews: true,
+		quietHours: { startMinute: 22 * 60, endMinute: 7 * 60 },
+	});
+	expect(preferences.readReceiptSharingAllowed()).toBe(false);
+	expect(preferences.profileViewSharingAllowed()).toBe(false);
+	vi.setSystemTime(new Date(2026, 11, 18, 7));
+	expect(preferences.readReceiptSharingAllowed()).toBe(true);
+	expect(preferences.profileViewSharingAllowed()).toBe(true);
+	expect(stored()).toMatchObject({
+		revealMessageRead: true,
+		revealProfileViews: true,
+	});
+	await preferences.clearAccountPreferences();
+	expect(stored()?.quietHours).toBeNull();
 });

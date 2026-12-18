@@ -1,6 +1,6 @@
 [package]
 name = "open-grind"
-version = "0.1.0-rc.2-dev"
+version = "0.5.4-dev"
 description = "FLOSS Grindr client"
 authors = ["Open Grind Governance (https://opengrind.org/governance)"]
 homepage = "https://opengrind.org"
@@ -38,6 +38,9 @@ private-api = []
 devtools = ["dep:tauri-plugin-devtools"]
 demo = []
 push-e2e = ["push-client/e2e-root"]
+# Re-enables in-app self-updates of the app itself from upstream Open Grind
+# releases. Off for Nightgilt: those releases would replace Nightgilt.
+upstream-updater = []
 
 [lints.clippy]
 disallowed_methods = "deny"

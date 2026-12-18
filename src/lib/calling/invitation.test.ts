@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+
 import { callInvitation, testRelayFrom } from "./invitation.ts";
 
 const staging = "wss://nightgilt-call-staging-261214.ibenriley.workers.dev";

@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { recordProfileViewMock, getPreferencesMock, showErrorToastMock } =
-	vi.hoisted(() => ({
-		recordProfileViewMock: vi.fn(),
-		getPreferencesMock: vi.fn(),
-		showErrorToastMock: vi.fn(),
-	}));
+const {
+	recordProfileViewMock,
+	getPreferencesMock,
+	showErrorToastMock,
+	preferencesSnapshotMock,
+} = vi.hoisted(() => ({
+	recordProfileViewMock: vi.fn(),
+	getPreferencesMock: vi.fn(),
+	preferencesSnapshotMock: vi.fn(),
+	showErrorToastMock: vi.fn(),
+}));
 
 vi.mock("#lib/api/error-toast.ts", () => ({
 	showErrorToast: showErrorToastMock,
@@ -15,6 +20,10 @@ vi.mock("#lib/api/interest/views.ts", () => ({
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	getPreferences: getPreferencesMock,
+	profileViewSharingAllowed: () => {
+		const { incognitoMode, revealProfileViews } = preferencesSnapshotMock();
+		return !incognitoMode && revealProfileViews;
+	},
 }));
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
@@ -28,6 +37,7 @@ beforeEach(() => {
 	forgetProfileVisits();
 	recordProfileViewMock.mockResolvedValue(undefined);
 	getPreferencesMock.mockResolvedValue({ revealProfileViews: true });
+	preferencesSnapshotMock.mockReturnValue({ revealProfileViews: true });
 });
 
 describe("recordProfileVisit", () => {
@@ -67,6 +77,58 @@ describe("recordProfileVisit", () => {
 		});
 
 		expect(recordProfileViewMock).not.toHaveBeenCalled();
+	});
+
+	it("drops a held visit when its account has been reset", async () => {
+		const read = Promise.withResolvers<{ revealProfileViews: boolean }>();
+		getPreferencesMock.mockReturnValueOnce(read.promise);
+		const visit = recordProfileVisit({
+			profileId: PROFILE_ID,
+			ourProfileId: OUR_ID,
+		});
+		clearAccountCaches();
+		read.resolve({ revealProfileViews: true });
+		await visit;
+
+		expect(recordProfileViewMock).not.toHaveBeenCalled();
+		expect(showErrorToastMock).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		{ revealProfileViews: false },
+		{ revealProfileViews: true, incognitoMode: true },
+	])(
+		"does not use stale consent when current settings are %o",
+		async (latest) => {
+			const read = Promise.withResolvers<{
+				revealProfileViews: boolean;
+			}>();
+			getPreferencesMock.mockReturnValueOnce(read.promise);
+			const visit = recordProfileVisit({
+				profileId: PROFILE_ID,
+				ourProfileId: OUR_ID,
+			});
+			preferencesSnapshotMock.mockReturnValue(latest);
+			read.resolve({ revealProfileViews: true });
+			await visit;
+
+			expect(recordProfileViewMock).not.toHaveBeenCalled();
+		},
+	);
+
+	it("does not report an obsolete failure over the replacement account", async () => {
+		const request = Promise.withResolvers<void>();
+		recordProfileViewMock.mockReturnValueOnce(request.promise);
+		const visit = recordProfileVisit({
+			profileId: PROFILE_ID,
+			ourProfileId: OUR_ID,
+		});
+		await Promise.resolve();
+		expect(recordProfileViewMock).toHaveBeenCalledOnce();
+		clearAccountCaches();
+		request.reject(new Error("Old view failed"));
+		await visit;
+		expect(showErrorToastMock).not.toHaveBeenCalled();
 	});
 
 	it("records nothing for a non-numeric profile id", async () => {

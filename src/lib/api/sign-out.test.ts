@@ -34,7 +34,17 @@ const { goto, callMethod, caches, preferences, markers, push, events, clock } =
 
 vi.mock("$app/navigation", () => ({ goto }));
 vi.mock("#lib/api/methods.ts", () => ({ callMethod }));
-vi.mock("#lib/api/account-caches.ts", () => caches);
+vi.mock("#lib/api/account-caches.ts", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("#lib/api/account-caches.ts")>();
+	return {
+		...actual,
+		clearAccountCaches: () => {
+			caches.clearAccountCaches();
+			actual.clearAccountCaches();
+		},
+	};
+});
 vi.mock("#lib/app-data/preferences.svelte.ts", () => preferences);
 vi.mock("#lib/chat/inbox-last-viewed.svelte.ts", () => ({
 	inboxLastViewed: markers,

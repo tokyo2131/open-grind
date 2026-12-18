@@ -297,6 +297,14 @@ async fn forget_session<R: tauri::Runtime>(
 	let result =
 		forget_account(client, media, &app.state::<VoiceRecorder>()).await;
 	if result.is_ok() || client.session_receiver().borrow().is_none() {
+		#[cfg(target_os = "ios")]
+		if app
+			.try_state::<crate::storage::chat_archive_session::IphoneChatArchive>(
+			)
+			.is_some_and(|archive| archive.observe(None).is_err())
+		{
+			tracing::warn!("[chat-archive] sign-out cleanup was incomplete");
+		}
 		super::facebook_oauth::forget_sign_in_profile(app).await;
 		crate::upload::staged::discard_all(app);
 	}

@@ -10,7 +10,10 @@
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
-	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import {
+		restoreScrollOnce,
+		settleScrollTop,
+	} from "#lib/util/scroll-restore.svelte.ts";
 	import {
 		glidingToTop,
 		jumpThenGlideToTop,
@@ -18,6 +21,7 @@
 	} from "#lib/util/scroll.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
 	import Grid from "./Grid.svelte";
+	import { nextHeaderDirection } from "./header-direction.ts";
 	import TopBar from "./top-bar/TopBar.svelte";
 
 	const ios = currentPlatform() === "ios";
@@ -31,9 +35,9 @@
 		0,
 		untrack(() => gridState.scrollY),
 	);
+	let settleUntil = 0;
 	let scrollReady = false;
 	let leaving = false;
-	const DIRECTION_THRESHOLD = 20;
 
 	function measureBrowseHeader(main: HTMLElement) {
 		if (ios) return;
@@ -79,30 +83,19 @@
 		);
 		gridState.scrollY = top;
 		if (!ios) return;
-		if (top <= TOP_SLOP_PX) {
-			headerHidden = false;
-			directionAnchor = top;
-			return;
-		}
-		if (glidingToTop(scroller)) {
-			directionAnchor = top;
-			return;
-		}
-		if (headerHidden) {
-			directionAnchor = Math.max(directionAnchor, top);
-			if (directionAnchor - top < DIRECTION_THRESHOLD) return;
-			headerHidden = false;
-		} else {
-			directionAnchor = Math.min(directionAnchor, top);
-			if (
-				top - directionAnchor < DIRECTION_THRESHOLD ||
-				(header?.contains(document.activeElement) &&
-					document.activeElement?.matches(":focus-visible"))
-			)
-				return;
-			headerHidden = true;
-		}
-		directionAnchor = top;
+		const next = nextHeaderDirection({
+			state: { hidden: headerHidden, anchor: directionAnchor, settleUntil },
+			top,
+			maxTop: Math.max(0, scroller.scrollHeight - scroller.clientHeight),
+			now: performance.now(),
+			gliding: glidingToTop(scroller),
+			headerFocused:
+				!!header?.contains(document.activeElement) &&
+				!!document.activeElement?.matches(":focus-visible"),
+		});
+		directionAnchor = next.anchor;
+		settleUntil = next.settleUntil;
+		if (headerHidden !== next.hidden) headerHidden = next.hidden;
 	}
 
 	function returnToTop() {
@@ -133,6 +126,7 @@
 			const savedTop = untrack(() => gridState.scrollY);
 			let cancelled = false;
 			let frame = 0;
+			let cancelSettle: (() => void) | undefined;
 			scrollReady = false;
 			void tick().then(() => {
 				if (cancelled) return;
@@ -149,7 +143,10 @@
 					scroller.scrollTop = top;
 					frame = requestAnimationFrame(() => {
 						if (cancelled) return;
-						scroller.scrollTop = top;
+						// Keep re-applying the offset for a few frames if the
+						// virtual rows are still too short to take it, so a
+						// return from a profile never lands clamped near the top.
+						cancelSettle = settleScrollTop(scroller, top);
 						directionAnchor = scroller.scrollTop;
 						headerHidden = directionAnchor > TOP_SLOP_PX;
 						scrollReady = true;
@@ -160,6 +157,7 @@
 			return () => {
 				cancelled = true;
 				cancelAnimationFrame(frame);
+				cancelSettle?.();
 				scrollReady = false;
 			};
 		});
@@ -268,7 +266,7 @@
 				</div>
 				<ScrollToTopButton
 					container={gridContainer}
-					class={{ "bottom-3": ios, "bottom-nav-clear": !ios }}
+					class="bottom-nav-clear"
 					onjump={({ keyboardFocused }) => {
 						if (keyboardFocused) grid?.focusFirstCard();
 					}}

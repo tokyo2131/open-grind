@@ -1,0 +1,565 @@
+id	section	source_status	requirement
+01.01	Dock and navigation	🔴	Fix dock flickering.
+01.02	Dock and navigation	🔴	Fix dock disappearing during scrolling.
+01.03	Dock and navigation	🔴	Fix dock changing appearance between screens.
+01.04	Dock and navigation	🔴	Remove the rectangular, murky background behind the floating dock.
+01.05	Dock and navigation	🔴	Fix inconsistent Liquid Glass rendering.
+01.06	Dock and navigation	🔴	Fix inconsistent navigation icons.
+01.07	Dock and navigation	🔴	Fix incorrect icon sizes.
+01.08	Dock and navigation	🔴	Fix incorrect active-tab highlighting.
+01.09	Dock and navigation	🔴	Fix missing active-tab highlighting in nested settings.
+01.10	Dock and navigation	🔴	Fix inconsistent dock positioning.
+01.11	Dock and navigation	🔴	Fix dock obstruction of other controls.
+01.12	Dock and navigation	🔴	Fix scroll-to-top button overlapping the dock.
+01.13	Dock and navigation	🔴	Fix unnatural navigation transitions.
+01.14	Dock and navigation	🔴	Fix unexpected switching between native and web navigation.
+01.15	Dock and navigation	🟠	Establish a single persistent navigation owner.
+01.16	Dock and navigation	🟠	Implement consistent native UIKit navigation.
+01.17	Dock and navigation	🟠	Implement native Liquid Glass morphing animations.
+01.18	Dock and navigation	🟠	Implement consistent SF Symbols.
+01.19	Dock and navigation	🟠	Implement persistent navigation stacks.
+01.20	Dock and navigation	🟠	Maintain independent navigation state for each tab.
+01.21	Dock and navigation	🟠	Maintain independent scroll position for each tab.
+01.22	Dock and navigation	🟠	Synchronise native and fallback navigation appearances.
+01.23	Dock and navigation	🟠	Implement consistent navigation badges.
+01.24	Dock and navigation	🔒	Preserve exactly four primary tabs: Browse, Activity, Inbox and You.
+01.25	Dock and navigation	🔒	Preserve accessibility and PIN security safeguards.
+02.01	Scrolling, gestures and performance	🔴	Fix overall application glitchiness.
+02.02	Scrolling, gestures and performance	🔴	Fix Browse header moving incorrectly with the grid.
+02.03	Scrolling, gestures and performance	🔴	Fix unstable header collapse and expansion.
+02.04	Scrolling, gestures and performance	🔴	Fix repeated header animation loops.
+02.05	Scrolling, gestures and performance	🔴	Fix grid resetting after GPS movement of 100 metres or more.
+02.06	Scrolling, gestures and performance	🔴	Fix losing scroll position when switching tabs.
+02.07	Scrolling, gestures and performance	🔴	Fix losing scroll position when returning from profiles.
+02.08	Scrolling, gestures and performance	🔴	Fix incorrect pull-to-refresh positioning.
+02.09	Scrolling, gestures and performance	🔴	Fix inconsistent scrolling between screens.
+02.10	Scrolling, gestures and performance	🔴	Fix conversation scroll position shifting when the composer resizes.
+02.11	Scrolling, gestures and performance	🔴	Fix incorrect back-navigation animations after reload.
+02.12	Scrolling, gestures and performance	🔴	Fix unreliable iOS edge-swipe navigation.
+02.13	Scrolling, gestures and performance	🔴	Fix keyboard-related layout shifts.
+02.14	Scrolling, gestures and performance	🔴	Fix inconsistent loading placeholders.
+02.15	Scrolling, gestures and performance	🔴	Fix unnecessary interface redraws.
+02.16	Scrolling, gestures and performance	🟠	Implement Facebook-style collapsing headers.
+02.17	Scrolling, gestures and performance	🟠	Implement consistent scroll-driven animations.
+02.18	Scrolling, gestures and performance	🟠	Implement reliable scroll restoration.
+02.19	Scrolling, gestures and performance	🟠	Implement stable list and grid virtualisation.
+02.20	Scrolling, gestures and performance	🟠	Implement consistent gesture handling.
+02.21	Scrolling, gestures and performance	🟠	Implement cancellation of unnecessary background requests.
+02.22	Scrolling, gestures and performance	🟠	Implement stable rendering during incoming updates.
+02.23	Scrolling, gestures and performance	⚪	Verify native scrolling performance.
+02.24	Scrolling, gestures and performance	⚪	Verify status-bar tap-to-scroll behaviour.
+02.25	Scrolling, gestures and performance	⚪	Verify performance on physical iPhones.
+03.01	General interface and design	🔴	Remove the remaining generic Open Grind appearance.
+03.02	General interface and design	🔴	Fix inconsistent design language.
+03.03	General interface and design	🔴	Replace poorly designed icons.
+03.04	General interface and design	🔴	Fix inconsistent icon sizing.
+03.05	General interface and design	🔴	Fix incorrect spacing between components.
+03.06	General interface and design	🔴	Fix inconsistent typography.
+03.07	General interface and design	🔴	Remove excessively heavy borders.
+03.08	General interface and design	🔴	Fix oversized modal windows.
+03.09	General interface and design	🔴	Fix inconsistent transparency and blur.
+03.10	General interface and design	🔴	Fix inconsistent button sizes.
+03.11	General interface and design	🔴	Fix inconsistent corner radii.
+03.12	General interface and design	🔴	Fix inconsistent loading indicators.
+03.13	General interface and design	🔴	Fix inconsistent visual hierarchy.
+03.14	General interface and design	🔴	Remove unintended Open Grind branding.
+03.15	General interface and design	🔴	Remove incorrect development version labels.
+03.16	General interface and design	🟠	Implement a complete Nightgilt design system.
+03.17	General interface and design	🟠	Implement the agreed premium black-and-yellow appearance.
+03.18	General interface and design	🟠	Implement consistent native iOS styling.
+03.19	General interface and design	🟠	Implement reusable shared interface components.
+03.20	General interface and design	🟠	Implement consistent native sheets.
+03.21	General interface and design	🟠	Implement consistent modal presentation and dismissal.
+03.22	General interface and design	🟠	Implement consistent touch feedback.
+03.23	General interface and design	🟠	Implement shared spacing, typography and colour tokens.
+03.24	General interface and design	🟠	Implement platform-specific presentation with shared application logic.
+03.25	General interface and design	⚪	Verify native haptic feedback.
+03.26	General interface and design	🔒	Preserve the agreed main application icon.
+03.27	General interface and design	🔒	Preserve legally required upstream attribution.
+04.01	Browse and discovery	🔒	Maintain three equally sized square profile tiles across.
+04.02	Browse and discovery	🔒	Maintain tight, consistent grid spacing.
+04.03	Browse and discovery	🔴	Fix Browse content being obstructed by headers and navigation.
+04.04	Browse and discovery	🔴	Fix unstable grid positioning.
+04.05	Browse and discovery	🔴	Fix inconsistent profile-loading indicators.
+04.06	Browse and discovery	🟠	Implement stable profile pagination.
+04.07	Browse and discovery	🟠	Implement profile deduplication.
+04.08	Browse and discovery	🟠	Implement incremental grid updates.
+04.09	Browse and discovery	🟠	Implement persistent grid state.
+04.10	Browse and discovery	🟠	Implement reliable refresh behaviour.
+04.11	Browse and discovery	🟠	Implement stable loading states without geometry changes.
+04.12	Browse and discovery	🟠	Implement consistent quick-filter styling.
+04.13	Browse and discovery	⚪	Verify quick-filter functionality.
+04.14	Browse and discovery	⚪	Verify persistent filter preferences.
+04.15	Browse and discovery	⚪	Verify favourites.
+04.16	Browse and discovery	⚪	Verify private profile notes.
+04.17	Browse and discovery	⚪	Verify reliable access to distant profiles.
+04.18	Browse and discovery	⚪	Verify account-scoped synchronisation where supported.
+05.01	Location and Explore	🔴	Fix GPS-triggered grid resets.
+05.02	Location and Explore	🔴	Fix location-selection timeouts.
+05.03	Location and Explore	🔴	Fix inconsistent map interactions.
+05.04	Location and Explore	🔴	Fix map overlays obstructing controls.
+05.05	Location and Explore	🟠	Modernise the map interface.
+05.06	Location and Explore	🟠	Implement a compact map layout.
+05.07	Location and Explore	🟠	Improve map controls.
+05.08	Location and Explore	🟠	Implement reliable GPS foreground resampling.
+05.09	Location and Explore	🟠	Reconcile location updates without replacing the entire grid.
+05.10	Location and Explore	⚪	Verify automatic GPS tracking.
+05.11	Location and Explore	⚪	Verify manual location selection.
+05.12	Location and Explore	⚪	Verify location search.
+05.13	Location and Explore	⚪	Verify persistent map pins.
+05.14	Location and Explore	⚪	Verify saved locations.
+05.15	Location and Explore	⚪	Verify editable saved locations.
+05.16	Location and Explore	⚪	Verify free-roam Explore.
+05.17	Location and Explore	⚪	Verify browsing elsewhere without relocating your own profile.
+05.18	Location and Explore	⚪	Verify independent browsing-location and published-location state.
+05.19	Location and Explore	⚪	Verify location persistence after restarting.
+05.20	Location and Explore	⚪	Verify deliberately shared location coordinate display.
+05.21	Location and Explore	🔒	Preserve location privacy.
+05.22	Location and Explore	🔒	Restrict precise shared coordinates to deliberately disclosed location information.
+06.01	Activity	🔴	Fix Activity header and content overlapping.
+06.02	Activity	🔴	Fix Activity action controls obstructing content.
+06.03	Activity	🔴	Remove excessively heavy footer styling.
+06.04	Activity	🔴	Fix inconsistent Activity navigation.
+06.05	Activity	🔴	Fix inconsistent Activity scrolling.
+06.06	Activity	🟠	Redesign the Activity action shelf.
+06.07	Activity	🟠	Implement consistent Activity header layout.
+06.08	Activity	🟠	Implement accurate unread activity indicators.
+06.09	Activity	🟠	Implement reliable live activity updates.
+06.10	Activity	🟠	Synchronise notification badges with actual activity.
+06.11	Activity	⚪	Verify received taps.
+06.12	Activity	⚪	Verify profile views.
+06.13	Activity	⚪	Verify activity refresh behaviour.
+06.14	Activity	⚪	Verify profile-view privacy preferences.
+07.01	Right Now	⚪	Verify reliable access from Activity.
+07.02	Right Now	⚪	Verify Right Now discovery feed.
+07.03	Right Now	⚪	Verify location selection.
+07.04	Right Now	⚪	Verify filtering.
+07.05	Right Now	⚪	Verify persistent filter preferences.
+07.06	Right Now	⚪	Verify posting.
+07.07	Right Now	⚪	Verify joining.
+07.08	Right Now	⚪	Verify participation confirmation.
+07.09	Right Now	⚪	Verify post expiration.
+07.10	Right Now	⚪	Verify reporting.
+07.11	Right Now	⚪	Verify reporting confirmation.
+07.12	Right Now	⚪	Verify feed pagination.
+07.13	Right Now	⚪	Verify feed refresh.
+07.14	Right Now	🟠	Fix Right Now platform detection.
+07.15	Right Now	🟠	Fix inconsistent layout.
+07.16	Right Now	🟠	Fix header and dock clearance.
+07.17	Right Now	🔒	Preserve full Right Now functionality within the four-tab navigation structure.
+08.01	Inbox	❌	Implement a genuine Inbox Requests tab when a legitimate data source becomes available.
+08.02	Inbox	🔴	Fix inconsistent Inbox filter appearance.
+08.03	Inbox	🔴	Fix incorrect selected-filter colours.
+08.04	Inbox	🔴	Fix inconsistent Inbox navigation styling.
+08.05	Inbox	🟠	Implement consistent Chats and Requests presentation.
+08.06	Inbox	🟠	Implement stable conversation-list pagination.
+08.07	Inbox	🟠	Implement persistent Inbox scroll position.
+08.08	Inbox	⚪	Verify conversation search.
+08.09	Inbox	⚪	Verify conversation selection.
+08.10	Inbox	⚪	Verify multi-select conversations.
+08.11	Inbox	⚪	Verify bulk deletion.
+08.12	Inbox	⚪	Verify deletion confirmation.
+08.13	Inbox	⚪	Verify deletion failure handling.
+08.14	Inbox	⚪	Verify unread indicators.
+08.15	Inbox	⚪	Verify accurate conversation ordering.
+08.16	Inbox	⚪	Verify supported conversation synchronisation.
+09.01	Messaging and conversations	🔴	Fix message text being too small.
+09.02	Messaging and conversations	🔴	Fix message bubble sizing.
+09.03	Messaging and conversations	🔴	Fix inconsistent conversation layouts.
+09.04	Messaging and conversations	🔴	Fix conversation scroll instability.
+09.05	Messaging and conversations	🔴	Fix composer resizing behaviour.
+09.06	Messaging and conversations	🟠	Implement adaptive message typography.
+09.07	Messaging and conversations	🟠	Implement consistent chat headers.
+09.08	Messaging and conversations	🟠	Implement consistent message composer styling.
+09.09	Messaging and conversations	🟠	Implement reliable loading of older messages without viewport jumps.
+09.10	Messaging and conversations	⚪	Verify swipe to reply.
+09.11	Messaging and conversations	⚪	Verify quoted-message rendering.
+09.12	Messaging and conversations	⚪	Verify navigation to referenced messages.
+09.13	Messaging and conversations	⚪	Verify sending states.
+09.14	Messaging and conversations	⚪	Verify failed-message states.
+09.15	Messaging and conversations	⚪	Verify retry behaviour.
+09.16	Messaging and conversations	⚪	Verify delivered and read states where supported.
+09.17	Messaging and conversations	⚪	Verify message-history search where supported.
+09.18	Messaging and conversations	⚪	Verify photo attachments.
+09.19	Messaging and conversations	⚪	Verify GIF attachments.
+09.20	Messaging and conversations	⚪	Verify GIF search and playback.
+09.21	Messaging and conversations	⚪	Verify video attachments.
+09.22	Messaging and conversations	⚪	Verify video encoding and playback.
+09.23	Messaging and conversations	⚪	Verify voice messages.
+09.24	Messaging and conversations	⚪	Verify audio recording and playback.
+09.25	Messaging and conversations	⚪	Verify location attachments.
+09.26	Messaging and conversations	⚪	Verify map previews inside conversations.
+09.27	Messaging and conversations	⚪	Verify camera access from conversations.
+09.28	Messaging and conversations	⚪	Verify photo-library access from conversations.
+09.29	Messaging and conversations	⚪	Verify attachment permission handling.
+10.01	Voice and video calling	❌	Complete voice calling.
+10.02	Voice and video calling	❌	Complete video calling.
+10.03	Voice and video calling	❌	Implement compatible, authorised call signalling.
+10.04	Voice and video calling	❌	Implement incoming call notifications.
+10.05	Voice and video calling	❌	Implement native incoming call presentation.
+10.06	Voice and video calling	❌	Implement CallKit integration where appropriate.
+10.07	Voice and video calling	⚪	Verify peer connection establishment.
+10.08	Voice and video calling	⚪	Verify connection recovery.
+10.09	Voice and video calling	⚪	Verify call termination.
+10.10	Voice and video calling	⚪	Verify camera streaming.
+10.11	Voice and video calling	⚪	Verify microphone streaming.
+10.12	Voice and video calling	⚪	Verify camera permissions.
+10.13	Voice and video calling	⚪	Verify microphone permissions.
+10.14	Voice and video calling	⚪	Verify mute controls.
+10.15	Voice and video calling	⚪	Verify speaker controls.
+10.16	Voice and video calling	⚪	Verify camera switching.
+10.17	Voice and video calling	⚪	Verify end-call controls.
+10.18	Voice and video calling	⚪	Verify interoperability with supported remote clients.
+10.19	Voice and video calling	🔒	Do not present a call button or architectural foundation as working calling functionality.
+11.01	Profiles	🟠	Implement a consistent photo-led profile interface.
+11.02	Profiles	🟠	Improve profile layout and spacing.
+11.03	Profiles	🟠	Improve My Profile editing.
+11.04	Profiles	🟠	Fix profile skeleton geometry.
+11.05	Profiles	🟠	Fix raw profile-tag identifiers appearing instead of readable labels.
+11.06	Profiles	⚪	Verify visible profile name.
+11.07	Profiles	⚪	Verify visible age.
+11.08	Profiles	⚪	Verify visible status.
+11.09	Profiles	⚪	Verify visible distance.
+11.10	Profiles	⚪	Verify visible profile ID.
+11.11	Profiles	⚪	Verify inline Message actions.
+11.12	Profiles	⚪	Verify inline Tap actions.
+11.13	Profiles	⚪	Verify reliable tap-to-open behaviour.
+11.14	Profiles	⚪	Verify full profile editing.
+11.15	Profiles	⚪	Verify profile edit validation.
+11.16	Profiles	⚪	Verify profile changes persist.
+11.17	Profiles	⚪	Verify drag-to-reorder profile photographs.
+11.18	Profiles	⚪	Verify photo reordering persists.
+11.19	Profiles	⚪	Verify rollback after unsuccessful profile saves.
+11.20	Profiles	⚪	Verify human-readable tag mapping.
+11.21	Profiles	⚪	Verify offline tag-label fallback.
+11.22	Profiles	⚪	Verify deliberately shared location functionality.
+11.23	Profiles	⚪	Verify requested coordinate display precision.
+11.24	Profiles	⚪	Verify blocking.
+11.25	Profiles	⚪	Verify unblocking.
+11.26	Profiles	⚪	Verify timestamped block/unblock history.
+11.27	Profiles	⚪	Verify optional profile-view sharing.
+11.28	Profiles	⚪	Verify authorised access to shared albums.
+11.29	Profiles	🔒	Keep Incognito hidden.
+12.01	Media and gallery	🔴	Fix inconsistent media picker design.
+12.02	Media and gallery	🔴	Fix inconsistent Liquid Glass treatment.
+12.03	Media and gallery	🟠	Implement consistent native media picker presentation.
+12.04	Media and gallery	🟠	Implement consistent camera and photo-library selection.
+12.05	Media and gallery	⚪	Verify taking photographs directly.
+12.06	Media and gallery	⚪	Verify selecting existing photographs.
+12.07	Media and gallery	⚪	Verify video selection.
+12.08	Media and gallery	⚪	Verify full-screen media viewing.
+12.09	Media and gallery	⚪	Verify swiping between media.
+12.10	Media and gallery	⚪	Verify pinch-to-zoom.
+12.11	Media and gallery	⚪	Verify zoom reset behaviour.
+12.12	Media and gallery	⚪	Verify reliable viewer dismissal.
+12.13	Media and gallery	⚪	Verify replying directly to media.
+12.14	Media and gallery	⚪	Verify media-linked replies.
+12.15	Media and gallery	⚪	Verify gallery selection.
+12.16	Media and gallery	⚪	Verify flagged-photo blur.
+12.17	Media and gallery	⚪	Verify media playback.
+12.18	Media and gallery	🔒	Prevent unauthorised media access.
+13.01	Private albums	⚪	Verify private album creation.
+13.02	Private albums	⚪	Verify private album editing.
+13.03	Private albums	⚪	Verify adding photographs.
+13.04	Private albums	⚪	Verify removing photographs.
+13.05	Private albums	⚪	Verify media reordering.
+13.06	Private albums	⚪	Verify album sharing.
+13.07	Private albums	⚪	Verify explicit album access grants.
+13.08	Private albums	⚪	Verify album access revocation.
+13.09	Private albums	⚪	Verify opening shared albums from profiles.
+13.10	Private albums	⚪	Verify authorised media retrieval.
+13.11	Private albums	⚪	Verify permission updates.
+13.12	Private albums	🔒	Prevent locked media appearing in previews.
+13.13	Private albums	🔒	Prevent unauthorised album access.
+13.14	Private albums	🔒	Prevent private content leaking through the app switcher.
+14.01	Settings	🔴	Fix inconsistent native iOS settings appearance.
+14.02	Settings	🔴	Remove excessive borders around settings rows.
+14.03	Settings	🔴	Fix inconsistent settings icons.
+14.04	Settings	🔴	Fix inconsistent row heights.
+14.05	Settings	🔴	Fix inconsistent switch styling.
+14.06	Settings	🔴	Fix inconsistent Account Settings and App Settings design.
+14.07	Settings	🔴	Fix incorrect dock selection within settings.
+14.08	Settings	🔴	Fix missing Notifications settings.
+14.09	Settings	🔴	Remove unintended Open Grind references.
+14.10	Settings	🟠	Implement shared native-style grouped settings lists.
+14.11	Settings	🟠	Implement consistent settings navigation.
+14.12	Settings	🟠	Implement consistent settings typography.
+14.13	Settings	🟠	Implement consistent settings control spacing.
+14.14	Settings	🟠	Implement reliable settings state synchronisation.
+14.15	Settings	❌	Implement discreet app icon functionality if supported and consistent with the agreed main icon requirement.
+14.16	Settings	🔒	Preserve functional account controls.
+14.17	Settings	🔒	Preserve privacy controls.
+14.18	Settings	🔒	Preserve security controls.
+14.19	Settings	🔒	Preserve PIN protection.
+14.20	Settings	🔒	Preserve biometric protection.
+15.01	Theme Studio and appearance	🟠	Complete Theme Studio rather than limiting appearance to basic presets.
+15.02	Theme Studio and appearance	⚪	Verify Light mode.
+15.03	Theme Studio and appearance	⚪	Verify Dark mode.
+15.04	Theme Studio and appearance	⚪	Verify System mode.
+15.05	Theme Studio and appearance	⚪	Verify named theme presets.
+15.06	Theme Studio and appearance	⚪	Verify editable background colours.
+15.07	Theme Studio and appearance	⚪	Verify editable accent colours.
+15.08	Theme Studio and appearance	🟠	Complete editable glass tint.
+15.09	Theme Studio and appearance	⚪	Verify live theme preview.
+15.10	Theme Studio and appearance	⚪	Verify creating themes.
+15.11	Theme Studio and appearance	⚪	Verify editing themes.
+15.12	Theme Studio and appearance	⚪	Verify renaming themes.
+15.13	Theme Studio and appearance	⚪	Verify duplicating themes.
+15.14	Theme Studio and appearance	⚪	Verify deleting themes.
+15.15	Theme Studio and appearance	⚪	Verify deletion confirmation.
+15.16	Theme Studio and appearance	⚪	Verify safe fallback when deleting an active theme.
+15.17	Theme Studio and appearance	⚪	Verify theme persistence after restarting.
+15.18	Theme Studio and appearance	⚪	Verify undoing theme changes.
+15.19	Theme Studio and appearance	⚪	Verify cancelling unsaved changes.
+15.20	Theme Studio and appearance	⚪	Verify draft theme isolation.
+15.21	Theme Studio and appearance	⚪	Verify colour contrast validation.
+15.22	Theme Studio and appearance	🟠	Synchronise native and web-rendered colours.
+15.23	Theme Studio and appearance	🟠	Apply theme preferences consistently across every screen.
+15.24	Theme Studio and appearance	🟠	Apply theme preferences consistently to navigation.
+15.25	Theme Studio and appearance	🟠	Apply theme preferences consistently to modals.
+15.26	Theme Studio and appearance	🟠	Apply theme preferences consistently to media components.
+15.27	Theme Studio and appearance	🟠	Apply theme preferences consistently to icons.
+15.28	Theme Studio and appearance	🟠	Apply theme preferences consistently to message bubbles.
+15.29	Theme Studio and appearance	🔒	Preserve solid appearance fallbacks.
+15.30	Theme Studio and appearance	🔒	Preserve reduced-motion support.
+15.31	Theme Studio and appearance	🔒	Preserve accessibility settings.
+15.32	Theme Studio and appearance	🔒	Retain the agreed main application icon.
+16.01	Notifications	❌	Restore permanent Notifications settings access.
+16.02	Notifications	🔴	Remove the legacy helper condition that hides the notification settings row.
+16.03	Notifications	🟠	Complete independent notification relay integration.
+16.04	Notifications	🟠	Complete Apple Push Notification service delivery.
+16.05	Notifications	🟠	Expose actual notification delivery status.
+16.06	Notifications	🟠	Expose relay connection status.
+16.07	Notifications	🟠	Expose enrolment status.
+16.08	Notifications	🟠	Expose authentication errors.
+16.09	Notifications	🟠	Implement meaningful notification error recovery.
+16.10	Notifications	⚪	Verify native notification permissions.
+16.11	Notifications	⚪	Verify system permission status.
+16.12	Notifications	⚪	Verify genuine message notifications.
+16.13	Notifications	⚪	Verify genuine tap notifications.
+16.14	Notifications	⚪	Verify notifications while foregrounded.
+16.15	Notifications	⚪	Verify notifications while backgrounded.
+16.16	Notifications	⚪	Verify notifications while the application is suspended.
+16.17	Notifications	⚪	Verify notifications while the application is closed.
+16.18	Notifications	⚪	Verify notification category controls.
+16.19	Notifications	⚪	Verify persistent notification preferences.
+16.20	Notifications	⚪	Verify notification-to-conversation navigation.
+16.21	Notifications	⚪	Verify notification deep links.
+16.22	Notifications	⚪	Verify independent relay enrolment.
+16.23	Notifications	⚪	Verify independent relay recovery.
+16.24	Notifications	⚪	Verify safe relay reauthentication.
+16.25	Notifications	⚪	Verify native device-token registration.
+16.26	Notifications	⚪	Verify actual delivery on a physical iPhone.
+16.27	Notifications	🔒	Distinguish diagnostic push notifications from genuine application notifications.
+16.28	Notifications	🔒	Protect notification contents and credentials.
+16.29	Notifications	🔒	Do not claim working notifications based solely on packaging or configuration validation.
+17.01	Account management	⚪	Verify account email settings.
+17.02	Account management	⚪	Verify supported email changes.
+17.03	Account management	⚪	Verify password management.
+17.04	Account management	⚪	Verify supported password changes.
+17.05	Account management	⚪	Verify email and password authentication.
+17.06	Account management	⚪	Verify session persistence.
+17.07	Account management	⚪	Verify authentication recovery.
+17.08	Account management	⚪	Verify CAPTCHA handling through supported mechanisms.
+17.09	Account management	⚪	Verify logout.
+17.10	Account management	⚪	Verify account-session cleanup.
+17.11	Account management	⚪	Verify accurate authentication errors.
+17.12	Account management	🟠	Identify dependencies on original authentication services.
+17.13	Account management	❌	Develop independent authentication for Nightgilt-owned services where appropriate.
+17.14	Account management	🔒	Preserve compatibility with legitimate supported authentication requirements.
+18.01	Privacy and security	⚪	Verify PIN protection.
+18.02	Privacy and security	⚪	Verify PIN creation.
+18.03	Privacy and security	⚪	Verify PIN changes.
+18.04	Privacy and security	⚪	Verify all lock and unlock paths.
+18.05	Privacy and security	⚪	Verify Face ID integration.
+18.06	Privacy and security	⚪	Verify biometric permission handling.
+18.07	Privacy and security	⚪	Verify secure Keychain-backed session storage.
+18.08	Privacy and security	⚪	Verify credential removal during logout.
+18.09	Privacy and security	⚪	Verify background privacy protection.
+18.10	Privacy and security	⚪	Verify app-switcher privacy.
+18.11	Privacy and security	⚪	Verify online-status controls.
+18.12	Privacy and security	⚪	Verify read-receipt controls.
+18.13	Privacy and security	⚪	Verify profile-view controls.
+18.14	Privacy and security	⚪	Verify supported privacy settings.
+18.15	Privacy and security	⚪	Verify actual server-side behaviour of privacy controls.
+18.16	Privacy and security	⚪	Verify relay credential protection.
+18.17	Privacy and security	⚪	Verify notification data protection.
+18.18	Privacy and security	🔒	Prevent sensitive content appearing when the application is locked.
+18.19	Privacy and security	🔒	Prevent private credentials appearing in logs.
+18.20	Privacy and security	🔒	Prevent unauthorised location disclosure.
+18.21	Privacy and security	🔒	Preserve encryption and transport security.
+18.22	Privacy and security	🔒	Never remove security safeguards to make interface implementation easier.
+19.01	Accessibility	🔴	Fix clipped interface elements.
+19.02	Accessibility	🔴	Fix inconsistent dynamic text sizing.
+19.03	Accessibility	🟠	Implement adaptive navigation labels.
+19.04	Accessibility	🟠	Implement consistent Dynamic Type support.
+19.05	Accessibility	🟠	Implement adaptive filter controls.
+19.06	Accessibility	🟠	Implement accessible message typography.
+19.07	Accessibility	🟠	Implement accessible touch-target sizes.
+19.08	Accessibility	🟠	Implement consistent focus indicators.
+19.09	Accessibility	🟠	Implement accessible overlay positioning.
+19.10	Accessibility	🟠	Implement reliable focus restoration.
+19.11	Accessibility	⚪	Verify screen-reader detection.
+19.12	Accessibility	⚪	Verify accessibility announcements.
+19.13	Accessibility	⚪	Verify VoiceOver navigation.
+19.14	Accessibility	⚪	Verify keyboard navigation.
+19.15	Accessibility	⚪	Verify keyboard scrolling.
+19.16	Accessibility	⚪	Verify keyboard zoom accessibility.
+19.17	Accessibility	⚪	Verify reduced-motion behaviour.
+19.18	Accessibility	⚪	Verify reduced-transparency behaviour.
+19.19	Accessibility	⚪	Verify accessible colour contrast.
+19.20	Accessibility	⚪	Verify layout across different iPhone screen sizes.
+19.21	Accessibility	⚪	Verify landscape support.
+19.22	Accessibility	⚪	Verify safe-area handling.
+20.01	Additional technical regressions	🔴	Resolve GPS foreground resampling failures.
+20.02	Additional technical regressions	🔴	Resolve location-selection timeouts.
+20.03	Additional technical regressions	🔴	Resolve Browse-grid keyboard focus clipping.
+20.04	Additional technical regressions	🔴	Resolve profile skeleton geometry inconsistencies.
+20.05	Additional technical regressions	🟠	Correct status-bar tap behaviour.
+20.06	Additional technical regressions	🟠	Correct toast notification positioning.
+20.07	Additional technical regressions	🟠	Correct report-dialog focus restoration.
+20.08	Additional technical regressions	🟠	Correct map touch interactions.
+20.09	Additional technical regressions	🟠	Correct filter geometry.
+20.10	Additional technical regressions	🟠	Correct animation timing.
+20.11	Additional technical regressions	🟠	Correct localisation regressions.
+20.12	Additional technical regressions	🟠	Correct hover-pointer state regressions.
+20.13	Additional technical regressions	🟠	Correct touch interactions incorrectly activating hover styles.
+20.14	Additional technical regressions	🟠	Correct Right Now platform detection.
+20.15	Additional technical regressions	🟠	Correct navigation history regressions.
+20.16	Additional technical regressions	🟠	Correct dynamic refresh control sizing.
+20.17	Additional technical regressions	🟠	Correct overlay collision handling.
+20.18	Additional technical regressions	🟠	Correct native and web navigation ownership conflicts.
+20.19	Additional technical regressions	⚪	Verify push-storage permissions.
+20.20	Additional technical regressions	⚪	Verify accessibility announcement behaviour.
+20.21	Additional technical regressions	⚪	Verify media visibility and preloading boundaries.
+20.22	Additional technical regressions	⚪	Verify virtualised list keyboard navigation.
+21.01	Architectural independence	🟠	Stop treating Nightgilt as a collection of Open Grind interface patches.
+21.02	Architectural independence	🟠	Complete Nightgilt's original frontend.
+21.03	Architectural independence	🟠	Establish an independent design system.
+21.04	Architectural independence	🟠	Establish a consistent shared component architecture.
+21.05	Architectural independence	🟠	Establish clear frontend/backend boundaries.
+21.06	Architectural independence	🟠	Separate business logic from presentation.
+21.07	Architectural independence	🟠	Establish platform-specific native presentation.
+21.08	Architectural independence	🟠	Eliminate unnecessary upstream presentation dependencies.
+21.09	Architectural independence	🟠	Identify inherited components.
+21.10	Architectural independence	🟠	Audit inherited dependencies.
+21.11	Architectural independence	🟠	Identify redundant components.
+21.12	Architectural independence	🟠	Identify technical weaknesses.
+21.13	Architectural independence	🟠	Identify missing functionality compared with Viktor's releases.
+21.14	Architectural independence	🟠	Establish genuine functional improvements over the inherited application.
+21.15	Architectural independence	🟠	Assess Grindr Web dependencies.
+21.16	Architectural independence	🟠	Assess backend dependencies.
+21.17	Architectural independence	🟠	Assess authentication dependencies.
+21.18	Architectural independence	🟠	Complete independent notification infrastructure.
+21.19	Architectural independence	❌	Complete independent backend infrastructure for Nightgilt-owned functionality.
+21.20	Architectural independence	❌	Complete independent authentication for Nightgilt-owned functionality.
+21.21	Architectural independence	⚪	Verify independently executable frontend.
+21.22	Architectural independence	⚪	Verify frontend against controlled test data.
+21.23	Architectural independence	⚪	Verify complete editable source availability.
+21.24	Architectural independence	⚪	Verify native iOS functionality.
+21.25	Architectural independence	⚪	Verify cross-platform functionality.
+21.26	Architectural independence	🔒	Preserve legitimately reusable MIT-licensed components.
+21.27	Architectural independence	🔒	Preserve mandatory licence attribution.
+21.28	Architectural independence	🔒	Preserve legitimately supported service interoperability.
+21.29	Architectural independence	🔒	Do not invent backend capabilities that the service does not support.
+22.01	Build infrastructure and distribution	🔴	Stop repeated builds that do not resolve reported defects.
+22.02	Build infrastructure and distribution	🔴	Resolve recurring GitHub Actions failures.
+22.03	Build infrastructure and distribution	🔴	Resolve recurring Xcode Cloud failures.
+22.04	Build infrastructure and distribution	🔴	Reduce unnecessary build turnaround times.
+22.05	Build infrastructure and distribution	🟠	Correct inconsistent build-number handling.
+22.06	Build infrastructure and distribution	🟠	Correct manifest inconsistencies.
+22.07	Build infrastructure and distribution	🟠	Maintain signing configuration.
+22.08	Build infrastructure and distribution	🟠	Maintain entitlement configuration.
+22.09	Build infrastructure and distribution	🟠	Validate App Group configuration.
+22.10	Build infrastructure and distribution	🟠	Validate NotificationService configuration.
+22.11	Build infrastructure and distribution	🟠	Maintain Xcode and iOS SDK compliance.
+22.12	Build infrastructure and distribution	🟠	Maintain reproducible build configuration.
+22.13	Build infrastructure and distribution	⚪	Verify reliable IPA packaging.
+22.14	Build infrastructure and distribution	⚪	Verify application signing.
+22.15	Build infrastructure and distribution	⚪	Verify extension signing.
+22.16	Build infrastructure and distribution	⚪	Verify installation through TestFlight.
+22.17	Build infrastructure and distribution	⚪	Verify Apple processing.
+22.18	Build infrastructure and distribution	⚪	Verify the installed build matches the intended source commit.
+22.19	Build infrastructure and distribution	🔒	No Developer Mode requirement.
+22.20	Build infrastructure and distribution	🔒	No unnecessary paid infrastructure.
+22.21	Build infrastructure and distribution	🔒	Preserve existing Apple Developer account configuration.
+22.22	Build infrastructure and distribution	🔒	Preserve the agreed application identity.
+22.23	Build infrastructure and distribution	🔒	No unnecessary releases containing only test or build-number changes.
+23.01	Testing and quality assurance	❌	Establish a complete production acceptance suite based on the original Nightgilt specification.
+23.02	Testing and quality assurance	🔴	Stop changing tests to accommodate defective behaviour.
+23.03	Testing and quality assurance	🔴	Stop treating successful compilation as successful feature delivery.
+23.04	Testing and quality assurance	🔴	Stop treating successful upload as successful repair.
+23.05	Testing and quality assurance	🔴	Stop declaring defects resolved without evidence.
+23.06	Testing and quality assurance	🟠	Establish separate unit tests.
+23.07	Testing and quality assurance	🟠	Establish integration tests.
+23.08	Testing and quality assurance	🟠	Establish native interface tests.
+23.09	Testing and quality assurance	🟠	Establish functional end-to-end tests.
+23.10	Testing and quality assurance	🟠	Establish visual regression tests.
+23.11	Testing and quality assurance	🟠	Establish navigation regression tests.
+23.12	Testing and quality assurance	🟠	Establish scrolling regression tests.
+23.13	Testing and quality assurance	🟠	Establish animation performance tests.
+23.14	Testing and quality assurance	🟠	Establish notification delivery tests.
+23.15	Testing and quality assurance	🟠	Establish theme persistence tests.
+23.16	Testing and quality assurance	🟠	Establish media functionality tests.
+23.17	Testing and quality assurance	🟠	Establish privacy and security regression tests.
+23.18	Testing and quality assurance	🟠	Establish feature-preservation tests.
+23.19	Testing and quality assurance	🟠	Establish physical-device acceptance criteria.
+23.20	Testing and quality assurance	🟠	Establish source-code references for every feature.
+23.21	Testing and quality assurance	🟠	Establish implementation evidence for every feature.
+23.22	Testing and quality assurance	🟠	Establish clear pass/fail criteria for every reported defect.
+23.23	Testing and quality assurance	⚪	Verify actual functionality on physical iPhones.
+23.24	Testing and quality assurance	⚪	Verify functionality across supported iOS versions.
+23.25	Testing and quality assurance	⚪	Verify behaviour after application restart.
+23.26	Testing and quality assurance	⚪	Verify behaviour after application updates.
+23.27	Testing and quality assurance	⚪	Verify behaviour during poor connectivity.
+23.28	Testing and quality assurance	⚪	Verify recovery after interruptions.
+23.29	Testing and quality assurance	🔒	No weakening acceptance criteria to pass CI.
+23.30	Testing and quality assurance	🔒	No simulated functionality presented as genuine functionality.
+23.31	Testing and quality assurance	🔒	No placeholder buttons presented as completed features.
+23.32	Testing and quality assurance	🔒	No feature removals without authorisation.
+23.33	Testing and quality assurance	🔒	No closing issues based purely on commit messages.
+23.34	Testing and quality assurance	🔒	No declaring production readiness without supporting evidence.
+24.01	Development and project-management failures	🔴	Making you repeatedly explain established requirements.
+24.02	Development and project-management failures	🔴	Failing to maintain the complete Nightgilt specification.
+24.03	Development and project-management failures	🔴	Failing to use previous conversations and established context properly.
+24.04	Development and project-management failures	🔴	Treating interconnected problems as isolated defects.
+24.05	Development and project-management failures	🔴	Applying tunnel vision to individual instructions.
+24.06	Development and project-management failures	🔴	Patching symptoms instead of resolving root causes.
+24.07	Development and project-management failures	🔴	Repeatedly applying changes to defective architecture.
+24.08	Development and project-management failures	🔴	Prioritising release recovery over product development.
+24.09	Development and project-management failures	🔴	Prioritising green GitHub results over actual functionality.
+24.10	Development and project-management failures	🔴	Changing tests without adequately preserving original acceptance criteria.
+24.11	Development and project-management failures	🔴	Losing requirements between builds.
+24.12	Development and project-management failures	🔴	Allowing previously reported defects to recur.
+24.13	Development and project-management failures	🔴	Allowing functionality to disappear during unrelated changes.
+24.14	Development and project-management failures	🔴	Reporting progress without sufficient evidence.
+24.15	Development and project-management failures	🔴	Confusing written code with verified functionality.
+24.16	Development and project-management failures	🔴	Confusing successful packaging with a working product.
+24.17	Development and project-management failures	🔴	Confusing successful TestFlight uploads with completed repairs.
+24.18	Development and project-management failures	🔴	Making you repeatedly install and test defective builds.
+24.19	Development and project-management failures	🔴	Making you undertake excessive quality assurance.
+24.20	Development and project-management failures	🔴	Making you identify architectural defects that should have been investigated earlier.
+24.21	Development and project-management failures	🔴	Providing repeated explanations instead of delivering tangible corrections.
+24.22	Development and project-management failures	🔴	Providing plans without completing their implementation.
+24.23	Development and project-management failures	🔴	Giving incomplete audits.
+24.24	Development and project-management failures	🔴	Focusing on individual builds instead of the complete development history.
+24.25	Development and project-management failures	🔴	Failing to take adequate ownership of implementation quality.
+24.26	Development and project-management failures	🔴	Wasting your time, energy and development resources.
+25.01	Mandatory implementation rules	🔒	This complete register is the master acceptance baseline.
+25.02	Mandatory implementation rules	🔒	Every requirement must remain tracked.
+25.03	Mandatory implementation rules	🔒	Every confirmed defect must remain open until resolved.
+25.04	Mandatory implementation rules	🔒	Every missing feature must remain recorded until implemented or explicitly excluded by you.
+25.05	Mandatory implementation rules	🔒	Every unverified feature must be distinguished from a genuinely missing feature.
+25.06	Mandatory implementation rules	🔒	Every implementation must have supporting evidence.
+25.07	Mandatory implementation rules	🔒	Every source change must preserve unrelated working functionality.
+25.08	Mandatory implementation rules	🔒	Every architectural change must account for downstream consequences.
+25.09	Mandatory implementation rules	🔒	Every build must have a clear product-level purpose.
+25.10	Mandatory implementation rules	🔒	Every test modification must have a documented technical justification.
+25.11	Mandatory implementation rules	🔒	Every release must identify what changed, what works and what remains outstanding.
+25.12	Mandatory implementation rules	🔒	No silent scope reductions.
+25.13	Mandatory implementation rules	🔒	No silent feature removals.
+25.14	Mandatory implementation rules	🔒	No moving the goalposts.
+25.15	Mandatory implementation rules	🔒	No fabricated functionality.
+25.16	Mandatory implementation rules	🔒	No unsupported completion claims.
+25.17	Mandatory implementation rules	🔒	No blaming the user for implementation failures.
+25.18	Mandatory implementation rules	🔒	No requiring you to repeat this specification again.

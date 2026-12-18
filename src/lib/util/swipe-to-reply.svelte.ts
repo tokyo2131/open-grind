@@ -339,6 +339,11 @@ export class SwipeToReply {
 
 	#onDown(event: PointerEvent): void {
 		if (event.pointerType !== "touch") return;
+		if (!event.isPrimary) {
+			// A second finger belongs to a multi-touch gesture, not the reply.
+			if (this.#pointerId !== null) this.resetTouch();
+			return;
+		}
 		// a touch interrupting a held wheel drag cancels it, never commits it
 		if (this.#railDrag > 0) {
 			this.#railWheelSteps = 0;

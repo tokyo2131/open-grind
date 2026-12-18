@@ -2,9 +2,19 @@
 	import "./conversation-rows.css";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
-	import { onDestroy, tick } from "svelte";
+	import { onDestroy, onMount, tick } from "svelte";
+	import { SvelteSet } from "svelte/reactivity";
 
+	import {
+		accountEpoch,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
+	import {
+		foldSearchText,
+		matchesConversationSearch,
+	} from "#lib/chat/conversation-search.ts";
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { LocalHiddenInbox } from "#lib/chat/local-hidden-inbox.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
@@ -16,7 +26,6 @@
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
-	import { leaveDeletedPages } from "#lib/util/deleted-pages.ts";
 	import {
 		RovingFocusState,
 		type RovingKey,
@@ -28,6 +37,14 @@
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
 	import ConversationsFilters from "./filters/ConversationsFilters.svelte";
+	import HiddenConversations from "./HiddenConversations.svelte";
+	import { confirmInboxDelete } from "./inbox-delete-confirmation";
+	import {
+		focusInboxRowLink,
+		inboxPrimaryCell,
+		inboxRowCells,
+		inboxRowFor,
+	} from "./inbox-row-focus";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
 
@@ -42,25 +59,40 @@
 	} = $props();
 
 	const EAGER_COUNT = 10;
-	const SOLE_ROW_CELL =
-		'[data-slot="conversation-placeholder"], [data-slot="profile-item-selection-toggle"]';
-	const CONVERSATION_LINK = '[data-slot="profile-item-link"]';
-	const ROW_CELLS = 'a[href], [data-slot="conversation-actions"]';
-
 	const conversations: ConversationsState = getConversations();
+	const account = accountEpoch();
 	const mobile = below("split");
 	const ios = currentPlatform() === "ios";
 	let search = $state("");
-	const searchText = $derived(search.trim().toLocaleLowerCase());
+	onDestroy(
+		registerAccountCache({
+			reset: () => {
+				search = "";
+				deleteDialogOpen = false;
+				deleteIds = [];
+				exitSelection();
+			},
+		}),
+	);
+	const hidden = new LocalHiddenInbox(conversations.ourProfileId);
+	onMount(() => {
+		void hidden.load();
+	});
+	onDestroy(() => hidden.destroy());
+	const hiddenIds = $derived(
+		new SvelteSet(hidden.entries.map(({ id }) => id)),
+	);
+	const inboxEntries = $derived(
+		conversations.entries.filter(
+			({ data }) => !hiddenIds.has(data.conversationId),
+		),
+	);
+	const searchText = $derived(foldSearchText(search));
 	const visibleEntries = $derived(
 		!searchText
-			? conversations.entries
-			: conversations.entries.filter(
-					({ data }) =>
-						data.name.toLocaleLowerCase().includes(searchText) ||
-						data.preview?.text
-							?.toLocaleLowerCase()
-							.includes(searchText),
+			? inboxEntries
+			: inboxEntries.filter(({ data }) =>
+					matchesConversationSearch(data, searchText),
 				),
 	);
 
@@ -76,40 +108,17 @@
 
 	restoreScrollOnce({ container: () => container, state: conversations });
 
-	function rowCells(row: HTMLElement): HTMLElement[] {
-		const sole = row.querySelector<HTMLElement>(SOLE_ROW_CELL);
-		if (sole !== null) return [sole];
-		return [...row.querySelectorAll<HTMLElement>(ROW_CELLS)].filter(
-			(cell) => cell.getClientRects().length > 0,
-		);
-	}
-
 	const roving = new RovingFocusState({
 		keys: () => visibleEntries.map((entry) => entry.data.conversationId),
 		orientation: "vertical",
-		cells: rowCells,
-		primaryCell: (cells) =>
-			cells.find((cell) => cell.matches(CONVERSATION_LINK)) ?? cells[0]!,
+		cells: inboxRowCells,
+		primaryCell: inboxPrimaryCell,
 		restingKey: () => page.params.conversationId ?? null,
 	});
 	let rows: HTMLDivElement | null = $state(null);
-
-	function rowOf(conversationId: RovingKey): HTMLElement | null {
-		return (
-			rows?.querySelector<HTMLElement>(
-				`[data-conversation-id="${CSS.escape(String(conversationId))}"]`,
-			) ?? null
-		);
-	}
-
-	function focusConversationLink(conversationId: RovingKey) {
-		const row = rowOf(conversationId);
-		const link =
-			row &&
-			rowCells(row).find((cell) => cell.matches(CONVERSATION_LINK));
-		if (link) link.focus();
-		else void roving.focus({ key: conversationId });
-	}
+	const rowOf = (key: RovingKey) => inboxRowFor(rows, key);
+	const focusConversationLink = (key: RovingKey) =>
+		focusInboxRowLink(rowOf(key), () => void roving.focus({ key }));
 
 	const selection = new SelectionSet<string>();
 	let selecting = $state(false);
@@ -144,7 +153,7 @@
 	}
 
 	const selectedEntries = $derived(
-		conversations.entries.filter((entry) =>
+		inboxEntries.filter((entry) =>
 			selection.has(entry.data.conversationId),
 		),
 	);
@@ -189,7 +198,7 @@
 	$effect(() => {
 		if (!selecting) return;
 		const known = new Set(
-			conversations.entries.map((entry) => entry.data.conversationId),
+			inboxEntries.map((entry) => entry.data.conversationId),
 		);
 		for (const conversationId of selection.values()) {
 			if (!known.has(conversationId)) selection.delete(conversationId);
@@ -248,40 +257,29 @@
 		});
 	}
 
+	async function hideEntries(
+		entries: readonly ConversationsState["entries"][number][],
+	) {
+		const byKeyboard =
+			document.activeElement?.matches(":focus-visible") === true;
+		const labels = entries.map(({ data }) => ({
+			id: data.conversationId,
+			name: data.name,
+		}));
+		if (!(await hidden.setHidden(labels, true))) return;
+		exitSelection();
+		await tick();
+		if (byKeyboard && focusIsLost())
+			container
+				?.querySelector<HTMLElement>(
+					'[data-slot="hidden-conversations-trigger"]',
+				)
+				?.focus();
+	}
+
 	function requestDelete(conversationIds: string[]) {
 		deleteIds = conversationIds;
 		deleteDialogOpen = true;
-	}
-
-	async function confirmDelete() {
-		const confirmedFrom = document.activeElement;
-		const byKeyboard = confirmedFrom?.matches(":focus-visible") === true;
-		const leavesOpenConversation = deleteIds.some(
-			(id) => id === page.params.conversationId,
-		);
-		exitSelection();
-		leaveDeletedPages({
-			pathnames: deleteIds.map((id) => `/chat/${id}`),
-			parent: "/chat",
-		});
-		const keys = conversations.entries.map(
-			(entry) => entry.data.conversationId,
-		);
-		const conversationIds = deleteIds.filter((id) => keys.includes(id));
-		if (conversationIds.length === 0) return;
-		const firstDeleted = keys.findIndex((id) =>
-			conversationIds.includes(id),
-		);
-		void conversations.deleteConversations(conversationIds);
-		if (!byKeyboard) return;
-		await tick();
-		const neighbor = conversations.entries.at(
-			Math.min(firstDeleted, conversations.entries.length - 1),
-		)?.data.conversationId;
-		if (neighbor === undefined) return;
-		if (leavesOpenConversation) neighborAfterLeavingDeleted = neighbor;
-		else if (document.activeElement === confirmedFrom || focusIsLost())
-			focusConversationLink(neighbor);
 	}
 </script>
 
@@ -294,6 +292,9 @@
 		{allMuted}
 		onPin={pinSelected}
 		onMute={muteSelected}
+		onHide={hidden.enabled
+			? () => void hideEntries(selectedEntries)
+			: undefined}
 		onDelete={() => requestDelete(selection.values())}
 		onClose={() => void exitSelectionKeepingFocus()}
 	/>
@@ -301,17 +302,57 @@
 <DeleteConversationsDialog
 	bind:open={deleteDialogOpen}
 	count={deleteIds.length}
-	onConfirm={() => void confirmDelete()}
+	onConfirm={() =>
+		void confirmInboxDelete({
+			account,
+			requested: deleteIds,
+			conversations,
+			exitSelection,
+			focusRow: focusConversationLink,
+			focusAfterLeaving: (id) => (neighborAfterLeavingDeleted = id),
+		})}
 />
 
 {#snippet filters(inline: boolean)}
 	<ConversationsFilters
 		filters={conversations.filters}
 		onchange={(values) => conversations.setFilters(values)}
-		inert={selecting}
+		inert={selecting || covered}
 		locked={filtersLocked}
 		{inline}
 	/>
+{/snippet}
+
+{#snippet inboxSearch()}
+	{@const showScope =
+		searchText &&
+		!hidden.loading &&
+		!hidden.loadError &&
+		!conversations.loading &&
+		(!conversations.error || conversations.entries.length > 0)}
+	<input
+		type="search"
+		bind:value={search}
+		aria-label={t("chat.conversations.searchLoaded")}
+		aria-describedby={showScope
+			? "inbox-search-fields inbox-search-scope"
+			: "inbox-search-fields"}
+		placeholder={t("chat.conversations.searchLoaded")}
+		class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
+	/>
+	<p id="inbox-search-fields" class="mt-1 text-xs text-muted-foreground">
+		{t("chat.conversations.searchFields")}
+	</p>
+	{#if showScope}
+		<p id="inbox-search-scope" class="mt-1 text-xs text-muted-foreground">
+			{t(
+				conversations.nextPage !== null
+					? "chat.conversations.searchPartial"
+					: "chat.conversations.searchComplete",
+				{ count: inboxEntries.length },
+			)}
+		</p>
+	{/if}
 {/snippet}
 
 <div
@@ -321,10 +362,6 @@
 	]}
 >
 	{#if ios && !selecting}
-		{@const showScope =
-			searchText &&
-			!conversations.loading &&
-			(!conversations.error || conversations.entries.length > 0)}
 		<CollapsingFeedHeader scroller={container} pinned={covered}>
 			<header class="px-4 pt-2 pb-2">
 				<h1
@@ -332,32 +369,21 @@
 				>
 					{t("shell.navBar.tabs.inbox")}
 				</h1>
-				<input
-					type="search"
-					bind:value={search}
-					aria-label={t("chat.conversations.searchLoaded")}
-					aria-describedby={showScope
-						? "inbox-search-scope"
-						: undefined}
-					placeholder={t("chat.conversations.searchLoaded")}
-					class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
-				/>
-				{#if showScope}
-					<p
-						id="inbox-search-scope"
-						class="mt-1 text-xs text-muted-foreground"
-					>
-						{t(
-							conversations.nextPage !== null
-								? "chat.conversations.searchPartial"
-								: "chat.conversations.searchComplete",
-							{ count: conversations.entries.length },
-						)}
-					</p>
+				{@render inboxSearch()}
+				{#if !searchText}
+					<div class="flex flex-col">
+						<HiddenConversations {hidden} />
+					</div>
 				{/if}
 			</header>
 			{@render filters(true)}
 		</CollapsingFeedHeader>
+	{/if}
+	{#if !ios && !selecting}
+		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
+			{@render inboxSearch()}
+			{#if !searchText}<HiddenConversations {hidden} />{/if}
+		</div>
 	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		{#if !ios}
@@ -387,7 +413,7 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if conversations.loading}
+			{#if conversations.loading || hidden.loading}
 				{#each Array(8)}
 					<Skeleton
 						class={[
@@ -396,6 +422,14 @@
 						]}
 					/>
 				{/each}
+			{:else if hidden.loadError}
+				<div class="flex flex-1">
+					<ApiErrorDisplay
+						error={hidden.loadError}
+						onRetry={() => void hidden.load()}
+						class="m-auto"
+					/>
+				</div>
 			{:else if conversations.error && conversations.entries.length === 0}
 				<div class="flex flex-1">
 					<ApiErrorDisplay
@@ -444,14 +478,25 @@
 													conversationId,
 												)
 										: undefined}
+									onRequestHide={hidden.enabled
+										? () => void hideEntries([conversation])
+										: undefined}
 									onRequestDelete={() =>
 										requestDelete([conversationId])}
 								/>
 							</div>
 						{/each}
 					</div>
-					{#if searchText && visibleEntries.length === 0}
+					{#if !searchText && conversations.entries.length > 0 && inboxEntries.length === 0}
 						<p class="p-4 text-sm text-muted-foreground">
+							{t("chat.conversations.hidden.emptyInbox")}
+						</p>
+					{/if}
+					{#if searchText && visibleEntries.length === 0}
+						<p
+							role="status"
+							class="p-4 text-sm text-muted-foreground"
+						>
 							{t(
 								conversations.nextPage !== null
 									? "chat.conversations.noSearchResultsPartial"
@@ -484,7 +529,7 @@
 		</div>
 		<ScrollToTopButton
 			{container}
-			class={{ "bottom-3": ios, "bottom-(--nav-clear)": !ios }}
+			class="bottom-nav-clear"
 			onjump={({ keyboardFocused }) => {
 				if (keyboardFocused) void roving.focusFirst();
 			}}

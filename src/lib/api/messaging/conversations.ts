@@ -1,6 +1,9 @@
 import z from "zod";
 
+import { accountEpoch } from "#lib/api/account-caches.ts";
 import { fetchRest } from "#lib/api/transport.ts";
+import { readReceiptSharingAllowed } from "#lib/app-data/preferences.svelte.ts";
+import { purgeSavedChats } from "#lib/chat/saved-chat-history.ts";
 import {
 	type Conversation,
 	conversationEntrySchema,
@@ -42,6 +45,7 @@ export async function markConversationAsRead({
 	conversationId: string;
 	messageId?: string;
 }) {
+	if (!readReceiptSharingAllowed()) return;
 	return await fetchRest(
 		`/v4/chat/conversation/${conversationId}/read/${messageId}`,
 		{ method: "POST" },
@@ -53,9 +57,11 @@ export async function deleteConversationForMe({
 }: {
 	conversationId: Conversation["data"]["conversationId"];
 }) {
-	return await fetchRest(`/v4/chat/conversation/${conversationId}`, {
+	const epoch = accountEpoch();
+	await fetchRest(`/v4/chat/conversation/${conversationId}`, {
 		method: "DELETE",
 	}).then((res) => res.assertOk());
+	void purgeSavedChats([conversationId], epoch);
 }
 
 export async function setConversationPinned({

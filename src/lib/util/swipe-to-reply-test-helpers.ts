@@ -11,6 +11,7 @@ export function pointer(overrides: Partial<PointerEvent> = {}) {
 	return {
 		pointerId: 1,
 		pointerType: "touch",
+		isPrimary: true,
 		clientX: 0,
 		clientY: 0,
 		currentTarget: { setPointerCapture: vi.fn() },

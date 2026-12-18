@@ -21,7 +21,7 @@
 	import SaveChangesBar from "#lib/components/shared/SaveChangesBar.svelte";
 	import { guardUnsavedChanges } from "#lib/components/shared/unsaved-changes-guard.svelte.ts";
 	import { WheelPicker } from "#lib/components/ui/carousel/index.ts";
-	import { t } from "#lib/i18n/index.ts";
+	import { getLocale, t } from "#lib/i18n/index.ts";
 	import {
 		type Profile,
 		PROFILE_PHOTO_AWAITING_REVIEW,
@@ -61,7 +61,11 @@
 		tribeOptions,
 		vaccineOptions,
 	} from "./options";
-	import { saveProfilePhotoOrder } from "./profile-photo-order";
+	import {
+		profileFieldsChanged,
+		saveProfilePhotoOrder,
+		settledProfileBaseline,
+	} from "./profile-photo-order";
 	import ProfileFormSection from "./ProfileFormSection.svelte";
 	import ProfilePicturesUpload from "./ProfilePicturesUpload.svelte";
 
@@ -86,8 +90,12 @@
 	} = untrack(() => buildGenderOptions(genders));
 	const { options: pronounOptions, resolveLabel: resolvePronounLabel } =
 		untrack(() => buildPronounOptions(pronouns));
-	const { options: tagOptions, resolveLabel: resolveTagLabel } = untrack(() =>
-		buildTagOptions({ tags, isOffered: isTagKeyOfferedNow }),
+	const { options: tagOptions, resolveLabel: resolveTagLabel } = $derived(
+		buildTagOptions({
+			tags,
+			locale: getLocale(),
+			isOffered: isTagKeyOfferedNow,
+		}),
 	);
 
 	const initial = untrack(() => $state.snapshot(profile));
@@ -187,22 +195,35 @@
 			(media) => !removedPhotos.has(media.mediaHash),
 		);
 		try {
-			await Promise.all([
-				updateOwnProfile({
-					cacheProfileId: ourProfileId,
-					profile: body,
-				}),
+			const [profileResult, photosResult] = await Promise.allSettled([
+				profileFieldsChanged(savedForm, sent)
+					? updateOwnProfile({
+							cacheProfileId: ourProfileId,
+							profile: body,
+						})
+					: Promise.resolve(),
 				saveProfilePhotoOrder({
 					cacheProfileId: ourProfileId,
 					saved: savedForm.medias.map((media) => media.mediaHash),
 					kept: keptPhotos.map((media) => media.mediaHash),
 				}),
 			]);
-			form.medias = form.medias.filter(
-				(media) => !removedPhotos.has(media.mediaHash),
-			);
-			form.removedPhotos = [];
-			savedForm = { ...sent, medias: keptPhotos, removedPhotos: [] };
+			const photosSaved = photosResult.status === "fulfilled";
+			if (photosSaved) {
+				form.medias = form.medias.filter(
+					(media) => !removedPhotos.has(media.mediaHash),
+				);
+				form.removedPhotos = [];
+			}
+			savedForm = settledProfileBaseline({
+				saved: savedForm,
+				sent,
+				keptPhotos,
+				profileSaved: profileResult.status === "fulfilled",
+				photosSaved,
+			});
+			if (profileResult.status === "rejected") throw profileResult.reason;
+			if (photosResult.status === "rejected") throw photosResult.reason;
 			toast.success(t("settings.profile.saved"));
 		} catch (error) {
 			if (error instanceof ProfileModerationError) {

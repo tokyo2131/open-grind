@@ -13,8 +13,10 @@
 		ConversationState,
 		setConversationState,
 	} from "./conversation-state.svelte";
+	import { provideFailedTextEditor } from "./message-composer/failed-text-editor";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import { provideMessageJumpSlot } from "./messages/jump-to-message";
 
 	let {
 		conversationId,
@@ -67,9 +69,15 @@
 	});
 
 	setConversationState(() => conversationState);
+	provideMessageJumpSlot();
 
+	let messages = $state<ReturnType<typeof ConversationMessages>>();
 	let composerHeight = $state(0);
+	let olderHistoryTarget = $state<HTMLDivElement | null>(null);
 	let composer = $state<ReturnType<typeof MessageComposer>>();
+	provideFailedTextEditor(
+		(draft) => composer?.editFailedText(draft) ?? "unavailable",
+	);
 </script>
 
 {#if !leaving}
@@ -78,13 +86,19 @@
 			t("chat.conversation.navBar.a11y.navigation")}
 	/>
 {/if}
-<ChatNavBar />
+<ChatNavBar
+	bind:olderHistoryTarget
+	loadEarlier={() =>
+		(!leaving && messages?.loadEarlier()) || Promise.resolve(false)}
+/>
 <Card.Content
 	class="relative flex min-h-0 flex-1 flex-col p-0"
 	{@attach followSoftKeyboard}
 >
 	<ConversationMessages
+		bind:this={messages}
 		{composerHeight}
+		{olderHistoryTarget}
 		lockHintShowing={composer?.lockHintShowing() ?? false}
 	/>
 	<MessageComposer

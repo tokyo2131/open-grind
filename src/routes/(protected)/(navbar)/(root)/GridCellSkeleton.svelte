@@ -10,7 +10,8 @@
 </script>
 
 <div
-	class="aspect-square animate-pulse bg-stone-700"
+	data-slot="skeleton"
+	class="aspect-square bg-muted motion-safe:animate-pulse"
 	use:observeIntersection={{ handle: onVisible, rootMargin: "200px" }}
 	{...rest}
 ></div>

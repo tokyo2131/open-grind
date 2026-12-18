@@ -4,6 +4,8 @@
 <dict>
     <key>manageAppVersionAndBuildNumber</key>
     <false/>
+    <key>testFlightInternalTestingOnly</key>
+    <true/>
     <key>method</key>
     <string>debugging</string>
 </dict>

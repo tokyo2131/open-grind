@@ -1,6 +1,13 @@
 <script lang="ts">
 	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
+	import { onMount, untrack } from "svelte";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
+	import { appLifecycle } from "#lib/api/app-lifecycle.svelte.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { getSingleMessage } from "#lib/api/messaging/messages.ts";
 	import {
@@ -13,6 +20,7 @@
 		type ExpiringImageMessage,
 		expiringImageMessageSchema,
 	} from "#lib/model/messaging/messages.ts";
+	import { appLockLocked } from "#lib/platform/app-lock.svelte.ts";
 	import {
 		measureImage,
 		type MediaDimensions,
@@ -63,7 +71,55 @@
 		| { status: "expired" };
 
 	let imageState = $state<ImageState>({ status: "idle" });
-	let cachedImage: LoadedImage | null = null;
+	const owner = accountEpoch();
+	const identity = $derived(
+		JSON.stringify([conversationId, messageId, message.mediaId, isOut]),
+	);
+	type Opening = { identity: string };
+	let opening = $state.raw<Opening | null>(null);
+	let cachedImage: { identity: string; image: LoadedImage } | null = null;
+
+	function permitted() {
+		return (
+			!covered &&
+			appLifecycle.active &&
+			!appLockLocked() &&
+			!document.hidden &&
+			isAccountEpochCurrent(owner)
+		);
+	}
+
+	function current(request: Opening) {
+		return (
+			opening === request && request.identity === identity && permitted()
+		);
+	}
+
+	function discard() {
+		opening = null;
+		cachedImage = null;
+		imageState = { status: "idle" };
+	}
+
+	onMount(() => {
+		const unregister = registerAccountCache({ reset: discard });
+		const hide = () => {
+			if (document.hidden) discard();
+		};
+		document.addEventListener("visibilitychange", hide);
+		window.addEventListener("pagehide", discard);
+		return () => {
+			unregister();
+			document.removeEventListener("visibilitychange", hide);
+			window.removeEventListener("pagehide", discard);
+			discard();
+		};
+	});
+
+	$effect.pre(() => {
+		if (!permitted() || (opening && opening.identity !== identity))
+			untrack(discard);
+	});
 
 	const ownUrl = $derived(
 		isOut && message.url !== null ? proxyMediaUrl(message.url) : null,
@@ -82,12 +138,14 @@
 	});
 
 	function openImage(event: MouseEvent & { currentTarget: HTMLElement }) {
-		if (imageState.status !== "idle") return;
+		if (imageState.status !== "idle" || !viewable || !permitted()) return;
 		if (event.detail > 0) event.currentTarget.blur();
+		const request = { identity };
+		opening = request;
 		imageState =
-			cachedImage === null
-				? { status: "loading" }
-				: { status: "open", image: cachedImage };
+			cachedImage?.identity === request.identity
+				? { status: "open", image: cachedImage.image }
+				: { status: "loading" };
 	}
 
 	async function fetchImageUrl(): Promise<string | null> {
@@ -99,32 +157,56 @@
 	}
 
 	$effect(() => {
-		if (imageState.status !== "loading") return;
-		void (async () => {
-			try {
-				const url = ownUrl ?? (await fetchImageUrl());
-				if (url === null) {
-					imageState = { status: "expired" };
-					return;
+		const request = opening;
+		if (imageState.status !== "loading" || !request || !current(request))
+			return;
+		const abort = new AbortController();
+		const live = () => !abort.signal.aborted && current(request);
+		untrack(() => {
+			void (async () => {
+				try {
+					const url = ownUrl ?? (await fetchImageUrl());
+					if (!live()) return;
+					if (url === null) {
+						opening = null;
+						imageState = { status: "expired" };
+						return;
+					}
+					const size = await measureImage(url, {
+						signal: abort.signal,
+					}).catch(() => null);
+					if (!live()) return;
+					const image = { url, size };
+					cachedImage = { identity: request.identity, image };
+					imageState = { status: "open", image };
+				} catch (error) {
+					if (!live()) return;
+					opening = null;
+					imageState = { status: "idle" };
+					showErrorToast({
+						label: t(
+							"chat.message.expiringImage.errors.loadFailed",
+						),
+						error,
+					});
 				}
-				const size = await measureImage(url).catch(() => null);
-				cachedImage = { url, size };
-				imageState = { status: "open", image: cachedImage };
-			} catch (error) {
-				console.error(error);
-				showErrorToast({
-					label: t("chat.message.expiringImage.errors.loadFailed"),
-					error,
-				});
-				imageState = { status: "idle" };
-			}
-		})();
+			})();
+		});
+		return () => abort.abort();
 	});
 
 	$effect(() => {
-		if (imageState.status !== "open") return;
+		const request = opening;
+		if (imageState.status !== "open" || !request || !current(request))
+			return;
 		const { image } = imageState;
 		const controller = new AbortController();
+		const live = () => !controller.signal.aborted && current(request);
+		const close = () => {
+			if (!live()) return;
+			opening = null;
+			imageState = { status: "idle" };
+		};
 		openLightbox({
 			items: [
 				{
@@ -134,17 +216,14 @@
 				},
 			],
 			signal: controller.signal,
-			onClosed: () => {
-				imageState = { status: "idle" };
-			},
+			onClosed: close,
 		}).catch((error: unknown) => {
-			if (controller.signal.aborted) return;
-			console.error(error);
+			if (!live()) return;
 			showErrorToast({
 				label: t("chat.message.expiringImage.errors.openFailed"),
 				error,
 			});
-			imageState = { status: "idle" };
+			close();
 		});
 		return () => controller.abort();
 	});

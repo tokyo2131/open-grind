@@ -196,8 +196,25 @@ test("playing counts up over dimmed bars, a pause holds the spot, and the end re
 	await received.play.click();
 
 	await expect(received.root).toHaveAttribute("data-state", "playing");
+	const heldSecond = held.audio[0]!.seconds;
+	const [firstPlayingSample] = await audio();
+	expect(firstPlayingSample?.paused).toBe(false);
+	expect(firstPlayingSample!.seconds).toBeGreaterThanOrEqual(
+		heldSecond - 0.001,
+	);
+	// The media clock can report the same position rounded differently until
+	// the next sample. Demand playback progress without allowing a seek.
+	await expect
+		.poll(
+			async () => {
+				const [resumed] = await audio();
+				return resumed && !resumed.paused ? resumed.seconds : 0;
+			},
+			{ timeout: 750 },
+		)
+		.toBeGreaterThan(heldSecond);
 	const [resumed] = await audio();
-	expect(resumed!.seconds).toBeGreaterThanOrEqual(held.audio[0]!.seconds);
+	expect(resumed!.seconds).toBeLessThan(heldSecond + 1);
 	await expect(received.root).toHaveAttribute("data-state", "rest", {
 		timeout: TO_THE_END_MS,
 	});

@@ -47,13 +47,20 @@ export function albumReplyTarget({
 	};
 }
 
+class AlbumAccessEnded extends Error {}
+
 const SLIDES_TTL_MS = 5 * 60 * 1000;
 const UNMEASURED: MediaDimensions = { width: 1080, height: 1080 };
 
 const slidesByAlbum = new Map<number, { slides: AlbumSlide[]; at: number }>();
 const forgetCountByAlbum = new Map<number, number>();
 
-registerAccountCache({ reset: () => slidesByAlbum.clear() });
+registerAccountCache({
+	reset: () => {
+		slidesByAlbum.clear();
+		forgetCountByAlbum.clear();
+	},
+});
 
 function forgetCountOf(albumId: number): number {
 	return forgetCountByAlbum.get(albumId) ?? 0;
@@ -66,8 +73,9 @@ export function forgetAlbumSlides(albumId: number): void {
 
 export async function loadAlbumSlides(
 	albumId: number,
-	{ fresh = false }: { fresh?: boolean } = {},
+	{ fresh = false, signal }: { fresh?: boolean; signal?: AbortSignal } = {},
 ): Promise<AlbumSlide[]> {
+	if (signal?.aborted) return [];
 	if (fresh) forgetAlbumSlides(albumId);
 	const cached = slidesByAlbum.get(albumId);
 	if (cached !== undefined && now() - cached.at < SLIDES_TTL_MS) {
@@ -77,8 +85,14 @@ export async function loadAlbumSlides(
 	const forgetCount = forgetCountOf(albumId);
 	const requestedAt = now();
 	const album = await getAlbumContent(albumId);
+	if (
+		signal?.aborted ||
+		!isAccountEpochCurrent(epoch) ||
+		forgetCountOf(albumId) !== forgetCount
+	)
+		return [];
 	if (fresh && (album.albumId !== albumId || album.albumViewable !== true))
-		throw new Error("Album is no longer shared.");
+		throw new AlbumAccessEnded("Album is no longer shared.");
 	const ready = album.content.filter((item) => !item.processing);
 	const slides = await Promise.all(
 		ready.map(async (slide) => {
@@ -88,17 +102,19 @@ export async function loadAlbumSlides(
 			if (!hasNoPlaysLeft(slide))
 				return { ...slide, url, coverUrl: cover };
 			const still = cover ?? proxyMediaUrl(slide.thumbUrl);
-			const size = await measureImage(still).catch(() => UNMEASURED);
+			const size = await (
+				signal ? measureImage(still, { signal }) : measureImage(still)
+			).catch(() => UNMEASURED);
 			return { ...slide, url, coverUrl: still, ...size };
 		}),
 	);
-	const forgottenMeanwhile =
-		!isAccountEpochCurrent(epoch) || forgetCountOf(albumId) !== forgetCount;
 	if (
-		!fresh &&
-		!forgottenMeanwhile &&
-		ready.length === album.content.length
-	) {
+		signal?.aborted ||
+		!isAccountEpochCurrent(epoch) ||
+		forgetCountOf(albumId) !== forgetCount
+	)
+		return [];
+	if (!fresh && ready.length === album.content.length) {
 		slidesByAlbum.set(albumId, { slides, at: requestedAt });
 	}
 	return slides;
@@ -109,12 +125,20 @@ export function albumPhotoRenewal({
 	freshAccess = false,
 	slides,
 	items,
+	signal,
+	onAccessLost,
 }: {
 	albumId: number;
 	freshAccess?: boolean;
 	slides: AlbumSlide[];
 	items: LightboxItem[];
+	signal?: AbortSignal;
+	onAccessLost?: () => void;
 }) {
+	const epoch = accountEpoch();
+	let accessLost = false;
+	const mayRenew = () =>
+		!accessLost && isAccountEpochCurrent(epoch) && !signal?.aborted;
 	const renewed = new Set<number>();
 	let fresh: Promise<AlbumSlide[]> | null = null;
 
@@ -125,18 +149,34 @@ export function albumPhotoRenewal({
 		index: number;
 		refresh: () => void;
 	}): Promise<void> {
+		if (!mayRenew()) return;
 		const slide = slides[index];
 		const item = items[index];
 		if (slide === undefined || item === undefined) return;
 		if (isVideoContent(slide.contentType) || renewed.has(slide.contentId))
 			return;
-		if (remedyFor(await mediaFailure(item.src)) !== "renew") return;
+		if (remedyFor(await mediaFailure(item.src)) !== "renew" || !mayRenew())
+			return;
 		renewed.add(slide.contentId);
 		fresh ??= (async () => {
 			forgetAlbumSlides(albumId);
-			return await loadAlbumSlides(albumId, { fresh: freshAccess });
+			return await loadAlbumSlides(albumId, {
+				fresh: freshAccess,
+				signal,
+			});
 		})().finally(() => (fresh = null));
-		for (const renewedSlide of await fresh) {
+		let renewedSlides: AlbumSlide[];
+		try {
+			renewedSlides = await fresh;
+		} catch (error) {
+			if (!mayRenew()) return;
+			if (!(error instanceof AlbumAccessEnded)) throw error;
+			accessLost = true;
+			onAccessLost?.();
+			return;
+		}
+		if (!mayRenew() || renewedSlides.length === 0) return;
+		for (const renewedSlide of renewedSlides) {
 			slides.forEach((old, position) => {
 				const target = items[position];
 				if (old.contentId !== renewedSlide.contentId || !target) return;
@@ -180,7 +220,12 @@ export function openAlbumLightbox({
 		width: slide.width,
 		height: slide.height,
 	}));
-	const renew = albumPhotoRenewal({ albumId, slides, items, freshAccess });
+	let closed = false;
+	function closeOnce() {
+		if (closed) return;
+		closed = true;
+		onClosed();
+	}
 	const reacted = new Set<number>();
 	return openLightbox({
 		items,
@@ -225,11 +270,24 @@ export function openAlbumLightbox({
 							}
 						: undefined,
 				});
+			const renew = albumPhotoRenewal({
+				albumId,
+				slides,
+				items,
+				freshAccess,
+				signal,
+				onAccessLost: () => {
+					lightbox.destroy();
+					closeOnce();
+				},
+			});
 			lightbox.on("loadError", ({ content }) => {
 				void renew({
 					index: content.index,
 					refresh: () =>
 						lightbox.pswp?.refreshSlideContent(content.index),
+				}).catch(() => {
+					// The failed slide already shows PhotoSwipe's error state.
 				});
 			});
 			applyPhotoSwipeComponent(lightbox, {
@@ -250,6 +308,6 @@ export function openAlbumLightbox({
 			});
 		},
 		signal,
-		onClosed,
+		onClosed: closeOnce,
 	});
 }

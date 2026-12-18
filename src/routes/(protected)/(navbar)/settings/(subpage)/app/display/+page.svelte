@@ -10,9 +10,11 @@
 	import AppearanceSetting from "./AppearanceSetting.svelte";
 	import AppsMenuEntrySetting from "./AppsMenuEntrySetting.svelte";
 	import BackdropBlurSetting from "./BackdropBlurSetting.svelte";
+	import QuickAppearanceSetting from "./QuickAppearanceSetting.svelte";
 	import UnitsSetting from "./UnitsSetting.svelte";
 </script>
 
+<QuickAppearanceSetting />
 <AppearanceSetting />
 {#if matureContentCovered()}
 	<PreferenceSwitchSetting

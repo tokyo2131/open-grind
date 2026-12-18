@@ -39,12 +39,18 @@ describe("protected app content during lifecycle transitions", () => {
 		expect(state.appLockLocked()).toBe(true);
 
 		ipc.invoke.mockRejectedValueOnce({ reason: "wrongPin" });
-		await expect(state.unlockWithPin("0000")).resolves.toBe("wrong");
+		await expect(state.unlockWithPin("0000")).resolves.toEqual({
+			outcome: "wrong",
+			wait: 0,
+		});
 		expect(state.appLockCanShowContent()).toBe(false);
 
 		vi.spyOn(document, "hidden", "get").mockReturnValue(false);
 		ipc.invoke.mockResolvedValueOnce(undefined);
-		await expect(state.unlockWithPin("1234")).resolves.toBe("ok");
+		await expect(state.unlockWithPin("1234")).resolves.toEqual({
+			outcome: "ok",
+			wait: 0,
+		});
 		expect(state.appLockCanShowContent()).toBe(true);
 	});
 
@@ -72,10 +78,38 @@ describe("protected app content during lifecycle transitions", () => {
 			visible.mockReturnValue("visible");
 			document.dispatchEvent(new Event("visibilitychange"));
 			finish();
-			await expect(unlock).resolves.toBe("failed");
+			await expect(unlock).resolves.toEqual({
+				outcome: "failed",
+				wait: 0,
+			});
 			expect(state.appLockCanShowContent()).toBe(false);
 		} finally {
 			stop();
 		}
+	});
+
+	it("returns the remaining wait when the native lock is locked out", async () => {
+		const state = await import("./app-lock.svelte");
+		ipc.invoke.mockResolvedValueOnce({
+			enabled: true,
+			biometrics: false,
+			biometricsAvailable: false,
+			lockoutSeconds: 12,
+		});
+		const before = Date.now();
+		await state.refreshAppLock({ lock: true });
+		expect(state.appLockLockedUntil()).toBeGreaterThanOrEqual(
+			before + 12_000,
+		);
+
+		ipc.invoke.mockRejectedValueOnce({ reason: "lockedOut", detail: 30 });
+		await expect(state.unlockWithPin("1111")).resolves.toEqual({
+			outcome: "lockedOut",
+			wait: 30,
+		});
+		expect(state.appLockLockedUntil()).toBeGreaterThanOrEqual(
+			before + 30_000,
+		);
+		expect(state.appLockCanShowContent()).toBe(false);
 	});
 });

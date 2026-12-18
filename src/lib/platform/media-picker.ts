@@ -74,16 +74,21 @@ export async function pickMedia(kind: MediaKind): Promise<PickedMedia | null> {
 	return picked[0] ?? null;
 }
 
-export function pickMultipleMedia(kind: MediaKind): Promise<PickedMedia[]> {
-	return pick({ kind, multiple: true });
+export function pickMultipleMedia(
+	kind: MediaKind,
+	isCurrent?: () => boolean,
+): Promise<PickedMedia[]> {
+	return pick({ kind, multiple: true, isCurrent });
 }
 
 async function pick({
 	kind,
 	multiple,
+	isCurrent = () => true,
 }: {
 	kind: MediaKind;
 	multiple: boolean;
+	isCurrent?: () => boolean;
 }): Promise<PickedMedia[]> {
 	if (__DEMO__) return pickDemoMedia({ kind, multiple });
 
@@ -91,7 +96,7 @@ async function pick({
 		case "android":
 			return pickAndroidMedia({ kind, multiple });
 		case "ios":
-			return pickIosMedia({ kind, multiple });
+			return pickIosMedia({ kind, multiple, isCurrent });
 		case "linux":
 		case "windows":
 			return pickWithDialog({ kind, multiple, decodesHeif: false });
@@ -103,14 +108,16 @@ async function pick({
 async function pickIosMedia({
 	kind,
 	multiple,
+	isCurrent,
 }: {
 	kind: MediaKind;
 	multiple: boolean;
+	isCurrent: () => boolean;
 }): Promise<PickedMedia[]> {
 	const { ids, failed } = iosPicksSchema.parse(
 		await invoke("pick_ios_media", { kind, multiple }),
 	);
-	if (failed > 0) {
+	if (failed > 0 && isCurrent()) {
 		toast.error(
 			t("common.media.errors.pickedItemsLoadFailed", { count: failed }),
 		);

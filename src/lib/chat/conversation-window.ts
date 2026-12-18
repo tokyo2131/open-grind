@@ -6,6 +6,31 @@ import type { Conversation } from "#lib/model/messaging/conversations.ts";
 
 const MAX_PAGES = 100;
 
+/** Page numbers are monotonic. A broken continuation is not a confirmed end. */
+export function nextInboxPage(
+	current: number,
+	next: number | null,
+): number | null {
+	return next !== null && Number.isSafeInteger(next) && next > current
+		? next
+		: null;
+}
+
+export function uniqueInboxRows(rows: readonly Conversation[]): Conversation[] {
+	const seen = new Set<string>();
+	return rows.filter(({ data: { conversationId } }) => {
+		if (seen.has(conversationId)) return false;
+		seen.add(conversationId);
+		return true;
+	});
+}
+
+export function uniqueInboxPage<T extends { entries: Conversation[] }>(
+	result: T,
+): T {
+	return { ...result, entries: uniqueInboxRows(result.entries) };
+}
+
 export async function fetchConversationWindow({
 	oldestLoadedTs,
 	filters = null,
@@ -14,32 +39,32 @@ export async function fetchConversationWindow({
 	filters?: InboxFilterRequest | null;
 }): Promise<{
 	fetched: Map<string, Conversation>;
-	oldestFetchedTs: number;
-	reachedEnd: boolean;
+	windowFloor: number;
 	nextPage: number | null;
 }> {
 	const fetched = new Map<string, Conversation>();
-	let oldestFetchedTs = Number.POSITIVE_INFINITY;
+	let windowFloor = Number.POSITIVE_INFINITY;
 	let page: number | null = 1;
-	let reachedEnd = false;
 	for (let guard = 0; page !== null && guard < MAX_PAGES; guard++) {
 		const currentPage: number = page;
 		const result = await getConversations({ page: currentPage, filters });
 		for (const entry of result.entries) {
-			if (!fetched.has(entry.data.conversationId)) {
-				fetched.set(entry.data.conversationId, entry);
-			}
-			oldestFetchedTs = Math.min(
-				oldestFetchedTs,
-				entry.data.lastActivityTimestamp,
-			);
+			const { conversationId, lastActivityTimestamp } = entry.data;
+			if (fetched.has(conversationId)) continue;
+			fetched.set(conversationId, entry);
+			windowFloor = Math.min(windowFloor, lastActivityTimestamp);
 		}
-		page = result.nextPage;
+		page = nextInboxPage(currentPage, result.nextPage);
 		if (page === null) {
-			reachedEnd = true;
+			// Treat only an explicit end as complete. An unreliable chain
+			// can add fresh rows, but must not delete existing ones.
+			windowFloor =
+				result.nextPage === null
+					? Number.NEGATIVE_INFINITY
+					: Number.POSITIVE_INFINITY;
 			break;
 		}
-		if (oldestFetchedTs <= oldestLoadedTs) break;
+		if (windowFloor <= oldestLoadedTs) break;
 	}
-	return { fetched, oldestFetchedTs, reachedEnd, nextPage: page };
+	return { fetched, windowFloor, nextPage: page };
 }

@@ -543,7 +543,7 @@ describe("ProfilePagerState grid growth", () => {
 		await flush();
 		expect(loadPage).toHaveBeenCalledOnce();
 
-		source.paging.retry();
+		await source.paging.retry();
 		expect(loadPage).toHaveBeenCalledTimes(2);
 	});
 

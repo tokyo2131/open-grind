@@ -103,6 +103,13 @@ const conf: { version: string; bundle: { android: { versionCode: number } } } =
 	await Bun.file(path.join(root, "src-tauri/tauri.conf.json")).json();
 const current = conf.version;
 const currentCode = conf.bundle.android.versionCode;
+// App Store Connect and Android version codes advance independently.
+const iosConf = await Bun.file(
+	path.join(root, "src-tauri/tauri.ios.conf.json"),
+).json();
+const iosBuildNumber: string = iosConf.bundle.iOS.bundleVersion;
+if (!/^[1-9][0-9]*$/.test(iosBuildNumber))
+	fail("Invalid current iOS build number");
 
 if (code < currentCode) {
 	fail(`versionCode ${code} is below ${currentCode}; codes must not go back`);
@@ -145,8 +152,12 @@ async function stageRename({
 }
 
 await stageRename({
-	from: versionOccurrences({ version: current, code: currentCode }),
-	to: versionOccurrences({ version, code }),
+	from: versionOccurrences({
+		version: current,
+		code: currentCode,
+		iosBuildNumber,
+	}),
+	to: versionOccurrences({ version, code, iosBuildNumber }),
 });
 
 const cuttingARelease = !DEV_SUFFIX.test(version);

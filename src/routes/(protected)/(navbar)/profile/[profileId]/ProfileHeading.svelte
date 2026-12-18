@@ -1,3 +1,9 @@
+<script module lang="ts">
+	export function profileHeadingSize(featured: boolean): string {
+		return featured ? "text-3xl font-bold tracking-tight" : "text-2xl";
+	}
+</script>
+
 <script lang="ts">
 	import { t } from "#lib/i18n/index.ts";
 
@@ -12,15 +18,7 @@
 	} = $props();
 </script>
 
-<h1
-	class={[
-		"wrap-break-word",
-		{
-			"text-3xl font-bold tracking-tight": featured,
-			"text-2xl": !featured,
-		},
-	]}
->
+<h1 class={["wrap-break-word", profileHeadingSize(featured)]}>
 	{#if displayName !== null}
 		<span class="font-semibold" translate="no">
 			{displayName}
@@ -30,7 +28,7 @@
 			{t("common.someone")}
 		</span>{/if}{#if age === undefined}, <span
 			data-slot="skeleton"
-			class="inline-block h-5 w-[2ch] animate-pulse rounded-2xl bg-muted align-middle"
+			class="inline-block h-5 w-[2ch] rounded-2xl bg-muted align-middle motion-safe:animate-pulse"
 		></span>{:else if age !== null}, {age}
 	{/if}
 </h1>

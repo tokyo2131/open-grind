@@ -9,8 +9,10 @@ vi.mock("#lib/api/messaging/conversations.ts", () => ({
 	markConversationAsRead,
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { ConversationReadRequests } from "./conversation-read-requests";
 import { conversation, deferred } from "./conversations-test-helpers";
+import { beginReadReceiptPreferenceWrite } from "./read-receipt-policy";
 
 const CHAT = "1:2";
 
@@ -36,6 +38,36 @@ describe("ConversationReadRequests", () => {
 		await sent;
 
 		expect(markConversationAsRead).toHaveBeenCalledTimes(2);
+		expect(entry.data.unreadCount).toBe(0);
+	});
+
+	it("does not send a queued follow-up under a replacement account", async () => {
+		const requests = new ConversationReadRequests();
+		const entry = conversation(CHAT, 1000, { unreadCount: 1 });
+		const first = deferred<void>();
+		markConversationAsRead.mockReturnValueOnce(first.promise);
+		const sent = requests.read(entry);
+		entry.data.unreadCount = 2;
+		void requests.read(entry);
+		clearAccountCaches();
+		first.resolve();
+		await sent;
+		expect(markConversationAsRead).toHaveBeenCalledOnce();
+		expect(entry.data.unreadCount).toBe(0);
+	});
+
+	it("does not replay a pending receipt across a preference change", async () => {
+		const requests = new ConversationReadRequests();
+		const entry = conversation(CHAT, 1000, { unreadCount: 1 });
+		const first = deferred<void>();
+		markConversationAsRead.mockReturnValueOnce(first.promise);
+		const sent = requests.read(entry);
+		entry.data.unreadCount = 2;
+		void requests.read(entry);
+		beginReadReceiptPreferenceWrite()();
+		first.resolve();
+		await sent;
+		expect(markConversationAsRead).toHaveBeenCalledOnce();
 		expect(entry.data.unreadCount).toBe(0);
 	});
 

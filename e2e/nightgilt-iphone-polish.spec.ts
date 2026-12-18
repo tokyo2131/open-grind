@@ -239,7 +239,7 @@ test("the approved reference keeps existing profile and inbox actions live", asy
 		page.getByText("No matching conversations in this inbox view."),
 	).toBeVisible();
 	await expect(search).toHaveAccessibleDescription(
-		/^Searching \d+ conversations? in this inbox view\.$/,
+		/^Searches loaded conversation names and latest message previews, not full chat history\. Searching \d+ conversations? in this inbox view\.$/,
 	);
 	await search.clear();
 	await page.screenshot({ path: info.outputPath("inbox.png") });

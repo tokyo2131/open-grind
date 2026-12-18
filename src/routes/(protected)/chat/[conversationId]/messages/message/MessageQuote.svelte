@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { toast } from "svelte-sonner";
 	import type { Snippet } from "svelte";
 
+	import { t } from "#lib/i18n/index.ts";
 	import {
 		previewFromMessage,
 		quoteIsUserText,
 		quoteLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import type { QuotedMessage } from "#lib/model/messaging/messages.ts";
+	import { getMessageJump } from "../jump-to-message";
 	import { getMessageContext, getMessageMetaContext } from "./context";
 
 	let { quoted, children }: { quoted?: QuotedMessage; children?: Snippet } =
@@ -19,6 +22,15 @@
 	const preview = $derived(quoted ? previewFromMessage(quoted) : null);
 	const label = $derived(preview ? quoteLabel(preview) : null);
 	const userText = $derived(preview ? quoteIsUserText(preview) : false);
+
+	const jump = getMessageJump();
+	const canJump = $derived(!!jump && !clone && !!quoted?.messageId);
+
+	async function goToQuoted() {
+		if (!jump || !quoted?.messageId) return;
+		const found = await jump(quoted.messageId);
+		if (!found) toast.error(t("chat.messages.quote.errors.notFound"));
+	}
 </script>
 
 <div
@@ -44,10 +56,18 @@
 			{ "p-2": !!children, "px-3 py-1.5": !children },
 		]}
 	>
-		{#if label}<span
-				class="line-clamp-1"
-				translate={userText ? "no" : undefined}>{label}</span
-			>{/if}
+		{#if label}{#if canJump}<button
+					type="button"
+					data-slot="message-quote-jump"
+					class="line-clamp-1 block max-w-full cursor-pointer rounded-md text-start -outline-offset-2"
+					aria-label={t("chat.messages.quote.a11y.jump", { label })}
+					onclick={goToQuoted}
+					><span translate={userText ? "no" : undefined}>{label}</span
+					></button
+				>{:else}<span
+					class="line-clamp-1"
+					translate={userText ? "no" : undefined}>{label}</span
+				>{/if}{/if}
 		{@render children?.()}
 	</div>
 </div>

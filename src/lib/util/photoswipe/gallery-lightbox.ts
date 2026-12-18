@@ -11,6 +11,7 @@ import {
 	ZOOM_SVG,
 } from ".";
 import { fullImageSizeInTime, knownFullImageSize } from "./full-size";
+import { retireLightbox } from "./retire";
 import { applyPhotoSwipeRoundedCrops } from "./rounded-crop";
 import { applyPhotoSwipeLoadedSize } from "./sizing";
 import { applyPhotoSwipeThumbRadii } from "./thumb-radius";
@@ -134,6 +135,6 @@ export function attachGalleryLightbox({
 		.catch((error) => console.error(error));
 	return () => {
 		disposed = true;
-		lightbox?.destroy();
+		if (lightbox) retireLightbox(lightbox);
 	};
 }

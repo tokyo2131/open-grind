@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { runningOn } from "#lib/test/platform.ts";
 
 const { checkPermissionsMock, getCurrentPositionMock, requestPermissionsMock } =
@@ -17,7 +18,8 @@ vi.mock("@tauri-apps/plugin-geolocation", () => ({
 	requestPermissions: requestPermissionsMock,
 }));
 
-const { locationRequest } = await import("./location-request.svelte");
+const { FIX_TIMED_OUT, locationRequest } =
+	await import("./location-request.svelte");
 
 const BERLIN = {
 	timestamp: 0,
@@ -85,6 +87,19 @@ describe("locationRequest", () => {
 			coords: { lat: 52.52, lon: 13.405, accuracyMeters: 12 },
 		});
 		expect(requestPermissionsMock).not.toHaveBeenCalled();
+	});
+
+	it("does not expose a previous account’s cached coordinates after account reset", async () => {
+		await expect(locationRequest.run()).resolves.toMatchObject({
+			status: "ok",
+		});
+		expect(locationRequest.lastFix).not.toBeNull();
+		expect(locationRequest.lastFixAt).not.toBeNull();
+
+		clearAccountCaches();
+
+		expect(locationRequest.lastFix).toBeNull();
+		expect(locationRequest.lastFixAt).toBeNull();
 	});
 
 	it("prompts once when the permission has never been asked", async () => {
@@ -333,5 +348,68 @@ describe("abortStale", () => {
 		second.resolve(BERLIN);
 		await expect(stale).resolves.toEqual({ status: "aborted" });
 		await expect(fresh).resolves.toMatchObject({ status: "ok" });
+	});
+
+	it("gives up on a fix that never arrives instead of staying pending", async () => {
+		vi.useFakeTimers();
+		try {
+			getCurrentPositionMock.mockReturnValue(new Promise(() => {}));
+			const outcome = locationRequest.run({ fixTimeoutMs: 1000 });
+			await vi.advanceTimersByTimeAsync(999);
+			expect(locationRequest.pending).toBe(true);
+			await vi.advanceTimersByTimeAsync(1);
+			await expect(outcome).resolves.toEqual({
+				status: "error",
+				error: FIX_TIMED_OUT,
+				reason: "failed",
+			});
+			expect(locationRequest.pending).toBe(false);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("recovers from a hung permission check without asking for permission later", async () => {
+		vi.useFakeTimers();
+		const stalePermission = deferred<{ location: string }>();
+		try {
+			checkPermissionsMock.mockReturnValueOnce(stalePermission.promise);
+			const outcome = locationRequest.run();
+			await vi.advanceTimersByTimeAsync(3_000);
+
+			expect(locationRequest.pending).toBe(false);
+			await expect(outcome).resolves.toMatchObject({
+				status: "error",
+				reason: "failed",
+			});
+			stalePermission.resolve({ location: "prompt" });
+			await vi.advanceTimersByTimeAsync(0);
+			expect(requestPermissionsMock).not.toHaveBeenCalled();
+			expect(getCurrentPositionMock).not.toHaveBeenCalled();
+
+			await expect(locationRequest.run()).resolves.toMatchObject({
+				status: "ok",
+			});
+		} finally {
+			locationRequest.abort();
+			stalePermission.resolve({ location: "denied" });
+			vi.useRealTimers();
+		}
+	});
+
+	it("never times out the permission prompt itself", async () => {
+		vi.useFakeTimers();
+		try {
+			checkPermissionsMock.mockResolvedValue({ location: "prompt" });
+			const answer = deferred<{ location: string }>();
+			requestPermissionsMock.mockReturnValue(answer.promise);
+			const outcome = locationRequest.run({ fixTimeoutMs: 1000 });
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(locationRequest.pending).toBe(true);
+			answer.resolve({ location: "granted" });
+			await expect(outcome).resolves.toMatchObject({ status: "ok" });
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

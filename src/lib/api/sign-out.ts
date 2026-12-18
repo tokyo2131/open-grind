@@ -4,6 +4,7 @@ import { toast } from "svelte-sonner";
 import z from "zod";
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
+import { clearStoredBlockHistory } from "#lib/api/browse/block-history.ts";
 import {
 	forgetSignedInProfileId,
 	signedInProfileId,
@@ -146,6 +147,7 @@ export async function clearAccountState({
 	for (const marker of [inboxLastViewed, tapsLastViewed])
 		marker.clearStored();
 	clearAccountCaches();
+	clearStoredBlockHistory();
 
 	const pushHere = !__DEMO__ && pushAvailableHere();
 	if (pushHere && now() < until) await stopAccountPush();

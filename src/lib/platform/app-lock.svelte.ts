@@ -2,6 +2,7 @@ import {
 	APP_LOCK_OFF,
 	appLockFailure,
 	type AppLockStatus,
+	appLockWaitSeconds,
 	readAppLockStatus,
 	unlockAppWithBiometrics,
 	verifyAppPin,
@@ -16,6 +17,22 @@ let suspension = 0;
 let resume = $state(0);
 let prompting = false;
 let watching = false;
+let lockedUntil = $state(0);
+
+export type PinUnlock =
+	| { outcome: "ok"; wait: 0 }
+	| { outcome: "wrong"; wait: 0 }
+	| { outcome: "failed"; wait: 0 }
+	| { outcome: "lockedOut"; wait: number };
+
+function holdLockout(seconds: number): void {
+	lockedUntil = seconds > 0 ? Date.now() + seconds * 1000 : 0;
+}
+
+/** Epoch ms until which the native lock refuses PINs; 0 when it does not. */
+export function appLockLockedUntil(): number {
+	return lockedUntil;
+}
 
 export function appLockStatus(): AppLockStatus {
 	return status;
@@ -52,6 +69,7 @@ export async function refreshAppLock({
 		const next = await readAppLockStatus();
 		if (attempt === generation) {
 			status = next;
+			holdLockout(next.lockoutSeconds);
 			locked = lock && status.enabled;
 			known = true;
 		}
@@ -125,19 +143,24 @@ export function startAppLock(): () => void {
 	};
 }
 
-export async function unlockWithPin(
-	pin: string,
-): Promise<"ok" | "wrong" | "failed"> {
+export async function unlockWithPin(pin: string): Promise<PinUnlock> {
 	const activeSuspension = suspension;
 	try {
 		await verifyAppPin(pin);
-		if (activeSuspension !== suspension || document.hidden) return "failed";
+		if (activeSuspension !== suspension || document.hidden)
+			return { outcome: "failed", wait: 0 };
 		locked = false;
-		return "ok";
+		holdLockout(0);
+		return { outcome: "ok", wait: 0 };
 	} catch (error) {
 		const reason = appLockFailure(error);
+		if (reason === "lockedOut") {
+			const wait = appLockWaitSeconds(error);
+			holdLockout(wait);
+			return { outcome: "lockedOut", wait };
+		}
 		return reason === "wrongPin" || reason === "invalidPin"
-			? "wrong"
-			: "failed";
+			? { outcome: "wrong", wait: 0 }
+			: { outcome: "failed", wait: 0 };
 	}
 }

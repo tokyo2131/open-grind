@@ -43,8 +43,15 @@ export function fixedHeaderOffset({
 			const nextHeader = nextOrigin ? nearestFixedHeader(nextOrigin) : undefined;
 			if (nextOrigin !== origin || nextHeader !== header) {
 				observer?.disconnect();
+				header?.removeEventListener("transitionend", measure);
+				header?.removeEventListener("animationend", measure);
 				origin = nextOrigin;
 				header = nextHeader;
+				// A collapsing header moves by transform, which ResizeObserver
+				// never reports; re-measure when its slide finishes so the pull
+				// indicator sits under where the header actually is.
+				header?.addEventListener("transitionend", measure);
+				header?.addEventListener("animationend", measure);
 				if (origin) observer?.observe(origin);
 				if (header) observer?.observe(header);
 				observer?.observe(el);
@@ -58,11 +65,26 @@ export function fixedHeaderOffset({
 			px = Math.max(0, listTop + reservedTop, headerBottom);
 		}
 
+		// A pull can only start from the top edge: re-measure when the list
+		// reaches it, so the indicator follows a header that just slid back in.
+		let wasAtTop = false;
+		const atTop = () => {
+			const top = el.scrollTop <= 0;
+			if (top && !wasAtTop) measure();
+			wasAtTop = top;
+		};
+
 		void tick().then(measure);
 		window.addEventListener("resize", measure);
+		el.addEventListener("scroll", atTop, { passive: true });
+		el.addEventListener("touchstart", measure, { passive: true });
 		return () => {
 			stopped = true;
 			observer?.disconnect();
+			header?.removeEventListener("transitionend", measure);
+			header?.removeEventListener("animationend", measure);
+			el.removeEventListener("scroll", atTop);
+			el.removeEventListener("touchstart", measure);
 			window.removeEventListener("resize", measure);
 		};
 	});

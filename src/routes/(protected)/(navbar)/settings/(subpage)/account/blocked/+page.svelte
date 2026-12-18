@@ -12,6 +12,10 @@
 	} from "#lib/api/browse/blocks.ts";
 	import ProfileList from "#lib/components/profile-list/ProfileList.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import type { PageProps } from "./$types";
+	import OwnBlockHistory from "./OwnBlockHistory.svelte";
+
+	let { data }: PageProps = $props();
 </script>
 
 {#snippet icon(on: boolean)}
@@ -36,3 +40,8 @@
 		description: t("settings.blocked.empty.description"),
 	}}
 />
+
+<!-- Keep the grid's leading viewport free for the virtual rows. -->
+{#key data.ourProfileId}
+	<OwnBlockHistory ourProfileId={data.ourProfileId} />
+{/key}

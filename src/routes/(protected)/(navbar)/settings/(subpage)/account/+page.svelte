@@ -12,6 +12,7 @@
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { looksLikeIos } from "#lib/platform/os.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { cn } from "#lib/util/utils.ts";
 
@@ -66,7 +67,15 @@
 </script>
 
 {#snippet rowContent(title: string, key: string)}
-	<Item.Media class={["size-9 rounded-lg bg-secondary", { "text-destructive": key === "deleteAccount", "text-secondary-foreground": key !== "deleteAccount" }]}>
+	<Item.Media
+		class={[
+			"size-9 rounded-lg bg-secondary",
+			{
+				"text-destructive": key === "deleteAccount",
+				"text-secondary-foreground": key !== "deleteAccount",
+			},
+		]}
+	>
 		<SettingsGlyph kind={key} />
 	</Item.Media>
 	<Item.Content class="max-cramped:min-w-0">
@@ -87,7 +96,7 @@
 	title: string;
 	href: string;
 })}
-	<Item.Root variant="outline">
+	<Item.Root variant="outline" data-settings-navigation-row>
 		{#snippet child({ props })}
 			<a {href} {...props} {@attach rows.item(key)}>
 				{@render rowContent(title, key)}
@@ -95,7 +104,11 @@
 		{/snippet}
 	</Item.Root>
 {/snippet}
-<div class="contents" {@attach rows.container}>
+<div
+	class="contents"
+	data-ios-list={looksLikeIos() || undefined}
+	{@attach rows.container}
+>
 	{@render linkItem({
 		key: "privacy",
 		title: t("settings.subpage.titles.privacy"),
@@ -121,19 +134,22 @@
 		title: t("settings.subpage.titles.hidden"),
 		href: "/settings/account/hidden",
 	})}
-	<Item.Root variant="outline">
+	<Item.Root variant="outline" data-settings-navigation-row>
 		{#snippet child({ props })}
 			<button
 				type="button"
 				{...props}
 				class={cn(
 					props.class as ClassValue,
-					"cursor-pointer hover:bg-muted text-destructive",
+					"cursor-pointer text-destructive hover:bg-muted",
 				)}
 				onclick={() => (confirming = true)}
 				{@attach rows.item("deleteAccount")}
 			>
-				{@render rowContent(t("settings.account.deleteAccount"), "deleteAccount")}
+				{@render rowContent(
+					t("settings.account.deleteAccount"),
+					"deleteAccount",
+				)}
 			</button>
 		{/snippet}
 	</Item.Root>

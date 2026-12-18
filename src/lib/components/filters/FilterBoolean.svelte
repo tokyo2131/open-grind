@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import { Label } from "#lib/components/ui/label/index.ts";
+	import { textScaleTierNow } from "#lib/platform/text-scale-tier.svelte.ts";
 	import FilterField from "./FilterField.svelte";
 
 	let {
@@ -16,6 +17,7 @@
 	} = $props();
 
 	const uid = $props.id();
+	const stacked = $derived(textScaleTierNow() === "accessibility");
 </script>
 
 <FilterField>
@@ -24,7 +26,16 @@
 		>{@render children?.()}</Label
 	>
 	{#if endAdornment}
-		<span class="ml-auto min-w-0 truncate">
+		<span
+			data-slot="filter-end-adornment"
+			class={[
+				"min-w-0",
+				{
+					"basis-full ps-7 break-words whitespace-normal": stacked,
+					"ml-auto truncate": !stacked,
+				},
+			]}
+		>
 			{@render endAdornment()}
 		</span>
 	{/if}

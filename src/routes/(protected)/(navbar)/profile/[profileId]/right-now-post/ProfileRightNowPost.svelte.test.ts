@@ -30,7 +30,10 @@ const {
 	preloadFullImageMock: vi.fn(),
 }));
 
-vi.mock("$app/navigation", () => ({ goto: gotoMock }));
+vi.mock("$app/navigation", async (importOriginal) => ({
+	...(await importOriginal<typeof import("$app/navigation")>()),
+	goto: gotoMock,
+}));
 vi.mock("$app/state", () => ({ page }));
 vi.mock("#lib/api/error-toast.ts", () => ({
 	showErrorToast: showErrorToastMock,

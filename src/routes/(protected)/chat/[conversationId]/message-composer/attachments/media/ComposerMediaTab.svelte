@@ -1,7 +1,12 @@
 <script lang="ts">
+	import { onDestroy } from "svelte";
 	import { toast } from "svelte-sonner";
 	import type { Snippet } from "svelte";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+	} from "#lib/api/account-caches.ts";
 	import {
 		addMediaToDrawer,
 		chatMediaFailureMessage,
@@ -32,11 +37,13 @@
 		onSelectionChange,
 		expiring,
 		quickActions,
+		drawerOpen = true,
 	}: {
 		onClose: () => void;
 		onSelectionChange: (selection: TabSelection) => void;
 		expiring: boolean;
 		quickActions?: Snippet<[() => void]>;
+		drawerOpen?: boolean;
 	} = $props();
 
 	const composer = getMessageComposerContext();
@@ -47,13 +54,25 @@
 	let error = $state<unknown>(null);
 	let uploadingCount = $state(0);
 	let picking = false;
+	let mounted = true;
+	const account = accountEpoch();
+	const active = () => mounted && isAccountEpochCurrent(account);
+	const owns = (conversationId: string) =>
+		active() && conversationState.conversationId === conversationId;
+	onDestroy(() => {
+		mounted = false;
+	});
 
 	async function load() {
+		const target = conversationState.conversationId;
+		if (!owns(target)) return;
 		media = null;
 		error = null;
 		try {
-			media = await getDrawerMedia(conversationState.conversationId);
+			const loaded = await getDrawerMedia(target);
+			if (owns(target)) media = loaded;
 		} catch (err) {
+			if (!owns(target)) return;
 			console.error(err);
 			error = err;
 		}
@@ -62,12 +81,15 @@
 	void load();
 
 	async function addMedia() {
-		if (picking) return;
+		const target = conversationState.conversationId;
+		const allowed = () => drawerOpen && owns(target);
+		if (picking || !allowed()) return;
 		picking = true;
 		let picked;
 		try {
 			picked = await pickMultipleMedia("media");
 		} catch (err) {
+			if (!allowed()) return;
 			console.error(err);
 			toast.error(
 				t("chat.composer.attachments.media.errors.openPickerFailed"),
@@ -77,18 +99,31 @@
 			picking = false;
 		}
 		if (picked.length === 0) return;
+		if (!allowed()) {
+			void discardStagedMedia(picked);
+			return;
+		}
 
 		uploadingCount += picked.length;
-		for (const item of picked) {
+		for (const [index, item] of picked.entries()) {
+			if (!allowed()) {
+				const remaining = picked.slice(index);
+				uploadingCount -= remaining.length;
+				void discardStagedMedia(remaining);
+				return;
+			}
 			try {
-				const added = await addMediaToDrawer(item);
+				const added = await addMediaToDrawer(item, allowed);
+				if (!allowed()) continue;
 				media = [
 					added,
 					...(media ?? []).filter(({ id }) => id !== added.id),
 				];
 			} catch (err) {
-				console.error(err);
-				toast.error(chatMediaFailureMessage(err));
+				if (allowed()) {
+					console.error(err);
+					toast.error(chatMediaFailureMessage(err));
+				}
 				void discardStagedMedia([item]);
 			} finally {
 				uploadingCount--;
@@ -111,8 +146,9 @@
 	}
 
 	export function submitSelection() {
-		if (media === null) return;
+		if (!active() || !drawerOpen || media === null) return;
 		const items = media.filter((item) => selected.has(item.id));
+		if (items.length === 0) return;
 		const sendAsExpiring = expiring;
 		selected.clear();
 		onClose();

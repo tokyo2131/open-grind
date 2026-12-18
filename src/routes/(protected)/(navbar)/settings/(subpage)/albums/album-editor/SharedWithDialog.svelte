@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CheckCircleIcon from "phosphor-svelte/lib/CheckCircleIcon";
 	import ShareNetworkIcon from "phosphor-svelte/lib/ShareNetworkIcon";
+	import { onDestroy } from "svelte";
 
+	import { registerAccountCache } from "#lib/api/account-caches.ts";
 	import ProfileList from "#lib/components/profile-list/ProfileList.svelte";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -11,6 +13,14 @@
 		open = $bindable(),
 		shares,
 	}: { open: boolean; shares: AlbumSharedWith } = $props();
+
+	onDestroy(
+		registerAccountCache({
+			reset: () => {
+				open = false;
+			},
+		}),
+	);
 </script>
 
 {#snippet icon(on: boolean)}

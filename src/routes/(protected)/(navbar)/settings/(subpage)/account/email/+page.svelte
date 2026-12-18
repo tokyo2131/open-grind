@@ -8,10 +8,16 @@
 	import SaveChangesBar from "#lib/components/shared/SaveChangesBar.svelte";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { credentialFormScope } from "../credential-form-scope.svelte";
 
 	let email = $state("");
 	let password = $state("");
 	let saving = $state(false);
+	function clearDraft() {
+		email = "";
+		password = "";
+	}
+	const scope = credentialFormScope(clearDraft);
 
 	const address = $derived(email.trim());
 	const dirty = $derived(email !== "" || password !== "");
@@ -23,14 +29,16 @@
 	);
 
 	async function save() {
-		if (saving || !ready) return;
+		const scopeAtSave = scope.capture();
+		if (saving || !ready || scopeAtSave === null) return;
 		saving = true;
 		try {
 			await updateEmail({ email: address, password });
-			email = "";
-			password = "";
+			if (!scope.current(scopeAtSave)) return;
+			clearDraft();
 			toast.success(t("settings.account.emailForm.saved"));
 		} catch (error) {
+			if (!scope.current(scopeAtSave)) return;
 			showErrorToast({
 				label: t("settings.account.emailForm.errors.saveFailed"),
 				error,
@@ -51,7 +59,7 @@
 	<p class="px-1 text-sm text-muted-foreground">
 		{t("settings.account.emailForm.description")}
 	</p>
-	<fieldset disabled={saving} class="contents">
+	<fieldset disabled={saving || !scope.allowed()} class="contents">
 		<Field
 			label={t("settings.account.emailForm.newEmail")}
 			error={invalidEmail
@@ -83,7 +91,7 @@
 	{#if dirty}
 		<SaveChangesBar
 			{saving}
-			disabled={!ready}
+			disabled={!ready || !scope.allowed()}
 			onclick={() => void save()}
 		/>
 	{/if}

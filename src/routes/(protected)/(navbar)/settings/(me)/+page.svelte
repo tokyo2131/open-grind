@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getVersion } from "@tauri-apps/api/app";
+	import { invoke } from "@tauri-apps/api/core";
 	import { version } from "$app/env";
 	import { page } from "$app/state";
 
@@ -8,6 +8,7 @@
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
+	import { scrollMemory } from "#lib/util/scroll-memory.ts";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
@@ -16,7 +17,17 @@
 	import Socials from "./Socials.svelte";
 
 	const ios = currentPlatform() === "ios";
-	const releaseVersion = ios ? getVersion().catch(() => null) : null;
+	const releaseVersion = ios
+		? invoke<unknown>("ios_release_version")
+				.then((release) =>
+					typeof release === "string" &&
+					release === release.trim() &&
+					/^\d+\.\d+\.\d+$/.test(release)
+						? release
+						: null,
+				)
+				.catch(() => null)
+		: null;
 
 	const { data }: import("./$types").PageProps = $props();
 
@@ -51,8 +62,9 @@
 <main class="screen-nav-host">
 	<div
 		data-slot="me-scroller"
-		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-none"
+		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-contain"
 		{@attach scrollsToTopOnStatusBarTap}
+		{@attach scrollMemory("/settings")}
 	>
 		<div class="flex w-full p-4 pb-nav-clear">
 			<div
@@ -100,9 +112,11 @@
 					class="px-4 pt-2 pb-7 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground select-text"
 				>
 					{#if ios}
-						{#await releaseVersion then release}{t(
-								"settings.me.brandName",
-							)}{release ? ` · ${release}` : ""}{/await}
+						{t(
+							"settings.me.brandName",
+						)}{#await releaseVersion then release}{release
+								? ` · ${release}`
+								: ""}{/await}
 					{:else}{version}{/if}
 				</span>
 			</div>

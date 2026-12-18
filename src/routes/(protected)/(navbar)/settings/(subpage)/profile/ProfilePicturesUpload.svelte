@@ -1,6 +1,12 @@
 <script lang="ts">
+	import { onMount, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
 	import { httpStatusOf } from "#lib/api/api-error.ts";
 	import {
 		deleteProfilePhotos,
@@ -17,13 +23,12 @@
 		receiveMedia,
 		screenMedia,
 	} from "#lib/platform/media-intake.svelte.ts";
-	import {
-		type PickedMedia,
-		pickMultipleMedia,
-	} from "#lib/platform/media-picker.ts";
+	import { Generation } from "#lib/util/generation.ts";
 	import { profileMediaUrl } from "#lib/util/media.ts";
 	import { moveItem } from "#lib/util/reorder.ts";
+	import type { PickedMedia } from "#lib/platform/media-picker.ts";
 	import { maxProfilePhotos } from "./options";
+	import { pickProfilePhotos } from "./pick-profile-photos";
 
 	type PreviousUpload = { mediaHash: string; state: number };
 
@@ -42,14 +47,46 @@
 	let uploading = $state<string[]>([]);
 	let adding = $state(false);
 	let sheetOpen = $state(false);
+	const operations = new Generation();
+	let owner = untrack(() => ourProfileId);
+	let available = $state(true);
 	let mounted = true;
 
-	$effect(() => () => {
-		mounted = false;
+	function resetWork() {
+		operations.next();
+		uploading = [];
+		adding = false;
+		sheetOpen = false;
+	}
+
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === owner) return;
+		owner = profileId;
+		available = true;
+		resetWork();
+	});
+
+	onMount(() => {
+		const release = registerAccountCache({
+			reset: () => {
+				available = false;
+				resetWork();
+			},
+		});
+		return () => {
+			mounted = false;
+			operations.next();
+			release();
+		};
 	});
 
 	const room = $derived(maxProfilePhotos - medias.length - uploading.length);
-	const canAdd = $derived(room > 0 && (!__DEMO__ || __SCREENSHOTS__));
+	const canAdd = $derived(
+		available && room > 0 && (!__DEMO__ || __SCREENSHOTS__),
+	);
+	const canEdit = () =>
+		mounted && available && ourProfileId === owner && !disabled;
 
 	function slotKey(mediaHash: string, index: number): string {
 		return `${mediaHash}${index}`;
@@ -64,6 +101,7 @@
 	);
 
 	function toggleRemoved(mediaHash: string) {
+		if (!canEdit()) return;
 		removed = removed.includes(mediaHash)
 			? removed.filter((hash) => hash !== mediaHash)
 			: [...removed, mediaHash];
@@ -108,6 +146,7 @@
 	}
 
 	function addFromUploads(chosen: PreviousUpload[]): boolean {
+		if (!canEdit()) return false;
 		medias = [
 			...medias,
 			...chosen.map(({ mediaHash, state }) => ({
@@ -119,21 +158,38 @@
 	}
 
 	async function add(received?: PickedMedia[]) {
-		if (adding) return;
+		if (!canEdit() || adding) {
+			if (received) void discardStagedMedia(received);
+			return;
+		}
+		const operation = operations.next();
+		const profileId = ourProfileId;
+		const epoch = accountEpoch();
+		const isCurrent = () =>
+			mounted &&
+			available &&
+			ourProfileId === profileId &&
+			isAccountEpochCurrent(epoch) &&
+			!operations.isStale(operation);
 		adding = true;
 		try {
 			const photos =
 				received === undefined
-					? await pickPhotos()
+					? await pickProfilePhotos(isCurrent)
 					: (
 							await screenMedia({
 								media: received,
 								videos: false,
+								isCurrent,
 							})
 						).map(({ media }) => media);
-			await upload(photos);
+			if (!isCurrent() || disabled) {
+				if (photos.length > 0) void discardStagedMedia(photos);
+				return;
+			}
+			await upload(photos, isCurrent);
 		} finally {
-			adding = false;
+			if (isCurrent()) adding = false;
 		}
 	}
 
@@ -147,17 +203,7 @@
 			: null,
 	);
 
-	async function pickPhotos(): Promise<PickedMedia[]> {
-		try {
-			return await pickMultipleMedia("image");
-		} catch (error) {
-			console.error(error);
-			toast.error(t("settings.profile.photos.errors.openPickerFailed"));
-			return [];
-		}
-	}
-
-	async function upload(picked: PickedMedia[]) {
+	async function upload(picked: PickedMedia[], isCurrent: () => boolean) {
 		const accepted = picked.slice(0, Math.max(0, room));
 		if (picked.length > accepted.length) {
 			toast.error(
@@ -175,14 +221,15 @@
 		}
 		uploading = [...uploading, ...accepted.map(({ key }) => key)];
 		for (const [index, media] of accepted.entries()) {
-			if (!mounted) {
+			if (!isCurrent()) {
 				void discardStagedMedia(accepted.slice(index));
 				return;
 			}
 			try {
 				const uploaded = await uploadProfilePhoto(media);
-				medias = [...medias, uploaded];
+				if (isCurrent()) medias = [...medias, uploaded];
 			} catch (error) {
+				if (!isCurrent()) continue;
 				console.error(error);
 				const dailyLimit = httpStatusOf(error) === 403;
 				toast.error(
@@ -201,7 +248,8 @@
 					return;
 				}
 			} finally {
-				uploading = uploading.filter((key) => key !== media.key);
+				if (isCurrent())
+					uploading = uploading.filter((key) => key !== media.key);
 			}
 		}
 	}
@@ -211,7 +259,7 @@
 	{slots}
 	removed={removedKeys}
 	minSlots={canAdd ? maxProfilePhotos - 1 : maxProfilePhotos}
-	disabled={disabled || uploading.length > 0}
+	disabled={!available || disabled || uploading.length > 0}
 	add={canAdd
 		? {
 				label: t("settings.profile.photos.add"),
@@ -219,8 +267,9 @@
 				onclick: () => (sheetOpen = true),
 			}
 		: undefined}
-	onReorder={({ from, to }) =>
-		(medias = moveItem({ items: medias, from, to }))}
+	onReorder={({ from, to }) => {
+		if (canEdit()) medias = moveItem({ items: medias, from, to });
+	}}
 />
 
 <PreviousUploadsSheet
@@ -235,10 +284,12 @@
 		video: false,
 	})}
 	onUpload={() => void add()}
-	onDelete={({ mediaHash }) =>
-		deleteProfilePhotos({
+	onDelete={async ({ mediaHash }) => {
+		if (!canEdit()) return;
+		await deleteProfilePhotos({
 			cacheProfileId: ourProfileId,
 			mediaHashes: [mediaHash],
-		})}
+		});
+	}}
 	onSubmit={addFromUploads}
 />

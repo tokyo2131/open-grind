@@ -5,7 +5,7 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
 	import MatureContentCover from "#lib/components/mature-content/MatureContentCover.svelte";
-	import { RightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
+	import { ownRightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
 	import RightNowPostReportSheet from "#lib/components/report/RightNowPostReportSheet.svelte";
 	import { rightNowPostSheetRequest } from "#lib/components/right-now/post-sheet-request-state.svelte.ts";
 	import SplashIcon from "#lib/components/right-now/SplashIcon.svelte";
@@ -35,7 +35,7 @@
 	} = $props();
 
 	const titleId = $props.id();
-	const report = new RightNowPostReportState();
+	const report = ownRightNowPostReportState();
 
 	const text = $derived(post.activeText?.trim() || null);
 	const photo = $derived(

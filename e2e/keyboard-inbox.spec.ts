@@ -476,7 +476,12 @@ test.describe("keyboard navigation in the inbox", () => {
 			const nextId = await conversationIdAt(page, { index: 3 });
 			await conversationLinks(page).nth(2).focus();
 			await page.keyboard.press("ContextMenu");
-			await page.getByRole("menuitem", { name: "Delete" }).focus();
+			const menu = page.getByRole("menu");
+			await expect(menu.getByRole("menuitem").first()).toBeFocused();
+			await page.keyboard.press("End");
+			await expect(
+				menu.getByRole("menuitem", { name: "Delete", exact: true }),
+			).toBeFocused();
 			await page.keyboard.press("Enter");
 			await expect(
 				page.getByRole("button", { name: "Cancel" }),

@@ -25,7 +25,12 @@
 	{...props}
 	{placeholder}
 	class={[
-		"h-fit! max-h-33 min-h-11 shrink-0 rounded-composer py-2.75 leading-5 placeholder:truncate placeholder-shown:truncate",
+		"h-fit! max-h-33 min-h-11 shrink-0 rounded-composer py-2.75 placeholder:truncate placeholder-shown:truncate",
+		{
+			"text-[1.0625rem] leading-[1.375] md:can-hover:text-[1.0625rem]/[1.375]":
+				isMobile,
+			"leading-5": !isMobile,
+		},
 		padding,
 		{ "bg-transparent": !filled },
 	]}

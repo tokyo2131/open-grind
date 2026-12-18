@@ -22,6 +22,7 @@ vi.mock("#lib/api/error-toast.ts", () => ({
 	showErrorToast: showErrorToastMock,
 }));
 
+import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import type { SubmittedReport } from "#lib/model/safety/reports.ts";
 import { RightNowPostReportState } from "./right-now-post-report-state.svelte";
 
@@ -147,6 +148,43 @@ describe("RightNowPostReportState", () => {
 			});
 		},
 	);
+
+	it("does not open a pending sheet after the original account resets", async () => {
+		const pending = Promise.withResolvers<SubmittedReport | null>();
+		getRightNowPostReportMock.mockReturnValueOnce(pending.promise);
+		const report = new RightNowPostReportState();
+		const beforeOpen = vi.fn();
+		const request = report.request({
+			postId: 1,
+			profileId: 201,
+			beforeOpen,
+		});
+
+		clearAccountCaches();
+		pending.resolve(null);
+		await request;
+
+		expect(beforeOpen).not.toHaveBeenCalled();
+		expect(report.open).toBe(false);
+		expect(report.target).toBeNull();
+		await report.request({ postId: 7, profileId: 203 });
+		expect(getRightNowPostReportMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not announce an old account’s failed lookup", async () => {
+		const pending = Promise.withResolvers<SubmittedReport | null>();
+		getRightNowPostReportMock.mockReturnValueOnce(pending.promise);
+		const report = new RightNowPostReportState();
+		const request = report.request({ postId: 3, profileId: null });
+
+		clearAccountCaches();
+		pending.reject(new Error("finished after sign-out"));
+		await request;
+
+		expect(showErrorToastMock).not.toHaveBeenCalled();
+		expect(toastMock).not.toHaveBeenCalled();
+		expect(report.target).toBeNull();
+	});
 
 	it("shows no error for a failed check that a later request overtook", async () => {
 		const first = Promise.withResolvers<SubmittedReport | null>();

@@ -1,4 +1,11 @@
 <script lang="ts">
+	import { onMount, untrack } from "svelte";
+
+	import {
+		accountEpoch,
+		isAccountEpochCurrent,
+		registerAccountCache,
+	} from "#lib/api/account-caches.ts";
 	import RadioMark from "#lib/components/shared/RadioMark.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
@@ -6,11 +13,20 @@
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { selectDelivery } from "#lib/push/delivery.svelte.ts";
-	import { fastModeOptions, registerRelay } from "#lib/push/index.ts";
+	import {
+		fastModeOptions,
+		registerRelay,
+		relayStatus,
+	} from "#lib/push/index.ts";
 	import {
 		notificationSettings,
 		offersSlowMode,
 	} from "#lib/push/notification-state.svelte.ts";
+	import {
+		RELAY_RECONNECTED_KEY,
+		relayEnrolmentKey,
+		relayReconnectKey,
+	} from "#lib/push/relay-reconnect.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { cn } from "#lib/util/utils.ts";
 	import type { DeliveryOption } from "#lib/push/types.ts";
@@ -18,7 +34,11 @@
 	import RelayConsentSheet from "./RelayConsentSheet.svelte";
 
 	const host = $derived(notificationSettings.pushServer?.host ?? "");
-	const independent = $derived(currentPlatform() === "ios" && host !== "" && host !== "push.opengrind.org");
+	const independent = $derived(
+		currentPlatform() === "ios" &&
+			host !== "" &&
+			host !== "push.opengrind.org",
+	);
 
 	const platformCopy = $derived.by(
 		(): { relayTitle: string; relayDescription: PlainMessageKey } => {
@@ -77,19 +97,98 @@
 		notificationSettings.busy || !notificationSettings.enabled,
 	);
 
+	const ownerEpoch = accountEpoch();
+	let activeAccount = $state(true);
+	const relayScope = $derived(
+		activeAccount &&
+			independent &&
+			notificationSettings.enabled &&
+			notificationSettings.delivery === "relay"
+			? host
+			: null,
+	);
+	let enrolment = $state<PlainMessageKey | null>(null);
+	let enrolmentRead = 0;
+	let reconnectAttempt = 0;
 	let reauthenticating = $state(false);
-	let relayAuthStatus = $state("");
+	let relayAuthStatus = $state<PlainMessageKey | null>(null);
+
+	function scopeIsCurrent(expected: string): boolean {
+		return isAccountEpochCurrent(ownerEpoch) && relayScope === expected;
+	}
+
+	function resetRelayStatus(): void {
+		enrolmentRead++;
+		reconnectAttempt++;
+		enrolment = null;
+		relayAuthStatus = null;
+		reauthenticating = false;
+	}
+
+	async function readEnrolment(expected: string): Promise<void> {
+		const attempt = ++enrolmentRead;
+		enrolment = null;
+		const status = await relayStatus().catch(() => null);
+		if (attempt === enrolmentRead && scopeIsCurrent(expected))
+			enrolment = relayEnrolmentKey(status);
+	}
+
+	$effect(() => {
+		const scope = relayScope;
+		untrack(() => {
+			resetRelayStatus();
+			if (scope !== null) void readEnrolment(scope);
+		});
+	});
+
+	onMount(() => {
+		const release = registerAccountCache({
+			reset: () => {
+				activeAccount = false;
+				resetRelayStatus();
+			},
+		});
+		const visibilityChanged = () => {
+			if (document.visibilityState !== "visible") {
+				resetRelayStatus();
+				return;
+			}
+			const scope = relayScope;
+			if (scope !== null && scopeIsCurrent(scope))
+				void readEnrolment(scope);
+		};
+		document.addEventListener("visibilitychange", visibilityChanged);
+		return () => {
+			document.removeEventListener("visibilitychange", visibilityChanged);
+			release();
+			resetRelayStatus();
+		};
+	});
+
 	async function reauthenticate(): Promise<void> {
-		if (reauthenticating || locked) return;
+		const scope = relayScope;
+		if (
+			scope === null ||
+			reauthenticating ||
+			locked ||
+			!scopeIsCurrent(scope)
+		)
+			return;
+		const attempt = ++reconnectAttempt;
+		const stillCurrent = () =>
+			attempt === reconnectAttempt && scopeIsCurrent(scope);
 		reauthenticating = true;
-		relayAuthStatus = "";
+		relayAuthStatus = null;
 		try {
 			await registerRelay();
-			relayAuthStatus = "Relay connection restored.";
-		} catch {
-			relayAuthStatus = "Relay sign-in or registration failed. Retry when your Mac relay is online.";
+			if (stillCurrent()) relayAuthStatus = RELAY_RECONNECTED_KEY;
+		} catch (error) {
+			if (stillCurrent()) relayAuthStatus = relayReconnectKey(error);
 		} finally {
-			reauthenticating = false;
+			if (stillCurrent()) {
+				reauthenticating = false;
+				void readEnrolment(scope);
+			}
 		}
 	}
 
@@ -138,7 +237,9 @@
 				</Item.Title>
 				<Item.Description class="line-clamp-none text-wrap">
 					{#if independent && option === "relay"}
-						Nightgilt’s independent relay delivers messages and taps through Apple Push Notifications.
+						{t(
+							"settings.notifications.mode.relay.apple.privateDescription",
+						)}
 					{:else}
 						{t(descriptionKeys[option])}
 					{/if}
@@ -155,12 +256,27 @@
 	{/each}
 </div>
 {#if independent && notificationSettings.delivery === "relay"}
-	<button type="button" class="mt-2 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-primary"
-		disabled={locked || reauthenticating} onclick={() => void reauthenticate()}>
+	<button
+		type="button"
+		class="mt-2 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-primary"
+		disabled={relayScope === null || locked || reauthenticating}
+		onclick={() => void reauthenticate()}
+	>
 		{#if reauthenticating}<Spinner aria-hidden="true" />{/if}
-		Reconnect private relay
+		{t("settings.notifications.mode.relay.apple.reconnect")}
 	</button>
-	{#if relayAuthStatus}<p role="status" class="px-3 text-sm text-muted-foreground">{relayAuthStatus}</p>{/if}
+	{#if relayAuthStatus}<p
+			role="status"
+			class="px-3 text-sm text-muted-foreground"
+		>
+			{t(relayAuthStatus)}
+		</p>{/if}
+	{#if enrolment}<p
+			data-slot="relay-enrolment"
+			class="px-3 pt-1 text-sm text-muted-foreground"
+		>
+			{t(enrolment)}
+		</p>{/if}
 {/if}
 <PushAddonAlert onCloseAutoFocus={focusSelectedOption} />
 <RelayConsentSheet onCloseAutoFocus={focusSelectedOption} />

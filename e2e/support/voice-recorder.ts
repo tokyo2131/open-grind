@@ -37,6 +37,7 @@ declare global {
 	interface Window {
 		__voiceCalls: VoiceCall[];
 		__voiceOpening: PromiseWithResolvers<void>;
+		__finishFailedVoiceUpload?: () => void;
 		__emitVoiceEvent: (event: VoiceEvent) => void;
 	}
 }
@@ -65,10 +66,13 @@ async function useNativeBridgeInDemo(page: Page): Promise<void> {
 
 async function installNativeRecorder(
 	page: Page,
-	{ start }: { start: VoiceStart },
+	{
+		start,
+		uploadFails = false,
+	}: { start: VoiceStart; uploadFails?: boolean },
 ): Promise<void> {
 	const uploadResponse = encode({
-		status: 200,
+		status: uploadFails ? 503 : 200,
 		body: new TextEncoder().encode(
 			JSON.stringify({
 				mediaId: RECORDED_MEDIA_ID,
@@ -85,38 +89,49 @@ async function installNativeRecorder(
 		voice_cancel: null,
 		voice_pong: "recording",
 	};
-	await page.addInitScript((answers) => {
-		const internals = (
-			window as unknown as { __TAURI_INTERNALS__: FakedInternals }
-		).__TAURI_INTERNALS__;
-		const callbacks = new Map<number, (message: unknown) => void>();
-		let channel = { id: 0, sent: 0 };
+	await page.addInitScript(
+		({ answers, uploadFails }) => {
+			const internals = (
+				window as unknown as { __TAURI_INTERNALS__: FakedInternals }
+			).__TAURI_INTERNALS__;
+			const callbacks = new Map<number, (message: unknown) => void>();
+			let channel = { id: 0, sent: 0 };
 
-		internals.transformCallback = (callback) => {
-			const id = callbacks.size + 1;
-			callbacks.set(id, callback);
-			return id;
-		};
-		const passThrough = internals.invoke;
-		internals.invoke = (command, args, options) => {
-			if (!(command in answers))
-				return passThrough(command, args, options);
-			const { onEvent, ...call } = args as Omit<VoiceCall, "command"> & {
-				onEvent?: { id: number };
+			internals.transformCallback = (callback) => {
+				const id = callbacks.size + 1;
+				callbacks.set(id, callback);
+				return id;
 			};
-			if (onEvent !== undefined) channel = { id: onEvent.id, sent: 0 };
-			window.__voiceCalls.push({ command, ...call });
-			const answer = Promise.resolve(answers[command]);
-			return command === "voice_start"
-				? window.__voiceOpening.promise.then(() => answer)
-				: answer;
-		};
-		window.__voiceCalls = [];
-		window.__voiceOpening = Promise.withResolvers();
-		window.__voiceOpening.resolve();
-		window.__emitVoiceEvent = (message) =>
-			callbacks.get(channel.id)?.({ index: channel.sent++, message });
-	}, answers);
+			const passThrough = internals.invoke;
+			internals.invoke = (command, args, options) => {
+				if (!(command in answers))
+					return passThrough(command, args, options);
+				const { onEvent, ...call } = args as Omit<
+					VoiceCall,
+					"command"
+				> & { onEvent?: { id: number } };
+				if (onEvent !== undefined)
+					channel = { id: onEvent.id, sent: 0 };
+				window.__voiceCalls.push({ command, ...call });
+				if (command === "voice_upload" && uploadFails) {
+					return new Promise((resolve) => {
+						window.__finishFailedVoiceUpload = () =>
+							resolve(answers[command]);
+					});
+				}
+				const answer = Promise.resolve(answers[command]);
+				return command === "voice_start"
+					? window.__voiceOpening.promise.then(() => answer)
+					: answer;
+			};
+			window.__voiceCalls = [];
+			window.__voiceOpening = Promise.withResolvers();
+			window.__voiceOpening.resolve();
+			window.__emitVoiceEvent = (message) =>
+				callbacks.get(channel.id)?.({ index: channel.sent++, message });
+		},
+		{ answers, uploadFails },
+	);
 }
 
 export async function boxOf(target: Locator) {
@@ -163,14 +178,17 @@ export class VoiceComposer {
 			platform = "android",
 			path = DEMO_CONVERSATION,
 			refusal,
+			uploadFails,
 		}: {
 			platform?: SupportedPlatform;
 			path?: string;
 			refusal?: VoiceRefusal;
+			uploadFails?: boolean;
 		} = {},
 	): Promise<VoiceComposer> {
 		await installTauriShim(page, { platform });
 		await installNativeRecorder(page, {
+			uploadFails,
 			start:
 				refusal === undefined
 					? { kind: "ready" }

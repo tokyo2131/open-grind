@@ -17,7 +17,7 @@ vi.mock("svelte-sonner", () => ({ toast: { error: mocks.toastError } }));
 
 const STOPPED =
 	"Fast Mode stopped because Open Grind’s server failed its security check.";
-const OUTDATED = "Update Open Grind to keep Fast Mode notifications.";
+const OUTDATED = "Update Nightgilt to keep Fast Mode notifications.";
 const DAMAGED = "Fast Mode stopped working. Set it up again.";
 const MISSING = "Open Grind Notifications isn’t installed";
 

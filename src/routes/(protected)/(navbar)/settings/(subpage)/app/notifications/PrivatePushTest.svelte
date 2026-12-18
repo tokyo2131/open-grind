@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 
+	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { requestOpenAppSettings } from "#lib/platform/app-settings.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import {
 		preparePrivatePushTest,
@@ -9,8 +11,23 @@
 
 	let privateTestAvailable = $state(false);
 	let privateTestBusy = $state(false);
-	let privateTestError = $state("");
+	let privateTestError = $state<PlainMessageKey | null>(null);
 	let privateTestPrepared = $state(false);
+	let settingsBusy = $state(false);
+	let settingsOpenFailed = $state(false);
+
+	async function openNotificationSettings() {
+		if (settingsBusy || privateTestBusy) return;
+		settingsBusy = true;
+		settingsOpenFailed = false;
+		try {
+			await requestOpenAppSettings();
+		} catch {
+			settingsOpenFailed = true;
+		} finally {
+			settingsBusy = false;
+		}
+	}
 
 	onMount(() => {
 		if (currentPlatform() !== "ios") return;
@@ -26,18 +43,29 @@
 	});
 
 	async function startPrivateTest() {
-		if (!privateTestAvailable || privateTestBusy) return;
+		if (!privateTestAvailable || privateTestBusy || settingsBusy) return;
 		privateTestBusy = true;
-		privateTestError = "";
+		settingsOpenFailed = false;
+		privateTestError = null;
 		privateTestPrepared = false;
 		try {
 			await preparePrivatePushTest();
 			privateTestPrepared = true;
 		} catch (error) {
-			privateTestError =
-				typeof error === "string"
-					? error
-					: "Could not start the private push test.";
+			// Render only known, translated messages, never an arbitrary IPC rejection.
+			switch (error) {
+				case "Allow Nightgilt notifications in iPhone Settings, then try again.":
+					privateTestError =
+						"settings.notifications.privateTest.permissionDenied";
+					break;
+				case "Apple did not return a device token. Keep Nightgilt open and retry.":
+					privateTestError =
+						"settings.notifications.privateTest.noToken";
+					break;
+				default:
+					privateTestError =
+						"settings.notifications.privateTest.failed";
+			}
 		} finally {
 			privateTestBusy = false;
 		}
@@ -47,28 +75,46 @@
 {#if privateTestAvailable}
 	<section
 		class="my-3 grid gap-3 rounded-xl bg-card p-4"
-		aria-label="Private Apple push test"
+		aria-label={t("settings.notifications.privateTest.label")}
 	>
-		<h2 class="font-semibold">Apple push diagnostic</h2>
+		<h2 class="font-semibold">
+			{t("settings.notifications.privateTest.title")}
+		</h2>
 		<p class="text-sm text-muted-foreground">
-			Internal test only. This prepares a device token for Apple’s console.
-			It does not enable message or tap notifications.
+			{t("settings.notifications.privateTest.description")}
 		</p>
 		<button
 			type="button"
 			class="min-h-11 w-full rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground disabled:opacity-50"
-			disabled={privateTestBusy}
+			disabled={privateTestBusy || settingsBusy}
 			onclick={() => void startPrivateTest()}
 		>
 			{privateTestBusy
-				? "Requesting permission…"
-				: "Prepare Apple push test"}
+				? t("settings.notifications.privateTest.requesting")
+				: t("settings.notifications.privateTest.prepare")}
 		</button>
 		{#if privateTestPrepared}
-			<p role="status" class="text-sm text-muted-foreground">The native prompt was opened. Apple delivery remains unverified until a test notification arrives.</p>
+			<p role="status" class="text-sm text-muted-foreground">
+				{t("settings.notifications.privateTest.prepared")}
+			</p>
 		{/if}
 		{#if privateTestError}
-			<p role="alert" class="text-sm">{privateTestError}</p>
+			<p role="alert" class="text-sm">{t(privateTestError)}</p>
+		{/if}
+		{#if privateTestError === "settings.notifications.privateTest.permissionDenied"}
+			<button
+				type="button"
+				class="min-h-11 w-full rounded-lg bg-secondary px-4 text-sm font-medium text-secondary-foreground disabled:opacity-50"
+				disabled={settingsBusy}
+				onclick={() => void openNotificationSettings()}
+			>
+				{t("settings.notifications.privateTest.openSettings")}
+			</button>
+			{#if settingsOpenFailed}
+				<p role="alert" class="text-sm">
+					{t("settings.notifications.privateTest.openSettingsFailed")}
+				</p>
+			{/if}
 		{/if}
 	</section>
 {/if}

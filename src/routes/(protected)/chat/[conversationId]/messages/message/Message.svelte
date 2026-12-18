@@ -19,10 +19,12 @@
 		wheelInputMode,
 	} from "#lib/util/swipe-to-reply.svelte.ts";
 	import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+	import type { FailedTextEditResult } from "../../message-composer/failed-text-editor";
 	import AlbumContentMessage from "./AlbumContentMessage.svelte";
 	import AlbumMessage from "./AlbumMessage.svelte";
 	import { type MessageRefs, setMessageContext } from "./context";
 	import ExpiringImageMessage from "./ExpiringImageMessage.svelte";
+	import FailedTextRecovery from "./FailedTextRecovery.svelte";
 	import GaymojiMessage from "./GaymojiMessage.svelte";
 	import GiphyMessage from "./GiphyMessage.svelte";
 	import ImageMessage from "./ImageMessage.svelte";
@@ -47,11 +49,13 @@
 		stackLength,
 		dayStart,
 		status,
+		sendFailurePhase,
 		onReact,
 		onDelete,
 		onVisible,
 		onUnsend,
 		onCopyError,
+		onEditFailedText,
 		onReply,
 		onReport,
 	}: {
@@ -63,13 +67,18 @@
 		stackLength: number;
 		dayStart?: number;
 		status?: "sent" | "pending" | "error";
+		sendFailurePhase?: "preparation" | "submission";
 		onReact?: (reactionId: number) => void;
 		onDelete?: (handoff: { fromKeyboard: boolean }) => void;
 		onVisible?: () => void;
 		onUnsend?: () => void;
 		onCopyError?: () => void;
+		onEditFailedText?: () => FailedTextEditResult;
 		onReply?: () => void;
-		onReport?: (handoff: { fromKeyboard: boolean; opener: HTMLElement | null }) => void;
+		onReport?: (handoff: {
+			fromKeyboard: boolean;
+			opener: HTMLElement | null;
+		}) => void;
 	} = $props();
 
 	const swipe = untrack(() =>
@@ -311,7 +320,9 @@
 		variant="secondary"
 		size="icon-sm"
 		aria-label={t("chat.message.a11y.actions")}
-		aria-describedby={lastInStack ? `${contentId} ${statusId}` : contentId}
+		aria-describedby={lastInStack || status === "error"
+			? `${contentId} ${statusId}`
+			: contentId}
 		aria-haspopup="menu"
 		aria-expanded={contextMenuOpen}
 		class="absolute size-8 -translate-y-1/2 transition-none not-focus-visible:sr-only"
@@ -392,6 +403,7 @@
 	     that box and would report itself seen without ever being scrolled to. -->
 	<div
 		data-slot="message"
+		data-message-id={message.messageId}
 		class={["relative flex flex-col", { "touch-pan-y": swipe !== null }]}
 		use:observeIntersection={{ handle: onVisible, once: true }}
 		{...swipe?.handlers}
@@ -481,7 +493,7 @@
 			{/if}
 		</div>
 	</div>
-	{#if lastInStack}
+	{#if lastInStack || status === "error"}
 		<span
 			id={statusId}
 			class={[
@@ -493,8 +505,17 @@
 				{t("chat.message.status.sending")}
 			{:else if status === "error"}
 				<span class="text-destructive">
-					{t("chat.message.status.notSent")}
+					{t(
+						sendFailurePhase === "submission"
+							? "chat.message.status.deliveryUnconfirmed"
+							: "chat.message.status.notSent",
+					)}
 				</span>
+				{#if sendFailurePhase === "preparation"}
+					<span class="block"
+						>{t("chat.message.status.attachAgain")}</span
+					>
+				{/if}
 			{:else if isRead === null}
 				{time}
 			{:else if isRead}
@@ -503,6 +524,9 @@
 				{t("chat.message.status.sentAt", { time })}
 			{/if}
 		</span>
+	{/if}
+	{#if status === "error" && onEditFailedText && isOut && message.type === "Text" && !message.unsent}
+		<FailedTextRecovery edit={onEditFailedText} />
 	{/if}
 </div>
 
@@ -524,7 +548,12 @@
 		{onUnsend}
 		{onCopyError}
 		{onReply}
-		onReport={onReport && (() => onReport({ fromKeyboard: openedByKeyboard, opener: actionsButton }))}
+		onReport={onReport &&
+			(() =>
+				onReport({
+					fromKeyboard: openedByKeyboard,
+					opener: actionsButton,
+				}))}
 		{onReact}
 	/>
 {/if}

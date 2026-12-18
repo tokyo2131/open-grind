@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 
-const { scrollToTop, feedList } = vi.hoisted(() => ({
+const { scrollToTop, feedList, postControls } = vi.hoisted(() => ({
 	scrollToTop: {
 		props: null as {
 			text?: string;
@@ -14,6 +14,7 @@ const { scrollToTop, feedList } = vi.hoisted(() => ({
 		} | null,
 	},
 	feedList: { focusFirstPost: vi.fn() },
+	postControls: { props: null as { sheetOpen: boolean } | null },
 }));
 
 class FakeFeedState {
@@ -67,7 +68,11 @@ vi.mock("#lib/util/scroll-restore.svelte.ts", () => ({
 }));
 vi.mock("./top-bar/QuickFilters.svelte", () => ({ default: () => {} }));
 vi.mock("./RightNowFeedList.svelte", () => ({ default: () => feedList }));
-vi.mock("./post/RightNowPostControls.svelte", () => ({ default: () => {} }));
+vi.mock("./post/RightNowPostControls.svelte", () => ({
+	default: (_anchor: unknown, props: typeof postControls.props) => {
+		postControls.props = props;
+	},
+}));
 
 import RightNowFeedScreen from "./RightNowFeedScreen.svelte";
 
@@ -102,6 +107,7 @@ afterEach(() => {
 	cleanup();
 	resetPlatform();
 	scrollToTop.props = null;
+	postControls.props = null;
 	feedList.focusFirstPost.mockReset();
 });
 
@@ -172,6 +178,29 @@ describe("the Right Now feed screen", () => {
 		expect(header?.classList.contains("collapsed")).toBe(false);
 	});
 
+	it("restores the header when a pinned sheet closed with the list already at the top", () => {
+		const scroller = mountedScroller();
+		Object.defineProperty(scroller, "scrollHeight", { value: 1600 });
+		Object.defineProperty(scroller, "clientHeight", { value: 600 });
+		const header = scroller
+			.closest("main")
+			?.querySelector('[data-slot="collapsing-feed-header"]');
+		scroller.scrollTop = 240;
+		scroller.dispatchEvent(new Event("scroll"));
+		flushSync();
+		expect(header?.classList.contains("collapsed")).toBe(true);
+
+		const controls = postControls.props!;
+		flushSync(() => (controls.sheetOpen = true));
+		scroller.scrollTop = 0;
+		scroller.dispatchEvent(new Event("scroll"));
+		expect(header?.classList.contains("collapsed")).toBe(true);
+
+		flushSync(() => (controls.sheetOpen = false));
+		expect(header?.classList.contains("collapsed")).toBe(false);
+		expect(scroller.scrollTop).toBe(0);
+	});
+
 	it("tells the feed how far the list is scrolled", () => {
 		const scroller = mountedScroller();
 
@@ -204,4 +233,25 @@ describe("the Right Now feed screen", () => {
 			expect(scroller.scrollTop).toBe(to);
 		},
 	);
+
+	it("keeps the iOS action shelf light: no solid backing band, still 44pt tall", () => {
+		const { container } = mountScreen();
+		const shelf = container.querySelector<HTMLElement>(
+			'[data-slot="right-now-action-shelf"]',
+		);
+		expect(shelf).not.toBeNull();
+		expect(shelf?.classList.contains("bg-background")).toBe(false);
+		expect(shelf?.classList.contains("min-h-14")).toBe(false);
+		expect(shelf?.classList.contains("min-h-12")).toBe(true);
+	});
+
+	it("lays the iOS action shelf out as one row: jump chip leading, post button trailing, never wrapping", () => {
+		const { container } = mountScreen();
+		const shelf = container.querySelector<HTMLElement>(
+			'[data-slot="right-now-action-shelf"]',
+		);
+		expect(shelf?.classList.contains("flex-wrap")).toBe(false);
+		expect(shelf?.classList.contains("flex-nowrap")).toBe(true);
+		expect(shelf?.classList.contains("justify-between")).toBe(true);
+	});
 });

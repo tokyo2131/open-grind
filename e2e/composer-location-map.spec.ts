@@ -41,7 +41,6 @@ test("location sharing loads maps on demand and preserves the searched and panne
 	await installTauriShim(page, { platform: "macos" });
 	await seedPreferences(page, { preferences: { geohash: DEMO_GEOHASH } });
 	await page.goto(DEMO_CONVERSATION);
-	await places.start();
 	await page.getByRole("button", { name: "Add attachment" }).click();
 	const location = page.getByRole("tab", { name: "Location", exact: true });
 	const map = page.locator(".leaflet-container");
@@ -75,10 +74,19 @@ test("location sharing loads maps on demand and preserves the searched and panne
 			await page.getByRole("tab", { name: "Media", exact: true }).click();
 	}
 	const initialBounds = (await map.boundingBox())!;
+	await places.start();
 	await page.getByPlaceholder("Search places…").fill("Paris");
 	const viewportWithSearchKeyboard = { width: 420, height: 500 };
 	await page.setViewportSize(viewportWithSearchKeyboard);
-	await page.getByRole("option", { name: /Paris/ }).filter({ hasText: "France" }).click();
+	await expect
+		.poll(places.hits, {
+			message: "Paris search must use the synthetic places response",
+		})
+		.toBeGreaterThan(0);
+	await page
+		.getByRole("option", { name: /Paris/ })
+		.filter({ hasText: "France" })
+		.click();
 	await expect.poll(pinOffsetFromCenter).toBeLessThan(3);
 	await page.setViewportSize({ width: 420, height: 800 });
 	await expect

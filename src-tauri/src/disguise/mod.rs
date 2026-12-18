@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fs;
 use std::path::PathBuf;
+#[cfg(any(not(target_os = "ios"), test))]
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -14,9 +15,12 @@ use tauri::{AppHandle, Wry};
 mod android;
 #[cfg(desktop)]
 pub(crate) mod desktop;
+#[cfg(not(target_os = "ios"))]
 mod icons {
 	include!(concat!(env!("OUT_DIR"), "/disguise_icons.rs"));
 }
+#[cfg(target_os = "ios")]
+mod ios;
 #[cfg(target_os = "linux")]
 pub(crate) mod linux;
 #[cfg(target_os = "macos")]
@@ -32,11 +36,13 @@ pub(crate) struct Preset {
 	pub name: String,
 }
 
+#[cfg(any(not(target_os = "ios"), test))]
 static PRESETS: LazyLock<Vec<Preset>> = LazyLock::new(|| {
 	serde_json::from_str(include_str!("presets.json"))
 		.expect("presets.json lists every disguise")
 });
 
+#[cfg(not(target_os = "ios"))]
 pub(crate) fn preset(id: &str) -> Option<&'static Preset> {
 	PRESETS.iter().find(|preset| preset.id == id)
 }
@@ -52,6 +58,12 @@ pub(crate) fn icon(preset: &Preset) -> &'static [u8] {
 
 #[tauri::command]
 pub fn disguise_previews() -> HashMap<&'static str, String> {
+	#[cfg(target_os = "ios")]
+	return [
+		(ORIGINAL, include_bytes!("../../gen/apple/AppIcon/AppIcon60x60@2x.png").as_slice()),
+		(ios::INDEX, include_bytes!("../../../contrib/logo/ios/AppIcon.xcassets/NightIndex.appiconset/NightIndex.png").as_slice()),
+	].into_iter().map(|(id, png)| (id, format!("data:image/png;base64,{}", STANDARD.encode(png)))).collect();
+	#[cfg(not(target_os = "ios"))]
 	icons::PREVIEWS
 		.iter()
 		.map(|(id, png)| {
@@ -128,10 +140,7 @@ pub async fn disguise_state(
 	#[cfg(desktop)]
 	let (available, current) = (true, desktop::current(&app));
 	#[cfg(target_os = "ios")]
-	let (available, current) = {
-		let _ = &app;
-		(false, ORIGINAL.to_owned())
-	};
+	let (available, current) = ios::current(&app).await?;
 	#[cfg(target_os = "macos")]
 	let rename_needs_admin = macos::rename_needs_admin();
 	#[cfg(any(
@@ -144,7 +153,14 @@ pub async fn disguise_state(
 	Ok(DisguiseState {
 		available,
 		current,
+		#[cfg(not(target_os = "ios"))]
 		presets: &PRESETS,
+		#[cfg(target_os = "ios")]
+		presets: if available {
+			ios::PRESETS.as_slice()
+		} else {
+			&[]
+		},
 		rename_needs_admin,
 	})
 }
@@ -210,10 +226,14 @@ pub async fn disguise_select(
 	id: String,
 	resume: Option<String>,
 ) -> Result<(), DisguiseError> {
-	if id != ORIGINAL && preset(&id).is_none() {
+	#[cfg(not(target_os = "ios"))]
+	let supported = preset(&id).is_some();
+	#[cfg(target_os = "ios")]
+	let supported = id == ios::INDEX;
+	if id != ORIGINAL && !supported {
 		return Err(DisguiseError::new(format!("unknown disguise {id}")));
 	}
-	if let Some(path) = resume {
+	if let Some(path) = resume.filter(|_| !cfg!(target_os = "ios")) {
 		save_resume(&app, path)?;
 	}
 	#[cfg(target_os = "android")]
@@ -221,8 +241,7 @@ pub async fn disguise_select(
 	#[cfg(desktop)]
 	let selected = desktop::select(&app, &id);
 	#[cfg(target_os = "ios")]
-	let selected =
-		Err(DisguiseError::new("disguises are not available on iOS yet"));
+	let selected = ios::select(&app, &id).await;
 	if selected.is_err() {
 		forget_resume(&app);
 	}

@@ -442,16 +442,19 @@ function rejectionOf({
 export async function screenMedia({
 	media,
 	videos,
+	isCurrent = () => true,
 }: {
 	media: PickedMedia[];
 	videos: boolean;
+	isCurrent?: () => boolean;
 }): Promise<ScreenedMedia[]> {
 	const accepted: ScreenedMedia[] = [];
 	const refused: { media: PickedMedia; rejection: Rejection }[] = [];
 	for (const item of media) {
+		if (!isCurrent()) break;
 		const inspection = await inspectMediaFile(item).catch(
 			(error: unknown) => {
-				console.error(error);
+				if (isCurrent()) console.error(error);
 				return null;
 			},
 		);
@@ -461,6 +464,10 @@ export async function screenMedia({
 			continue;
 		}
 		refused.push({ media: item, rejection: rejection ?? "unsupported" });
+	}
+	if (!isCurrent()) {
+		await discardStagedMedia(media);
+		return [];
 	}
 	for (const [rejection, key] of Object.entries(rejectionMessageKeys)) {
 		if (refused.some((item) => item.rejection === rejection)) {

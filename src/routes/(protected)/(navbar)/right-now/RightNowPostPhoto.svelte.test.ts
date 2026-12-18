@@ -157,3 +157,17 @@ describe("a Right Now post photo on Google Play", () => {
 		).toBeNull();
 	});
 });
+
+it("opens the author’s own flagged photo in the feed just like their profile", () => {
+	const media = blurredPhoto();
+	runningOn("ios");
+	render(RightNowPostPhoto, { props: { media, own: true } });
+
+	expect(screen.queryByText("May contain nudity")).toBeNull();
+	expect(openLink().getAttribute("href")).toBe(
+		proxyMediaUrl(media.data.fullImageUrl),
+	);
+	expect(
+		screen.getByRole("img", { name: "Post photo" }).classList,
+	).not.toContain("blur-xl");
+});

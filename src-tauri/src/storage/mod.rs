@@ -1,5 +1,21 @@
 use std::sync::{Mutex, PoisonError};
 
+#[cfg(any(target_os = "ios", all(test, unix)))]
+mod chat_archive;
+#[cfg(any(target_os = "ios", all(test, unix)))]
+mod chat_archive_access;
+#[cfg(all(test, unix))]
+mod chat_archive_access_tests;
+#[cfg(any(target_os = "ios", all(test, unix)))]
+pub(crate) mod chat_archive_session;
+#[cfg(all(test, unix))]
+mod chat_archive_session_tests;
+#[cfg(all(test, unix))]
+mod chat_archive_tests;
+#[cfg(any(target_os = "ios", all(test, unix)))]
+mod chat_archive_transport;
+#[cfg(all(test, unix))]
+mod chat_archive_transport_tests;
 mod entries;
 mod fallback;
 #[cfg(any(
@@ -18,13 +34,18 @@ mod file_store;
 	)
 ))]
 mod install_key;
+#[cfg(any(target_os = "ios", all(test, unix)))]
+pub(crate) mod journal;
+#[cfg(all(test, unix))]
+mod journal_tests;
 mod keyring;
 #[cfg(any(test, all(target_os = "macos", feature = "keychain")))]
 mod legacy;
 #[cfg(any(
 	target_os = "ios",
 	target_os = "linux",
-	all(target_os = "macos", not(feature = "keychain"))
+	all(target_os = "macos", not(feature = "keychain")),
+	all(test, unix)
 ))]
 mod private_file;
 #[cfg(any(target_os = "ios", test))]
@@ -64,6 +85,10 @@ pub enum StorageBackend {
 
 pub(crate) const APP_LOCK_ACCOUNT: &str = "app-lock";
 const STARTUP_PROBE: &str = "startup-probe";
+#[cfg(any(target_os = "ios", all(test, unix)))]
+const CHAT_ARCHIVE_CONSENT: &str = "nightgilt-chat-archive-consent";
+#[cfg(any(target_os = "ios", all(test, unix)))]
+const JOURNAL_CONSENT: &str = "nightgilt-private-journal-consent";
 
 #[cfg(any(
 	test,
@@ -75,6 +100,16 @@ const ACCOUNTS: [&str; 4] = [
 	entries::DEVICE_INFO,
 	entries::SIGNING_KEY,
 	STARTUP_PROBE,
+];
+
+#[cfg(any(target_os = "ios", all(test, unix)))]
+const IOS_INSTALL_ACCOUNTS: [&str; 6] = [
+	ACCOUNTS[0],
+	ACCOUNTS[1],
+	ACCOUNTS[2],
+	ACCOUNTS[3],
+	CHAT_ARCHIVE_CONSENT,
+	JOURNAL_CONSENT,
 ];
 
 const HAS_FILE_STORE: bool = cfg!(any(

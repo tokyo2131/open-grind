@@ -7,7 +7,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import { Label } from "#lib/components/ui/label/index.ts";
-	import { t } from "#lib/i18n/index.ts";
+	import { sourceText, t } from "#lib/i18n/index.ts";
 	import {
 		desktopEntryAvailable,
 		desktopEntryInstalled,
@@ -65,7 +65,7 @@
 				class="font-heading text-3xl font-semibold tracking-tight"
 				translate="no"
 			>
-				Open Grind
+				{sourceText("settings.me.brandName")}
 			</h1>
 			<p class="text-xl text-muted-foreground">
 				{t("shell.onboarding.tagline")}

@@ -8,6 +8,7 @@
 	import {
 		accountEpoch,
 		isAccountEpochCurrent,
+		registerAccountCache,
 	} from "#lib/api/account-caches.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
@@ -56,12 +57,14 @@
 		children?: Snippet;
 	} = $props();
 
-	type PreviewState =
-		| { status: "idle" }
-		| { status: "loading" }
-		| { status: "open"; slides: AlbumSlide[] };
+	type OpenTarget = {
+		albumId: number;
+		albumContentId: number | undefined;
+		freshAccess: boolean;
+	};
 
-	let preview = $state<PreviewState>({ status: "idle" });
+	let target = $state.raw<OpenTarget | null>(null);
+	let loading = $state(false);
 	const covered = $derived(!ourAlbum && matureContentCovered());
 	const revalidateAccess = $derived(freshAccess || !ourAlbum);
 	const accessibleLabel = $derived(
@@ -73,64 +76,100 @@
 		stableSignedUrl({ latest: coverUrl, loaded: loadedCoverUrl }),
 	);
 
+	function matchesTarget(selected: OpenTarget): boolean {
+		return (
+			!covered &&
+			selected.albumId === albumId &&
+			selected.albumContentId === albumContentId &&
+			selected.freshAccess === revalidateAccess
+		);
+	}
+
 	function open(event: MouseEvent & { currentTarget: HTMLElement }) {
-		if (preview.status !== "idle") return;
+		if (target || covered) return;
 		if (!event.currentTarget.matches(":focus-visible"))
 			event.currentTarget.blur();
-		preview = { status: "loading" };
+		loading = true;
+		target = { albumId, albumContentId, freshAccess: revalidateAccess };
 	}
 
 	$effect(() => {
-		if (preview.status !== "loading") return;
+		const selected = target;
+		if (!selected) return;
+		function finish() {
+			if (target !== selected) return;
+			target = null;
+			loading = false;
+		}
+		if (!matchesTarget(selected)) {
+			finish();
+			return;
+		}
+
 		const controller = new AbortController();
+		const { signal } = controller;
 		const epoch = accountEpoch();
-		const slidesRequest = revalidateAccess
-			? loadAlbumSlides(albumId, { fresh: true })
-			: loadAlbumSlides(albumId);
-		slidesRequest
-			.then((slides) => {
-				if (controller.signal.aborted || !isAccountEpochCurrent(epoch))
+		const current = () =>
+			!signal.aborted &&
+			isAccountEpochCurrent(epoch) &&
+			matchesTarget(selected);
+
+		const release = registerAccountCache({
+			reset: () => {
+				controller.abort();
+				finish();
+			},
+		});
+
+		async function show(selected: OpenTarget) {
+			let opening = false;
+			try {
+				const slides = await loadAlbumSlides(selected.albumId, {
+					fresh: selected.freshAccess,
+					signal,
+				});
+				if (!current()) return;
+				if (slides.length === 0) {
+					finish();
 					return;
-				preview =
-					slides.length === 0
-						? { status: "idle" }
-						: { status: "open", slides };
-			})
-			.catch((error: unknown) => {
-				if (controller.signal.aborted) return;
+				}
+				opening = true;
+				loading = false;
+				await openAlbumLightbox({
+					...selected,
+					slides,
+					signal,
+					onClosed: finish,
+					onreply:
+						onreply &&
+						((reply) => {
+							if (current()) onreply?.(reply);
+						}),
+					onreact:
+						onreact &&
+						((slide) => {
+							if (current()) onreact?.(slide);
+						}),
+				});
+			} catch (error: unknown) {
+				if (!current()) return;
 				console.error(error);
 				showErrorToast({
-					label: t("media.album.preview.errors.loadFailed"),
+					label: t(
+						opening
+							? "media.album.preview.errors.openFailed"
+							: "media.album.preview.errors.loadFailed",
+					),
 					error,
 				});
-				preview = { status: "idle" };
-			});
-		return () => controller.abort();
-	});
-
-	$effect(() => {
-		if (preview.status !== "open") return;
-		const { slides } = preview;
-		const controller = new AbortController();
-		openAlbumLightbox({
-			albumId,
-			freshAccess: revalidateAccess,
-			albumContentId,
-			slides,
-			onreply,
-			onreact,
-			signal: controller.signal,
-			onClosed: () => (preview = { status: "idle" }),
-		}).catch((error: unknown) => {
-			if (controller.signal.aborted) return;
-			console.error(error);
-			showErrorToast({
-				label: t("media.album.preview.errors.openFailed"),
-				error,
-			});
-			preview = { status: "idle" };
-		});
-		return () => controller.abort();
+				finish();
+			}
+		}
+		void show(selected);
+		return () => {
+			release();
+			controller.abort();
+		};
 	});
 </script>
 
@@ -189,14 +228,11 @@
 			"focus-ring-overlay relative",
 			className,
 			contentClass,
-			{
-				"cursor-pointer": preview.status === "idle",
-				"opacity-50": preview.status === "loading",
-			},
+			{ "cursor-pointer": target === null, "opacity-50": loading },
 		]}
 		aria-label={accessibleLabel}
 		onclick={open}
-		aria-disabled={preview.status !== "idle"}
+		aria-disabled={target !== null}
 		{@attach attach}
 	>
 		{@render content()}

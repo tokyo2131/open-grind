@@ -15,7 +15,7 @@ const TILE_MENU = "dialog[open]";
 const DEMO_PROFILE = "/profile/100001";
 const ROW_ACTIONS = { name: "Conversation actions" };
 const CHOOSE_TAP = { name: "Choose a tap" };
-const ROW_MENU_ITEMS = ["Pin", "Mute", "Delete"];
+const ROW_MENU_ITEMS = ["Pin", "Mute", "Hide from Inbox", "Delete"];
 const ROUNDS_ON_ONE_PAGE = 2;
 const TAP_MENU_ITEMS = [
 	"Send a Cookie tap",

@@ -37,6 +37,12 @@
 		"you": "You"
 	},
 	"conversation": {
+		"historyControl": {
+			"load": "Load older messages",
+			"loaded": "Older messages loaded.",
+			"ended": "Beginning of conversation",
+			"retry": "No older messages loaded. Try again."
+		},
 		"bypassReason": {
 			"expiringPhotoLimit": "Daily expiring photo limit reached. Sending more requires a Grindr subscription.",
 			"unsend": "Unsending a message requires a Grindr subscription."
@@ -46,7 +52,72 @@
 				"navigation": "Conversation",
 				"back": "Back to Inbox"
 			},
-			"distanceUnknown": "Distance unknown"
+			"distanceUnknown": "Distance unknown",
+			"search": {
+				"open": "Search messages",
+				"field": "Search this conversation",
+				"older": "Older match",
+				"newer": "Newer match",
+				"close": "Close search",
+				"position": "{{current}} of {{total}}",
+				"none": "No matches",
+				"loadedOnly": "Searches loaded messages",
+				"olderPage": "Search one older page",
+				"olderLoading": "Loading older messages",
+				"olderRetry": "Try again",
+				"olderFailed": "Couldn’t load older messages. Try again."
+			}
+		},
+		"savedHistory": {
+			"title": "Saved texts",
+			"description": "Save loaded texts to replace this chat’s encrypted copy on this iPhone, or add loaded texts to keep older verified copies. Nightgilt keeps up to 200 recent verified texts. Search checks them against the service, even when they aren’t loaded, and doesn’t work offline.",
+			"enable": "Enable on this iPhone",
+			"erase": "Turn off and erase",
+			"startEraseThread": "Erase only this chat’s saved texts",
+			"eraseThread": "Erase this chat’s saved texts",
+			"eraseThreadPrompt": "Erase Nightgilt’s saved copies from this chat on this iPhone? Other saved chats and messages on Grindr won’t change.",
+			"erasedThread": "Saved copies for this chat were erased.",
+			"erasePrompt": "Erase all texts saved by Nightgilt on this iPhone? Your chats on the service are not changed.",
+			"cancel": "Cancel",
+			"loadEarlier": "Load earlier messages",
+			"earlierLoaded": "Earlier messages loaded.",
+			"save": "Save loaded texts",
+			"add": "Add loaded texts",
+			"saveDone": "Saved texts for this chat were updated.",
+			"find": "Find saved texts",
+			"openMatch": "Show in chat: {{text}}",
+			"jumpFailed": "Couldn’t reach that message in the chat. Try loading earlier messages first.",
+			"query": "Search saved texts",
+			"empty": "No saved texts still match this chat.",
+			"unavailable": "Saved texts are unavailable right now. Try again after unlocking and reopening this chat."
+		},
+		"calls": {
+			"voice": "Voice call",
+			"video": "Video call",
+			"description": "Use a short-lived call invitation. Your Nightgilt sign-in is not shared.",
+			"role": "Role",
+			"start": "Start a call",
+			"join": "Join a call",
+			"invitationCode": "Invitation code",
+			"connect": "Connect",
+			"media": "Call media",
+			"mute": "Mute",
+			"unmute": "Unmute",
+			"hangUp": "Hang up",
+			"status": {
+				"unavailable": "Camera or microphone access is unavailable on this device.",
+				"waiting": "Waiting for the other person…",
+				"play": "Tap Play to hear the call.",
+				"ended": "Call ended.",
+				"connected": "Connected",
+				"reconnecting": "Reconnecting…",
+				"connectionLost": "Call connection lost.",
+				"setupTimedOut": "No connection. Try a fresh invitation.",
+				"allowMicrophone": "Allow microphone access to make a voice call.",
+				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
+				"startFailed": "Couldn’t start the call.",
+				"backgrounded": "Call ended when the app went into the background."
+			}
 		},
 		"errors": {
 			"loadFailed": "Couldn’t load conversation",
@@ -61,6 +132,14 @@
 			"deleteFailed": "Couldn’t delete message",
 			"reactFailed": "Couldn’t react to message"
 		},
+		"quote": {
+			"a11y": {
+				"jump": "Go to quoted message: {{label}}"
+			},
+			"errors": {
+				"notFound": "Couldn’t find the quoted message"
+			}
+		},
 		"scrollToBottomButton": {
 			"a11y": {
 				"label": "Scroll to newest messages"
@@ -74,8 +153,16 @@
 		"status": {
 			"sending": "Sending…",
 			"notSent": "Not sent",
+			"attachAgain": "Record or attach it again to retry.",
+			"deliveryUnconfirmed": "Delivery not confirmed",
 			"readAt": "Read {{time}}",
 			"sentAt": "Sent {{time}}"
+		},
+		"failedTextRecovery": {
+			"edit": "Edit failed message",
+			"occupied": "Finish or clear your current draft or reply first.",
+			"restored": "Text restored to your draft. Nothing was sent. If the first attempt arrived, sending again can duplicate it.",
+			"unavailable": "The message composer is not available right now."
 		},
 		"contextMenu": {
 			"doubleTapToReact": "Double tap to <fireIcon>react with fire</fireIcon>",
@@ -148,11 +235,28 @@
 		},
 		"location": {
 			"title": "Location",
-			"openMap": "Open map"
+			"openMap": "Open map",
+			"previewLoad": "Preview with OpenStreetMap",
+			"previewHide": "Hide map preview",
+			"previewPrivacy": "Loading a preview shares this map area and your connection details with OpenStreetMap.",
+			"previewFailed": "Map preview could not load."
 		}
 	},
 	"conversations": {
+		"hidden": {
+			"title": "Hidden conversations",
+			"description": "This hides chats from your Inbox on this device. It does not delete or mute them, or change their notification settings.",
+			"hide": "Hide from Inbox",
+			"hideSelected": "Hide selected from Inbox",
+			"unhide": "Show in Inbox",
+			"unhideNamed": "Show {{name}} in Inbox",
+			"unnamed": "Unnamed conversation",
+			"empty": "No hidden conversations.",
+			"emptyInbox": "Your loaded conversations are hidden. Open Hidden conversations to show them again.",
+			"failed": "Could not update hidden conversations. Try again."
+		},
 		"searchLoaded": "Search conversations",
+		"searchFields": "Searches loaded conversation names and latest message previews, not full chat history.",
 		"searchPartial_one": "Searching {{count}} loaded conversation. Older conversations may still be available.",
 		"searchPartial_other": "Searching {{count}} loaded conversations. Older conversations may still be available.",
 		"searchComplete_one": "Searching {{count}} conversation in this inbox view.",
@@ -236,6 +340,11 @@
 		}
 	},
 	"composer": {
+		"commands": {
+			"title": "Chat commands",
+			"attachments": "Open attachments",
+			"stickers": "Open GIFs and stickers"
+		},
 		"errors": {
 			"sendFailed": "Couldn’t send message"
 		},
@@ -282,7 +391,9 @@
 				},
 				"errors": {
 					"uploadFailed": "Couldn’t upload photo or video",
-					"openPickerFailed": "Couldn’t open the picker"
+					"openPickerFailed": "Couldn’t open the picker",
+					"cameraBlocked": "Camera access is off. Turn it on in Settings to take a photo for a message.",
+					"openSettings": "Settings"
 				},
 				"sent": "Sent"
 			},
@@ -367,7 +478,7 @@
 				"deviceLost": "Recording stopped because the microphone was disconnected",
 				"interrupted": "Recording was interrupted",
 				"silenced": "Recording stopped because the system silenced the microphone",
-				"hidden": "Recording stopped because Open Grind left the screen",
+				"hidden": "Recording stopped because Nightgilt left the screen",
 				"failed": "Couldn’t continue recording",
 				"sendFailed": "Couldn’t send voice message"
 			}

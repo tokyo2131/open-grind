@@ -329,6 +329,54 @@ describe("shared profile order", () => {
 
 		expect(gridState.profiles).toEqual([rendered({ id: 2 })]);
 	});
+	it("ignores an old tile error without releasing the new tile's in-flight lookup", async () => {
+		resolveLazyProfileMock.mockReset();
+		showErrorToastMock.mockClear();
+		const old = Promise.withResolvers<never>();
+		const active = Promise.withResolvers<ReturnType<typeof rendered>>();
+		resolveLazyProfileMock
+			.mockReturnValueOnce(old.promise)
+			.mockReturnValueOnce(active.promise);
+		const oldLookup = gridState.resolveProfile(1);
+
+		getGridMock.mockResolvedValueOnce(page([1]));
+		await gridState.refresh({ keepLoadedPages: false });
+		const activeLookup = gridState.resolveProfile(1);
+		old.reject(new Error("Previous grid request failed"));
+		await oldLookup;
+
+		expect(showErrorToastMock).not.toHaveBeenCalled();
+		await gridState.resolveProfile(1);
+		expect(resolveLazyProfileMock).toHaveBeenCalledTimes(2);
+
+		active.resolve({
+			...rendered({ id: 1 }),
+			displayName: "Current profile",
+		});
+		await activeLookup;
+		expect(gridState.profileById(1)).toEqual({
+			...rendered({ id: 1 }),
+			displayName: "Current profile",
+		});
+	});
+
+	it("keeps a newly rendered tile if a lookup for its old placeholder comes back empty", async () => {
+		resolveLazyProfileMock.mockReset();
+		const pending = Promise.withResolvers<null>();
+		resolveLazyProfileMock.mockReturnValueOnce(pending.promise);
+		const lookup = gridState.resolveProfile(1);
+		gridState.items = [
+			{ ...rendered({ id: 1 }), displayName: "Current profile" },
+		];
+
+		pending.resolve(null);
+		await lookup;
+
+		expect(gridState.profileById(1)).toEqual({
+			...rendered({ id: 1 }),
+			displayName: "Current profile",
+		});
+	});
 });
 
 describe("reveal on return", () => {

@@ -7,6 +7,7 @@ const REFRESH_RENEWAL_AGE_MS = 1000;
 export type OptimisticMessage = ApiResponseMessage & {
 	status: "sent" | "pending" | "error";
 	sendError?: unknown;
+	sendFailurePhase?: "preparation" | "submission";
 };
 
 export function previewedMessage(
@@ -246,4 +247,8 @@ export function matchPendingEcho({
 		oldestPendingOfAnyType ??= candidate;
 	}
 	return oldestPendingOfAnyType;
+}
+
+export function asSent(message: ApiResponseMessage): OptimisticMessage {
+	return { ...message, status: "sent" };
 }

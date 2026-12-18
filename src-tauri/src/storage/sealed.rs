@@ -34,7 +34,7 @@ impl SealingKey {
 		&self.0
 	}
 
-	fn seal(
+	pub(super) fn seal(
 		&self,
 		account: &str,
 		secret: &[u8],
@@ -53,7 +53,7 @@ impl SealingKey {
 		Ok([&[FORMAT][..], &nonce, &tag, &ciphertext].concat())
 	}
 
-	fn open(&self, account: &str, sealed: &[u8]) -> Option<Vec<u8>> {
+	pub(super) fn open(&self, account: &str, sealed: &[u8]) -> Option<Vec<u8>> {
 		let (&format, rest) = sealed.split_first()?;
 		if format != FORMAT || rest.len() < NONCE_LEN + TAG_LEN {
 			return None;

@@ -98,6 +98,42 @@ test("Cancel discards a locked recording", async ({ page }) => {
 	expect(await haptics()).toEqual([{ kind: "tap" }, { kind: "tap" }]);
 });
 
+test("a failed iPhone voice upload preserves the text draft and its reply", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 700 });
+	const voice = await VoiceComposer.open(page, {
+		platform: "ios",
+		uploadFails: true,
+	});
+	await page.locator(MESSAGE).last().click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Reply", exact: true }).click();
+	const quote = page.getByRole("button", { name: "Cancel reply" });
+	await expect(quote).toBeVisible();
+	const draft = page.locator(`${COMPOSER} textarea`);
+	await voice.recordLocked();
+	await voice.press(voice.sendButton);
+	await page.waitForFunction(() => Boolean(window.__finishFailedVoiceUpload));
+	await draft.fill("Keep this fictional draft");
+	await page.evaluate(() => window.__finishFailedVoiceUpload?.());
+
+	await restingToast({ page, label: "Couldn’t send voice message" });
+	await expect(
+		page.getByText("Record or attach it again to retry.", { exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByText("Delivery not confirmed", { exact: true }),
+	).toHaveCount(0);
+	await expect(draft).toHaveValue("Keep this fictional draft");
+	await expect(quote).toBeVisible();
+	expect(await voice.sentMessages()).toEqual([]);
+	expect(
+		(await voice.commands()).filter(
+			(command) => command === "voice_upload",
+		),
+	).toHaveLength(1);
+});
+
 test("a held microphone records until the finger lifts", async ({ page }) => {
 	const voice = await VoiceComposer.open(page);
 	const haptics = await captureInvokes(page, "play_haptic");
@@ -560,7 +596,7 @@ test("a recording that ended out of sight is explained once the page is back", a
 
 	await restingToast({
 		page,
-		label: "Recording stopped because Open Grind left the screen",
+		label: "Recording stopped because Nightgilt left the screen",
 	});
 });
 

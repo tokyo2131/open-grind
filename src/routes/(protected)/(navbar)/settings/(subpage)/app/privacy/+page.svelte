@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { t } from "#lib/i18n/index.ts";
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
+	import PrivateJournal from "./PrivateJournal.svelte";
+	import QuietHours from "./QuietHours.svelte";
+	import SavedTextsPrivacy from "./SavedTextsPrivacy.svelte";
 </script>
 
 <div class="space-y-1 px-1 pb-2">
@@ -36,3 +39,8 @@
 	title={t("settings.app.giphy.title")}
 	description={t("settings.app.giphy.description")}
 />
+
+<QuietHours />
+<SavedTextsPrivacy />
+
+<PrivateJournal />

@@ -25,6 +25,29 @@ pub(super) fn deeplink(tapped: Tapped<'_>) -> Option<String> {
 		.then(|| format!("{CONVERSATION_DEEPLINK}?id={conversation_id}"))
 }
 
+pub(super) struct PendingDeeplink {
+	profile: Option<String>,
+	link: String,
+}
+
+impl PendingDeeplink {
+	pub(super) fn new(thread: &str, profile: Option<String>) -> Option<Self> {
+		let link = deeplink(Tapped {
+			thread,
+			signed_in_profile: profile.as_deref(),
+		})?;
+		Some(Self { profile, link })
+	}
+
+	pub(super) fn for_profile(&self, profile: Option<&str>) -> Option<&str> {
+		(self.profile.as_deref() == profile).then_some(self.link.as_str())
+	}
+
+	pub(super) fn into_link(self, profile: Option<&str>) -> Option<String> {
+		(self.profile.as_deref() == profile).then_some(self.link)
+	}
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -72,6 +95,30 @@ mod tests {
 			.as_deref(),
 			Some("grindr://taps-inbox")
 		);
+	}
+
+	#[test]
+	fn a_tap_is_still_owned_by_its_original_profile_when_consumed() {
+		let pending = PendingDeeplink::new("chat:111:222", Some("222".into()))
+			.expect("tap belongs to 222");
+		assert_eq!(pending.for_profile(Some("111")), None);
+		assert_eq!(pending.for_profile(None), None);
+		assert_eq!(
+			pending.for_profile(Some("222")),
+			Some("grindr://conversation?id=111:222")
+		);
+		assert_eq!(pending.into_link(Some("111")), None);
+	}
+
+	#[test]
+	fn a_generic_tap_does_not_transfer_when_the_session_changes() {
+		let signed_in = PendingDeeplink::new("taps", Some("222".into()))
+			.expect("taps inbox");
+		let signed_out = PendingDeeplink::new("taps", None)
+			.expect("existing signed-out behaviour");
+		assert_eq!(signed_in.for_profile(Some("111")), None);
+		assert_eq!(signed_out.for_profile(Some("111")), None);
+		assert_eq!(signed_out.for_profile(None), Some("grindr://taps-inbox"));
 	}
 
 	#[test]

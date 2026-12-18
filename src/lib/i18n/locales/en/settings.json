@@ -101,6 +101,13 @@
 		},
 		"a11y": {
 			"toggle": "Blocked"
+		},
+		"history": {
+			"title": "Your block history",
+			"scope": "The last 100 confirmed actions from this device. Cleared on sign-out; does not show actions from before this feature, other devices, or who blocked you.",
+			"block": "Blocked profile {{id}}",
+			"unblock": "Unblocked profile {{id}}",
+			"empty": "No block or unblock actions recorded on this device."
 		}
 	},
 	"hidden": {
@@ -113,6 +120,48 @@
 		}
 	},
 	"app": {
+		"quietHours": {
+			"title": "Quiet hours",
+			"description": "Use your device’s local time to pause background online refreshes, outgoing read receipts and profile view sharing. Browsing can still show you online. This doesn’t hide your profile or mute notifications.",
+			"failed": "Quiet hours couldn’t be saved. Try again.",
+			"window": "Every day, {{start}} to {{end}}.",
+			"active": "Quiet hours are active.",
+			"start": "Start time",
+			"end": "End time",
+			"different": "Choose different start and end times.",
+			"save": "Save quiet hours",
+			"edit": "Edit quiet hours",
+			"set": "Set quiet hours",
+			"turnOff": "Turn off quiet hours"
+		},
+		"privateJournal": {
+			"title": "Private Journal",
+			"summary": "A private, on-device log. It stays off until you turn it on and requires your app PIN.",
+			"open": "Open private journal",
+			"configurePin": "Set an app PIN before using the private journal.",
+			"unavailable": "Unlock Nightgilt with your app PIN to open this journal.",
+			"unconfirmed": "That change couldn’t be confirmed. Close and reopen the journal to see what was saved.",
+			"enable": "Turn on private journal",
+			"confirmEnable": "Keep these entries encrypted on this iPhone. They aren’t synced or backed up, and signing out erases them.",
+			"confirmErase": "Erase all entries on this iPhone and turn off the journal? This can’t be undone.",
+			"confirmRemove": "Permanently remove this entry?",
+			"confirm": "Confirm",
+			"erased": "Private journal erased.",
+			"category": "Entry type",
+			"date": "Date",
+			"note": "Optional note",
+			"noteLimit": "This note is too long.",
+			"add": "Save entry",
+			"empty": "No entries yet.",
+			"remove": "Remove entry",
+			"erase": "Erase private journal",
+			"categories": {
+				"medication": "Medication taken",
+				"encounter": "Encounter",
+				"test": "Test",
+				"appointment": "Appointment"
+			}
+		},
 		"showMatureContent": {
 			"title": "Show mature content",
 			"description": "I’m 18+ and want to see nudity."
@@ -130,7 +179,8 @@
 			},
 			"notifications": {
 				"android": "Push notifications, categories",
-				"desktop": "Notification categories"
+				"desktop": "Notification categories",
+				"ios": "Notification status"
 			},
 			"privacy": "Online status, message reads, profile views",
 			"security": {
@@ -169,6 +219,33 @@
 			"title": "Haptic feedback",
 			"description": "Use the haptic engine for interactions."
 		},
+		"displayBackup": {
+			"title": "Display settings backup",
+			"help": "Copy or restore your appearance mode, selected palette and units. Saved themes, device controls, privacy settings and account data are not included.",
+			"copy": "Copy display settings",
+			"chooseFile": "Choose a display backup file",
+			"shareFile": "Share a display settings file",
+			"shareFailed": "Could not share the file. You can still copy your display settings.",
+			"source": "Paste display backup JSON",
+			"preview": "Preview display settings",
+			"review": "Settings to restore",
+			"palette": "Theme Studio palette",
+			"confirm": "Apply display settings",
+			"invalid": "This isn’t a valid Nightgilt display backup.",
+			"copied": "Display settings copied.",
+			"copyFailed": "Could not copy display settings.",
+			"restored": "Display settings restored.",
+			"restoreFailed": "Could not restore display settings. Try again.",
+			"changed": "Display settings changed. Preview this backup again."
+		},
+		"quickAppearance": {
+			"title": "App appearance",
+			"description": "Switch between light and dark, follow your device, or show your selected Theme Studio palette. Your saved themes stay unchanged.",
+			"light": "Light",
+			"dark": "Dark",
+			"system": "System",
+			"palette": "Theme Studio palette"
+		},
 		"appearance": {
 			"title": "Theme",
 			"description": "Choose a preset or make your own palette. Preview your changes before applying them.",
@@ -196,6 +273,29 @@
 			"saving": "Saving theme…",
 			"saveFailed": "Could not save the theme. Try again.",
 			"applied": "Theme applied.",
+			"backup": {
+				"title": "Theme backup",
+				"help": "Only saved theme names and colours are included. Existing themes and your current look stay unchanged.",
+				"finishDraft": "Save or discard your theme edit before using backup.",
+				"copy": "Copy saved themes",
+				"source": "Paste theme backup JSON",
+				"preview": "Preview import",
+				"previewHelp": "These new presets will be added. By row: background, accent, glass tint.",
+				"confirm": "Import these presets",
+				"full": "There is not enough space. Free up preset slots or choose a smaller backup.",
+				"noNew": "No new presets to add.",
+				"invalid": "This is not a valid Nightgilt theme backup.",
+				"copied": "Saved themes copied.",
+				"copyFailed": "Could not copy the saved themes.",
+				"importing": "Importing themes.",
+				"imported": "Presets imported. Your current theme is unchanged.",
+				"importFailed": "Could not import the presets. Try again.",
+				"changed": "Saved presets changed. Preview the import again."
+			},
+			"undo": "Undo last theme change",
+			"undone": "Theme change undone.",
+			"undoFailed": "Could not undo the theme change. Try again.",
+			"paletteChanged": "The saved theme changed elsewhere. The newer theme was kept.",
 			"accent": "Accent",
 			"background": "Background",
 			"glass": "Glass",
@@ -209,7 +309,7 @@
 		},
 		"appsMenuEntry": {
 			"title": "Show in apps menu",
-			"description": "Add Open Grind to your apps menu so it appears in your launcher and gets its icon."
+			"description": "Add Nightgilt to your apps menu so it appears in your launcher and gets its icon."
 		},
 		"incognito": {
 			"title": "Pause activity sharing",
@@ -223,13 +323,26 @@
 			"title": "Profile visibility",
 			"description": "Grindr controls who appears in its grid. Your profile can still appear when you turn off online updates, read receipts or profile-view sharing."
 		},
+		"savedTexts": {
+			"title": "Saved texts on this iPhone",
+			"description": "Manage the encrypted copies you chose to save in individual chats. Nightgilt does not save new texts automatically.",
+			"loading": "Reading Saved Texts status…",
+			"enabled": "Saved texts are enabled for this account on this iPhone.",
+			"disabled": "Saved texts are off for this account.",
+			"unavailable": "Saved texts are unavailable. Unlock Nightgilt and try again.",
+			"erased": "Saved texts erased on this iPhone.",
+			"eraseFailed": "Couldn’t confirm that saved texts were erased. Unlock Nightgilt and try again.",
+			"retry": "Reload Saved Texts status",
+			"confirm": "Erase saved texts",
+			"erasePrompt": "Turn off Saved Texts for this account and erase its saved copies from this iPhone? Your chats on Grindr won’t change."
+		},
 		"revealMessageRead": {
 			"title": "Reveal message read status",
-			"description": "Let others know when you’ve read their messages. Your read receipts remain unaffected."
+			"description": "Share read receipts when you read messages in Nightgilt. Pause activity sharing stops outgoing receipts without changing the receipts you receive."
 		},
 		"revealProfileViews": {
 			"title": "Reveal profile views",
-			"description": "Let others know when you’ve viewed their profile. Your profile view history remains unaffected."
+			"description": "Share new profile visits from Nightgilt. Sharing pauses when Pause activity sharing is on and resets when you sign out."
 		},
 		"giphy": {
 			"title": "Enable GIPHY",
@@ -237,7 +350,7 @@
 		},
 		"discreetAppIcon": {
 			"title": "Discreet App Icon",
-			"description": "Change how Open Grind looks on your home screen and in your app list.",
+			"description": "Change how Nightgilt looks on your home screen and in your app list.",
 			"unimplemented": "Discreet App Icon isn’t implemented yet. Follow the progress in {{issueLink}}.",
 			"stillShown": {
 				"android": "The app’s name still shows in notifications and system settings.",
@@ -248,8 +361,8 @@
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
-				"android": "Open Grind restarts as {{appName}}. Its home screen shortcut is removed, so add it again from the app drawer.",
-				"macos": "Open Grind restarts to rename itself to {{appName}}."
+				"android": "Nightgilt restarts as {{appName}}. Its home screen shortcut is removed, so add it again from the app drawer.",
+				"macos": "Nightgilt restarts to rename itself to {{appName}}."
 			},
 			"confirm": {
 				"title": "Change the app icon?",
@@ -276,22 +389,39 @@
 			"confirm": "Enter the PIN again",
 			"current": "Enter your current PIN",
 			"new": "Choose a new PIN",
+			"chooseLength": "Choose a {{digits}}-digit PIN",
+			"length": {
+				"label": "PIN length",
+				"four": "4 digits",
+				"six": "6 digits"
+			},
 			"mismatch": "Those PINs don’t match. Try again.",
 			"wrong": "That PIN is incorrect.",
+			"lockout": {
+				"title": "Too many wrong PINs",
+				"countdown": "Try again in {{time}}",
+				"announce_one": "Too many wrong PINs. The keypad is off for {{count}} second.",
+				"announce_other": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"over": "You can enter your PIN again."
+			},
 			"failed": "Couldn’t update the PIN",
 			"biometrics": {
 				"title": "Face ID / Touch ID",
 				"description": "Unlock with Face ID or Touch ID on this iPhone.",
-				"permissionReason": "Open Grind uses Face ID or Touch ID to unlock the app.",
+				"permissionReason": "Nightgilt uses Face ID or Touch ID to unlock the app.",
 				"button": "Unlock with Face ID or Touch ID",
-				"failed": "Face ID or Touch ID didn’t unlock the app."
+				"failed": "Face ID or Touch ID didn’t unlock the app.",
+				"unavailable": "Face ID or Touch ID isn’t available. Allow Nightgilt to use Face ID in the iPhone’s Settings app, then try again.",
+				"notConfirmed": "Face ID or Touch ID didn’t recognise you, so it’s still off."
 			},
 			"a11y": {
 				"keypad": "PIN keypad",
 				"digit": "Digit {{digit}}",
 				"delete": "Delete",
 				"lock": "App locked",
-				"entered": "PIN digits entered"
+				"enteredNone": "No PIN digits entered",
+				"enteredCount_one": "{{count}} PIN digit entered",
+				"enteredCount_other": "{{count}} PIN digits entered"
 			}
 		},
 		"privacyPolicy": "Privacy policy"
@@ -299,6 +429,34 @@
 	"notifications": {
 		"unsupported": "Notifications aren’t supported on this platform yet.",
 		"enable": "Enable notifications",
+		"capability": {
+			"loading": "Reading notification support on this iPhone…",
+			"failed": "Couldn’t read notification support on this iPhone.",
+			"retry": "Retry notification status"
+		},
+		"iphonePermission": {
+			"title": "iPhone notification permission",
+			"allowed": "Allowed in iPhone Settings.",
+			"blocked": "Blocked in iPhone Settings.",
+			"notGranted": "iPhone permission has not been granted.",
+			"unknown": "iPhone permission not verified yet.",
+			"notDelivery": "This does not confirm that messages arrive.",
+			"open": "Open notification settings",
+			"openFailed": "Couldn’t open notification settings. Open Settings and find Nightgilt."
+		},
+		"privateTest": {
+			"label": "Private Apple push test",
+			"title": "Apple push diagnostic",
+			"description": "Internal test only. This prepares a device token for Apple’s console. It does not enable message or tap notifications.",
+			"requesting": "Requesting permission…",
+			"prepare": "Prepare Apple push test",
+			"prepared": "The native prompt was opened. Apple delivery remains unverified until a test notification arrives.",
+			"permissionDenied": "Allow Nightgilt notifications in iPhone Settings, then try again.",
+			"openSettings": "Open iPhone Settings",
+			"openSettingsFailed": "Couldn’t open Settings. Open the Settings app, find Nightgilt, and allow notifications.",
+			"noToken": "Apple did not return a device token. Keep Nightgilt open and retry.",
+			"failed": "Could not prepare the Apple push test. Check notification permission in Settings and try again."
+		},
 		"mode": {
 			"addon": {
 				"title": "FCM service add-on",
@@ -308,7 +466,25 @@
 				"title": "{{host}} + UnifiedPush",
 				"description": "Free, secure, private service by Open Grind. Needs a UnifiedPush app, such as ntfy.",
 				"apple": {
-					"description": "Free, secure, private service by Open Grind."
+					"description": "Free, secure, private service by Open Grind.",
+					"privateDescription": "Set up Nightgilt’s independent relay connection for messages and taps through Apple Push Notifications. Pairing does not confirm that alerts arrive.",
+					"reconnect": "Reconnect private relay",
+					"reconnected": "Relay connection restored.",
+					"failure": {
+						"authentication": "The relay didn’t accept this account’s sign-in. Sign in again on the relay, then reconnect.",
+						"unreachable": "Can’t reach the relay. Check that it’s online and your connection works, then reconnect.",
+						"untrusted": "The relay failed its security check, so notifications stay off until it’s updated.",
+						"apns": "Apple Push Notifications didn’t register this iPhone. Check notification permission, then reconnect.",
+						"unknown": "Couldn’t reconnect the relay. Try again."
+					},
+					"enrolment": {
+						"enrolled": "Enrolled with the relay. This shows registration, not that a notification arrived.",
+						"notEnrolled": "Not enrolled with the relay yet.",
+						"authenticationRejected": "The relay rejected this account’s credentials. Reconnect to sign in again.",
+						"broken": "The relay enrolment broke. Reconnect to set it up again.",
+						"stopped": "The relay is stopped because it failed its security check or is out of date.",
+						"unknown": "Couldn’t read the relay status."
+					}
 				}
 			},
 			"slow": {
@@ -334,7 +510,8 @@
 			"privacyPolicy": "Privacy Policy",
 			"agree": "Agree and continue",
 			"apple": {
-				"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent."
+				"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent.",
+				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent."
 			}
 		},
 		"addon": {

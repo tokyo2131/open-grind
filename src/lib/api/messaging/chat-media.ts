@@ -1,5 +1,9 @@
 import z from "zod";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { signedInProfileId } from "#lib/api/current-session.ts";
 import { uploadRefusalMessage } from "#lib/api/methods.ts";
 import { invokeRest, uploadFileRest } from "#lib/api/transport.ts";
@@ -47,6 +51,16 @@ export function chatMediaFailureMessage(error: unknown): string {
 	);
 }
 
+function requireMediaOwner(
+	account: number,
+	allowed: () => boolean,
+): () => void {
+	return () => {
+		if (!isAccountEpochCurrent(account) || !allowed())
+			throw new Error("The original media upload is no longer active");
+	};
+}
+
 function chatMediaUploadPath({
 	takenOnGrindr,
 	inspection,
@@ -70,18 +84,18 @@ async function uploadChatMedia({
 	inspection,
 	contentType,
 	takenOnGrindr,
+	assertOwned,
 }: {
 	media: PickedMedia;
 	inspection: MediaFileInspection;
 	contentType: string;
 	takenOnGrindr: boolean;
+	assertOwned: () => void;
 }): Promise<MediaUploadResponse> {
 	if (__DEMO__) {
-		const file = demoPickedFile(media);
-		return demoUploadChatMedia({
-			bytes: new Uint8Array(await file.arrayBuffer()),
-			contentType,
-		});
+		const bytes = new Uint8Array(await demoPickedFile(media).arrayBuffer());
+		assertOwned();
+		return demoUploadChatMedia({ bytes, contentType });
 	}
 	const file = mediaFileDescriptor(media);
 	const path = chatMediaUploadPath({ takenOnGrindr, inspection });
@@ -93,6 +107,7 @@ async function uploadChatMedia({
 		return response.jsonParsed(mediaUploadResponseSchema);
 	}
 	const profileId = await signedInProfileId();
+	assertOwned();
 	if (profileId === null) throw new Error("Not signed in");
 	const { response } = await uploadFileRest(path, {
 		file,
@@ -122,9 +137,15 @@ export type UploadedChatMedia = MediaUploadResponse & {
 
 export async function uploadChatMediaFile(
 	media: PickedMedia,
-	{ inspection: known }: { inspection?: MediaFileInspection } = {},
+	{
+		inspection: known,
+		allowed = () => true,
+	}: { inspection?: MediaFileInspection; allowed?: () => boolean } = {},
 ): Promise<UploadedChatMedia> {
+	const assertOwned = requireMediaOwner(accountEpoch(), allowed);
+	assertOwned();
 	const inspection = known ?? (await inspectMediaFile(media));
+	assertOwned();
 	if (inspection.kind === "unsupported") {
 		throw new UnsupportedChatMediaError();
 	}
@@ -134,21 +155,28 @@ export async function uploadChatMediaFile(
 		inspection,
 		contentType,
 		takenOnGrindr: false,
+		assertOwned,
 	});
+	assertOwned();
 	return { ...uploaded, contentType, inspection };
 }
 
 export async function addMediaToDrawer(
 	media: PickedMedia,
+	allowed: () => boolean = () => true,
 ): Promise<DrawerMedia> {
-	const uploaded = await uploadChatMediaFile(media);
+	const assertOwned = requireMediaOwner(accountEpoch(), allowed);
+	const uploaded = await uploadChatMediaFile(media, { allowed });
+	assertOwned();
 	try {
 		await saveMediaToDrawer(uploaded.mediaId);
 	} catch (error) {
+		assertOwned();
 		if (uploaded.inspection.kind !== "video") throw error;
 		console.error(error);
 	}
 
+	assertOwned();
 	return {
 		id: uploaded.mediaId,
 		url: uploaded.url,

@@ -1,3 +1,7 @@
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { isAssignmentOn } from "#lib/api/analytics/assignments.ts";
 import { fetchRest } from "#lib/api/transport.ts";
 import {
@@ -27,10 +31,11 @@ export async function getRightNowFeed({
 	version: RightNowFeedVersion;
 	query: RightNowFeedQuery;
 }): Promise<RightNowFeedResponse> {
+	const epoch = accountEpoch();
 	const params = urlSearchParamsCodec(rightNowFeedQuerySchema).encode(query);
 	const feed = await fetchRest(
 		`/${version}/rightnow/feed?${params.toString()}`,
 	).then((res) => res.jsonParsed(rightNowFeedResponseSchema));
-	markOnlineRefreshed();
+	if (isAccountEpochCurrent(epoch)) markOnlineRefreshed();
 	return feed;
 }

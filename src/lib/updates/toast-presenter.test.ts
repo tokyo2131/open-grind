@@ -94,7 +94,7 @@ describe("the up-to-date toast", () => {
 		toastPresenter("app").upToDate();
 
 		expect(toasts.showUpToDate).toHaveBeenCalledExactlyOnceWith(
-			"Open Grind is up to date",
+			"Nightgilt is up to date",
 		);
 	});
 });

@@ -8,6 +8,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { copyText } from "#lib/platform/clipboard.ts";
 
 	let {
 		profileId,
@@ -17,9 +18,7 @@
 
 	async function copyProfileId() {
 		try {
-			const clipboard =
-				await import("@tauri-apps/plugin-clipboard-manager");
-			await clipboard.writeText(String(profileId));
+			await copyText(String(profileId));
 			toast.success(
 				t("profile.topNav.actionsMenu.idCopied", {
 					id: String(profileId),
