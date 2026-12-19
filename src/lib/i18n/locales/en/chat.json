@@ -319,7 +319,8 @@
 				"unmute": "Unmute selected",
 				"delete": "Delete selected"
 			}
-		}
+		},
+		"rightNowRequestsDescription": "Pending requests received on your Right Now posts. Review each request before accepting or declining."
 	},
 	"deleteConversations": {
 		"one": {
@@ -554,5 +555,6 @@
 		"saved": "Quick replies saved",
 		"copied": "Quick replies ready to copy",
 		"manage": "Manage quick replies"
-	}
+	},
+	"replyRuleSuggestion": "Use suggested reply:"
 }

@@ -19,9 +19,16 @@
 		RightNowRequestDecision,
 	} from "#lib/model/right-now/requests.ts";
 
-	let { postId }: { postId: number | null } = $props();
+	let {
+		postId,
+		allPosts = false,
+	}: { postId: number | null; allPosts?: boolean } = $props();
 
-	let scope = $state.raw<{ postId: number; epoch: number } | null>(null);
+	let scope = $state.raw<{
+		postId: number | null;
+		allPosts: boolean;
+		epoch: number;
+	} | null>(null);
 	let requests = $state.raw<ReceivedRightNowRequest[]>([]);
 	let pending = $state.raw<{
 		request: ReceivedRightNowRequest;
@@ -50,6 +57,7 @@
 		return (
 			scope === candidate &&
 			candidate.postId === postId &&
+			candidate.allPosts === allPosts &&
 			isAccountEpochCurrent(candidate.epoch)
 		);
 	}
@@ -63,7 +71,8 @@
 	});
 
 	$effect(() => {
-		if (scope && scope.postId !== postId) close();
+		if (scope && (scope.postId !== postId || scope.allPosts !== allPosts))
+			close();
 	});
 
 	async function refresh() {
@@ -81,7 +90,8 @@
 					rows
 						.filter(
 							(row) =>
-								row.postId === candidate.postId &&
+								(candidate.allPosts ||
+									row.postId === candidate.postId) &&
 								row.status === "PENDING",
 						)
 						.map((row) => [row.id, row]),
@@ -96,8 +106,8 @@
 	}
 
 	function open() {
-		if (postId === null || scope) return;
-		scope = { postId, epoch: accountEpoch() };
+		if ((!allPosts && postId === null) || scope) return;
+		scope = { postId, allPosts, epoch: accountEpoch() };
 		void refresh();
 	}
 
@@ -170,9 +180,12 @@
 	}
 </script>
 
-{#if postId !== null}
+{#if postId !== null || allPosts}
 	<Button
-		class="h-11 w-11 shrink-0 p-0"
+		class={{
+			"min-h-11 w-full justify-start gap-2": allPosts,
+			"h-11 w-11 shrink-0 p-0": !allPosts,
+		}}
 		variant="secondary"
 		aria-label={t("browse.rightNow.requests.title")}
 		aria-haspopup="dialog"
@@ -180,6 +193,7 @@
 		onclick={open}
 	>
 		<ChatCircleDotsIcon aria-hidden="true" />
+		{#if allPosts}{t("browse.rightNow.requests.title")}{/if}
 	</Button>
 {/if}
 <ResponsiveDialog.Root
@@ -197,7 +211,9 @@
 			>
 			<ResponsiveDialog.Description
 				>{t(
-					"browse.rightNow.requests.description",
+					allPosts
+						? "chat.conversations.rightNowRequestsDescription"
+						: "browse.rightNow.requests.description",
 				)}</ResponsiveDialog.Description
 			>
 		</ResponsiveDialog.Header>

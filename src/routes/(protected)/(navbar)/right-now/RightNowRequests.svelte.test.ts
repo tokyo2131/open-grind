@@ -136,3 +136,18 @@ describe("Right Now Requests", () => {
 		expect(api.updateRightNowRequest).not.toHaveBeenCalled();
 	});
 });
+
+it("opens the account-wide pending Right Now queue from Inbox", async () => {
+	api.getReceivedRightNowRequests.mockResolvedValue([
+		row,
+		row,
+		{ ...row, id: 4, postId: 19, displayName: "Other post" },
+		{ ...row, id: 5, status: "DECLINED", displayName: "Resolved" },
+	]);
+	render(RightNowRequests, { props: { postId: null, allPosts: true } });
+	expect(api.getReceivedRightNowRequests).not.toHaveBeenCalled();
+	const dialog = await open();
+	await within(dialog).findByText("Other post");
+	expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+	expect(within(dialog).queryByText("Resolved")).toBeNull();
+});

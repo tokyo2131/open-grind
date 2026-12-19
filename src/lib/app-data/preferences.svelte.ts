@@ -14,6 +14,7 @@ import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { coarsenGeohash, geohashSchema } from "#lib/model/geohash.ts";
 import { hiddenInboxSchema } from "#lib/model/messaging/hidden-inbox.ts";
 import { quickRepliesSchema } from "#lib/model/messaging/quick-replies.ts";
+import { replyRulesSchema } from "#lib/model/messaging/reply-rules.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -55,6 +56,7 @@ const preferencesSchema = z.object({
 	hapticFeedback: z.boolean().default(true),
 	hiddenInbox: hiddenInboxSchema,
 	quickReplies: quickRepliesSchema,
+	replyRules: replyRulesSchema,
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
@@ -381,6 +383,7 @@ const accountPreferenceKeys = [
 	"gridSearchFilters",
 	"hiddenInbox",
 	"quickReplies",
+	"replyRules",
 	"notificationsEnabled",
 	"quietHours",
 	"revealMessageRead",

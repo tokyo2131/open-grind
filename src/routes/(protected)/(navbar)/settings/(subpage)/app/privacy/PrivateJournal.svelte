@@ -17,6 +17,11 @@
 		journalNoteMaxBytes,
 	} from "#lib/journal/private-journal.ts";
 	import {
+		decodeJournalNote,
+		encodeJournalNote,
+		filterJournalEntries,
+	} from "#lib/journal/structured-notes.ts";
+	import {
 		appLockCanShowContent,
 		appLockStatus,
 	} from "#lib/platform/app-lock.svelte.ts";
@@ -30,6 +35,29 @@
 	let category = $state<JournalDetails["category"]>("medication");
 	let date = $state("");
 	let note = $state("");
+	let label = $state("");
+	let detail = $state("");
+	let filter = $state<JournalDetails["category"] | "all">("all");
+	let search = $state("");
+	const encoded = $derived(encodeJournalNote({ label, detail, note }));
+	const fieldLabels = {
+		medication: [
+			"settings.app.privateJournal.medicationName",
+			"settings.app.privateJournal.medicationDetail",
+		],
+		encounter: [
+			"settings.app.privateJournal.encounterLabel",
+			"settings.app.privateJournal.encounterDetail",
+		],
+		test: [
+			"settings.app.privateJournal.testName",
+			"settings.app.privateJournal.testResult",
+		],
+		appointment: [
+			"settings.app.privateJournal.appointmentName",
+			"settings.app.privateJournal.appointmentStatus",
+		],
+	} as const;
 	let confirming = $state<"enable" | "erase" | number | null>(null);
 	let locallyErased = $state(false);
 	let cancelButton = $state<HTMLElement | null>(null);
@@ -45,13 +73,18 @@
 	const isVisible = () =>
 		available && opened && isAccountEpochCurrent(owner) && !document.hidden;
 	const journal = new PrivateJournalState(isVisible);
+	const visibleRows = $derived(
+		filterJournalEntries(journal.rows, filter, search),
+	);
 	const noteTooLong = $derived(
-		new TextEncoder().encode(note).length > journalNoteMaxBytes,
+		new TextEncoder().encode(encoded).length > journalNoteMaxBytes,
 	);
 	const dateMs = $derived(date ? Date.parse(`${date}T00:00:00Z`) : NaN);
 
 	function resetForm() {
 		note = "";
+		label = "";
+		detail = "";
 		date = "";
 		category = "medication";
 		confirming = null;
@@ -61,6 +94,8 @@
 		opened = false;
 		journal.close();
 		locallyErased = false;
+		filter = "all";
+		search = "";
 		resetForm();
 	}
 
@@ -113,11 +148,11 @@
 			dateMs < 0
 		)
 			return;
-		const details = { category, occurredAtMs: dateMs, note };
+		const details = { category, occurredAtMs: dateMs, note: encoded };
 		if (await journal.add(details)) resetForm();
 	}
 
-	function privateKeyboard(element: HTMLTextAreaElement) {
+	function privateKeyboard(element: HTMLTextAreaElement | HTMLInputElement) {
 		element.setAttribute("autocorrect", "off");
 	}
 
@@ -255,6 +290,10 @@
 							<select
 								class="w-full rounded-md border border-border bg-background p-2"
 								bind:value={category}
+								onchange={() => {
+									label = "";
+									detail = "";
+								}}
 								disabled={journal.busy}
 							>
 								{#each journalCategories as option (option)}
@@ -276,6 +315,28 @@
 								disabled={journal.busy}
 							/>
 						</label>
+						{#each fieldLabels[category] as field, index (field)}
+							<label class="block">
+								<span class="block text-sm font-medium"
+									>{t(field)}</span
+								>
+								<input
+									type="text"
+									maxlength={100}
+									autocomplete="off"
+									autocapitalize="off"
+									spellcheck={false}
+									class="w-full rounded-md border border-border bg-background p-2"
+									value={index === 0 ? label : detail}
+									oninput={(event) => {
+										if (index === 0)
+											label = event.currentTarget.value;
+										else detail = event.currentTarget.value;
+									}}
+									disabled={journal.busy}
+								/>
+							</label>
+						{/each}
 						<label class="block">
 							<span class="block text-sm font-medium"
 								>{t("settings.app.privateJournal.note")}</span
@@ -306,11 +367,47 @@
 							{t("settings.app.privateJournal.empty")}
 						</p>
 					{:else}
+						<div class="grid gap-2">
+							<label class="grid gap-1 text-sm"
+								>{t("settings.app.privateJournal.filter")}
+								<select
+									bind:value={filter}
+									class="rounded-md border border-border bg-background p-2"
+								>
+									<option value="all"
+										>{t(
+											"settings.app.privateJournal.allCategories",
+										)}</option
+									>
+									{#each journalCategories as option (option)}<option
+											value={option}
+											>{t(categoryText[option])}</option
+										>{/each}
+								</select>
+							</label>
+							<label class="grid gap-1 text-sm"
+								>{t("settings.app.privateJournal.search")}
+								<input
+									type="search"
+									bind:value={search}
+									autocomplete="off"
+									autocapitalize="off"
+									spellcheck={false}
+									class="rounded-md border border-border bg-background p-2"
+								/>
+							</label>
+							{#if visibleRows.length === 0}<p role="status">
+									{t("settings.app.privateJournal.noMatches")}
+								</p>{/if}
+						</div>
 						<ul
 							class="divide-y divide-border select-none"
 							aria-label={t("settings.app.privateJournal.title")}
 						>
-							{#each journal.rows.toReversed() as row (row.id)}
+							{#each visibleRows as row (row.id)}
+								{@const record = decodeJournalNote(
+									row.details.note,
+								)}
 								<li
 									class="flex flex-wrap items-start justify-between gap-2 py-2"
 								>
@@ -324,11 +421,19 @@
 												row.details.occurredAtMs,
 											)}
 										</p>
-										{#if row.details.note}<p
+										{#if record.label || record.detail}<p
+												class="text-sm font-medium wrap-anywhere"
+												translate="no"
+											>
+												{[record.label, record.detail]
+													.filter(Boolean)
+													.join(" · ")}
+											</p>{/if}
+										{#if record.note}<p
 												class="text-sm wrap-anywhere"
 												translate="no"
 											>
-												{row.details.note}
+												{record.note}
 											</p>{/if}
 									</div>
 									<Button

@@ -160,7 +160,19 @@
 				"encounter": "Encounter",
 				"test": "Test",
 				"appointment": "Appointment"
-			}
+			},
+			"medicationName": "Medication name (optional)",
+			"medicationDetail": "Recorded dose or status (optional)",
+			"encounterLabel": "Private entry label (optional)",
+			"encounterDetail": "Personal details (optional)",
+			"testName": "Test type (optional)",
+			"testResult": "Recorded result (optional)",
+			"appointmentName": "Appointment type (optional)",
+			"appointmentStatus": "Status (optional)",
+			"filter": "Filter entries",
+			"allCategories": "All categories",
+			"search": "Search private entries",
+			"noMatches": "No matching entries."
 		},
 		"showMatureContent": {
 			"title": "Show mature content",
@@ -428,7 +440,39 @@
 				"enteredCount_other": "{{count}} PIN digits entered"
 			}
 		},
-		"privacyPolicy": "Privacy policy"
+		"privacyPolicy": "Privacy policy",
+		"portableBackup": {
+			"title": "Portable backup",
+			"help": "Export display choices and saved themes. Personal options are optional. Backup files are not encrypted. Keep them private. This does not include your credentials, PIN, shared media, messages or private journal.",
+			"personal": "Include saved places, browsing filters, quick replies and reply rules",
+			"export": "Generate backup",
+			"copy": "Backup text (copy to save)",
+			"share": "Share backup file",
+			"file": "Choose a backup file",
+			"input": "Paste backup JSON",
+			"preview": "Preview restore",
+			"review": "Restore will replace the listed data for this account. Other settings stay unchanged.",
+			"display": "Display, themes and haptics",
+			"phrases_one": "{{count}} quick reply",
+			"phrases_other": "{{count}} quick replies",
+			"places_one": "{{count}} saved place",
+			"places_other": "{{count}} saved places",
+			"filters": "Browsing filters",
+			"restore": "Confirm restore",
+			"restored": "Backup restored",
+			"invalid": "Backup could not be processed. Use a valid backup from this account and preview again."
+		},
+		"replyRules": {
+			"title": "Reply rules",
+			"description": "Suggest a draft when the latest incoming text contains a phrase. Nothing is sent automatically. Rules stay with this account. The first matching enabled rule wins.",
+			"pattern": "When message contains",
+			"reply": "Suggested reply",
+			"add": "Add rule",
+			"update": "Update rule",
+			"edit": "Edit rule",
+			"saved": "Reply rules saved.",
+			"invalid": "Unable to save this rule."
+		}
 	},
 	"notifications": {
 		"unsupported": "Notifications aren’t supported on this platform yet.",

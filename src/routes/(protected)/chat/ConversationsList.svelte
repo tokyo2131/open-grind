@@ -33,6 +33,7 @@
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
+	import RightNowRequests from "../(navbar)/right-now/RightNowRequests.svelte";
 	import ConversationsPagingTail from "./ConversationsPagingTail.svelte";
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
@@ -373,6 +374,10 @@
 				{#if !searchText}
 					<div class="flex flex-col">
 						<HiddenConversations {hidden} />
+						{#if !covered}<RightNowRequests
+								postId={null}
+								allPosts
+							/>{/if}
 					</div>
 				{/if}
 			</header>
@@ -382,7 +387,9 @@
 	{#if !ios && !selecting}
 		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
 			{@render inboxSearch()}
-			{#if !searchText}<HiddenConversations {hidden} />{/if}
+			{#if !searchText}<HiddenConversations {hidden} />
+				{#if !covered}<RightNowRequests postId={null} allPosts />{/if}
+			{/if}
 		</div>
 	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">

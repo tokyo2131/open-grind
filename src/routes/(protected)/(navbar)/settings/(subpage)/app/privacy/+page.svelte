@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { t } from "#lib/i18n/index.ts";
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
+	import PortableBackup from "./PortableBackup.svelte";
 	import PrivateJournal from "./PrivateJournal.svelte";
 	import QuickRepliesSettings from "./QuickRepliesSettings.svelte";
 	import QuietHours from "./QuietHours.svelte";
+	import ReplyRulesSettings from "./ReplyRulesSettings.svelte";
 	import SavedTextsPrivacy from "./SavedTextsPrivacy.svelte";
 </script>
 
@@ -47,3 +49,7 @@
 <PrivateJournal />
 
 <QuickRepliesSettings />
+
+<PortableBackup />
+
+<ReplyRulesSettings />

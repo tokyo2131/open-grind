@@ -33,6 +33,7 @@
 		FailedTextEditResult,
 	} from "./failed-text-editor";
 	import { setMessageComposerContext } from "./message-composer-context.svelte";
+	import ReplyRuleSuggestion from "./ReplyRuleSuggestion.svelte";
 	import ComposerSendMedia from "./send-media/ComposerSendMedia.svelte";
 	import ComposerStickersTrigger from "./stickers/ComposerStickersTrigger.svelte";
 	import ComposerVoiceMessage from "./voice-message/ComposerVoiceMessage.svelte";
@@ -375,6 +376,27 @@
 				</div>
 			{/if}
 		</div>
+	{/if}
+	{#if !disabled && !leaving && !voiceUnderway && !textContent && !commandActions.busy && !sheets.hasOpenSheet( { conversationId }, )}
+		<ReplyRuleSuggestion
+			{owner}
+			newest={conversation().messages?.[0]}
+			oninsert={(reply) => {
+				if (
+					textContent ||
+					submitting ||
+					voiceUnderway ||
+					disabled ||
+					leaving ||
+					commandActions.busy
+				)
+					return;
+				takeTypedText(reply);
+				void tick().then(() =>
+					textInput?.focus({ preventScroll: true }),
+				);
+			}}
+		/>
 	{/if}
 	{#if availableCommands.length}
 		<ComposerQuickActions
