@@ -556,5 +556,37 @@
 		"copied": "Quick replies ready to copy",
 		"manage": "Manage quick replies"
 	},
-	"replyRuleSuggestion": "Use suggested reply:"
+	"replyRuleSuggestion": "Use suggested reply:",
+	"inboxHistory": {
+		"title": "Search chat history",
+		"description": "Find confirmed text across loaded, visible Inbox chats. Recent history searches up to three pages per chat. Saved history searches opted-in iPhone copies and verifies matches online. No chats are marked read.",
+		"scope": "Search scope",
+		"current": "Recent conversation history",
+		"saved": "Saved iPhone texts",
+		"query": "Search message text",
+		"search": "Search history",
+		"loaded_one": "{{count}} loaded chat.",
+		"loaded_other": "{{count}} loaded chats.",
+		"moreInbox": "Load more Inbox chats to extend the search scope.",
+		"progress_one": "{{count}} chat searched.",
+		"progress_other": "{{count}} chats searched.",
+		"failure": "Could not complete this action. Try again while online.",
+		"results_one": "{{count}} verified match.",
+		"results_other": "{{count}} verified matches.",
+		"partial": "Some history is outside the page or result limit, or could not be verified.",
+		"resultsLabel": "Verified search results",
+		"openChat": "Open chat",
+		"export": "Export my matching messages",
+		"exportWarning": "Re-check and export only messages you sent. The unencrypted file excludes names, profile IDs and other people’s text. It cannot be revoked after sharing.",
+		"confirmExport": "Prepare my message export",
+		"exportText": "Verified message export JSON",
+		"download": "Download JSON",
+		"next": "Search next loaded chats",
+		"saveRecent": "Save recent texts across Inbox",
+		"saveNext": "Save next loaded chats",
+		"saveWarning": "Save current confirmed text in up to 20 loaded chats. The existing on-device encrypted archive retains up to 2,000 texts in total. Older copies can be replaced at the limit. Only the active account can access them while unlocked.",
+		"confirmSave": "Confirm save",
+		"savedCount_one": "{{count}} chat updated in saved history.",
+		"savedCount_other": "{{count}} chats updated in saved history."
+	}
 }

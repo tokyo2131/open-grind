@@ -14,6 +14,7 @@
 		matchesConversationSearch,
 	} from "#lib/chat/conversation-search.ts";
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { inboxHistoryThreads } from "#lib/chat/inbox-history-scope.ts";
 	import { LocalHiddenInbox } from "#lib/chat/local-hidden-inbox.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
@@ -46,6 +47,7 @@
 		inboxRowCells,
 		inboxRowFor,
 	} from "./inbox-row-focus";
+	import InboxHistory from "./InboxHistory.svelte";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
 
@@ -324,6 +326,15 @@
 	/>
 {/snippet}
 
+{#snippet historySearch()}
+	<InboxHistory
+		threads={inboxHistoryThreads(inboxEntries, conversations.ourProfileId)}
+		owner={conversations.ourProfileId}
+		ready={hidden.enabled && !covered && !selecting}
+		hasMore={conversations.nextPage !== null}
+	/>
+{/snippet}
+
 {#snippet inboxSearch()}
 	{@const showScope =
 		searchText &&
@@ -371,6 +382,7 @@
 					{t("shell.navBar.tabs.inbox")}
 				</h1>
 				{@render inboxSearch()}
+				{#if !searchText && !covered}{@render historySearch()}{/if}
 				{#if !searchText}
 					<div class="flex flex-col">
 						<HiddenConversations {hidden} />
@@ -387,6 +399,7 @@
 	{#if !ios && !selecting}
 		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
 			{@render inboxSearch()}
+			{#if !searchText && !covered}{@render historySearch()}{/if}
 			{#if !searchText}<HiddenConversations {hidden} />
 				{#if !covered}<RightNowRequests postId={null} allPosts />{/if}
 			{/if}

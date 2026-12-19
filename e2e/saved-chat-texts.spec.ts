@@ -548,3 +548,48 @@ test("adding loaded texts retains an older verified copy without loading it agai
 			.filter({ has: page.getByText(older, { exact: true }) }),
 	).toBeFocused();
 });
+
+test("saves recent texts across Inbox and searches the same encrypted archive", async ({
+	page,
+}) => {
+	await page.clock.setFixedTime(new Date("2026-12-15T12:00:00Z"));
+	await installArchiveDemo(page);
+	await seedPreferences(page, { preferences: { onboardingComplete: true } });
+	await page.goto(THREAD);
+	await page
+		.getByRole("button", { name: "Saved texts", exact: true })
+		.click();
+	const saved = page.getByRole("dialog", { name: "Saved texts" });
+	await saved.getByRole("button", { name: "Enable on this iPhone" }).click();
+	await saved.getByRole("button", { name: "Close", exact: true }).click();
+	await page.goto("/chat");
+	await page
+		.getByRole("button", { name: "Search chat history", exact: true })
+		.click();
+	const dialog = page.getByRole("dialog", { name: "Search chat history" });
+	await dialog
+		.getByRole("button", { name: "Save recent texts across Inbox" })
+		.click();
+	await dialog.getByRole("button", { name: "Confirm save" }).click();
+	await expect(
+		dialog.getByText(/chats? updated in saved history/),
+	).toBeVisible({ timeout: 30000 });
+	expect(
+		await page.evaluate(
+			(key) => Number(sessionStorage.getItem(key) ?? 0),
+			WRITE_COUNTER,
+		),
+	).toBeGreaterThan(0);
+	await dialog.getByLabel("Search scope").selectOption("saved");
+	await dialog
+		.getByRole("searchbox", { name: "Search message text" })
+		.fill("Hello");
+	await dialog
+		.getByRole("button", { name: "Search history", exact: true })
+		.click();
+	await expect(
+		dialog
+			.getByRole("list", { name: "Verified search results" })
+			.getByText("Hello — consectetur adipiscing elit.", { exact: true }),
+	).toBeVisible({ timeout: 30000 });
+});
