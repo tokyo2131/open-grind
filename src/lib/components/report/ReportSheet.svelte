@@ -36,11 +36,13 @@
 	let {
 		open = $bindable(),
 		target,
+		initialReason = null,
 		onBlock,
 		onCloseAutoFocus,
 	}: {
 		open: boolean;
 		target: ReportTarget;
+		initialReason?: ReportReason | null;
 		onBlock?: () => void;
 		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
@@ -123,7 +125,7 @@
 	);
 
 	$effect.pre(() => {
-		resetForm(open ? targetKey : null);
+		resetForm(open ? targetKey : null, initialReason);
 	});
 	$effect(() =>
 		registerAccountCache({
@@ -138,9 +140,9 @@
 		scope.next();
 	});
 
-	function resetForm(key: string | null) {
+	function resetForm(key: string | null, preset: ReportReason | null = null) {
 		scope.next();
-		reason = null;
+		reason = key === null ? null : preset;
 		locations = [
 			...(key === null ? [] : (presetLocations[target.kind] ?? [])),
 		];

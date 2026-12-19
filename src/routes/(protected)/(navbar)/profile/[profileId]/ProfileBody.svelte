@@ -9,6 +9,7 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 	import type { Snippet } from "svelte";
 
+	import ChildSafetyReportAction from "#lib/components/report/ChildSafetyReportAction.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		acceptNSFWPics,
@@ -206,6 +207,16 @@
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
+		{#if !ourProfile}
+			{#key profileState.profileId}
+				<ChildSafetyReportAction
+					target={{
+						kind: "profile",
+						profileId: profileState.profileId,
+					}}
+				/>
+			{/key}
+		{/if}
 		<CreationEstimate profileId={profileState.profileId} />
 		<p
 			data-slot="profile-id"

@@ -3,6 +3,7 @@
 
 	import { testRelayFrom } from "#lib/calling/invitation.ts";
 	import BackLink from "#lib/components/navigation/BackLink.svelte";
+	import ChildSafetyReportAction from "#lib/components/report/ChildSafetyReportAction.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -88,6 +89,17 @@
 		{#if !searching}
 			<!-- Keep visual and focus order aligned: the profile link leads into messages. -->
 			<ConversationNavBarProfile profile={conversationState.profile} />
+			{#if conversationState.profile.profileId !== conversationState.ourProfileId}
+				{#key conversationKey}
+					<ChildSafetyReportAction
+						compact
+						target={{
+							kind: "message",
+							profileId: conversationState.profile.profileId,
+						}}
+					/>
+				{/key}
+			{/if}
 		{/if}
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>

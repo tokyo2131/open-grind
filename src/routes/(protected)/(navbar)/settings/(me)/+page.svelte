@@ -47,6 +47,7 @@
 		"account",
 		"app",
 		"signOut",
+		"childSafety",
 		...(ios ? ["project"] : []),
 	];
 
@@ -94,6 +95,7 @@
 				<SignOutButton {@attach links.item("signOut")} />
 				<span role="separator"></span>
 				<ChildSafetyReportButton
+					{@attach links.item("childSafety")}
 					onclick={() => (childSafetyGuideOpen = true)}
 				/>
 				<ChildSafetyGuide bind:open={childSafetyGuideOpen} />

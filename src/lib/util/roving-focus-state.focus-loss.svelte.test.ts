@@ -109,6 +109,42 @@ describe("RovingFocusState unmounted targets", () => {
 		expect(document.activeElement).toBe(outside);
 	});
 
+	it("does not steal focus back after the user leaves during a virtual reveal", async () => {
+		const harness = rovingList({
+			keys: ["a", "b"],
+			mounted: ["a"],
+			reveal: vi.fn(),
+		});
+		await settle();
+		harness.node("a").focus();
+		press(harness.node("a"), "ArrowDown");
+		const outside = outsideButton();
+		outside.focus();
+		harness.mount("b");
+		await settle();
+
+		expect(document.activeElement).toBe(outside);
+	});
+
+	it("does not focus a late virtual target after the list is detached", async () => {
+		const harness = rovingList({
+			keys: ["a", "b"],
+			mounted: ["a"],
+			reveal: vi.fn(),
+		});
+		await settle();
+		harness.node("a").focus();
+		const pending = harness.state.focus({ key: "b" });
+		harness.detach();
+		harness.mount("b");
+		const outside = outsideButton();
+		outside.focus();
+		await settle();
+
+		expect(await pending).toBe(false);
+		expect(document.activeElement).toBe(outside);
+	});
+
 	it("gives up when the target never registers", async () => {
 		vi.useFakeTimers();
 		const { node, mount } = rovingList({

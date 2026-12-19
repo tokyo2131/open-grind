@@ -15,6 +15,7 @@ import {
 } from "#lib/platform/reveal-keyboard-focus.ts";
 import { keepOutOfSequentialFocus } from "#lib/platform/sequential-focus.ts";
 import { KeyboardOpenerScope } from "#lib/util/keyboard-opener.ts";
+import { FocusReveal } from "#lib/util/roving-focus-reveal.ts";
 import {
 	edgeOfMove,
 	extendTypedText,
@@ -76,8 +77,6 @@ type NearestQuery = { keys: Keys; index: number; band?: Band };
 type Adoption = { target: EventTarget | null; focused: boolean };
 type TypedKey = { event: KeyboardEvent; from: RovingKey };
 
-const REVEAL_TIMEOUT_MS = 500;
-
 export function gridColumns(container: HTMLElement): number {
 	return readGridMetrics(container).columns;
 }
@@ -98,8 +97,7 @@ export class RovingFocusState {
 	#lastKeys: Keys = [];
 	#landing: symbol | null = null;
 	#changingRows = false;
-	#awaited: { key: RovingKey; settle: (item: HTMLElement) => void } | null =
-		null;
+	readonly #reveals = new FocusReveal();
 	#typed: TypedText = { text: "", at: Number.NEGATIVE_INFINITY };
 
 	constructor(options: RovingFocusOptions) {
@@ -171,6 +169,7 @@ export class RovingFocusState {
 			mutations.disconnect();
 			resizes.disconnect();
 			if (this.#container !== node) return;
+			this.#cancelLanding();
 			this.#container = null;
 			this.#scroller = null;
 		};
@@ -206,7 +205,7 @@ export class RovingFocusState {
 		this.#items.set(key, node);
 		this.#keyOf.set(node, key);
 		this.#demote(node);
-		if (this.#awaited?.key === key) this.#awaited.settle(node);
+		this.#reveals.register(key, node);
 		return () => {
 			if (this.#items.get(key) !== node) return;
 			this.#items.delete(key);
@@ -442,7 +441,13 @@ export class RovingFocusState {
 		return { ...rows, pageRows };
 	}
 
+	#cancelLanding(): void {
+		this.#landing = null;
+		this.#reveals.cancel();
+	}
+
 	async #land({ key, preventScroll }: Landing): Promise<boolean> {
+		this.#cancelLanding();
 		const landing = Symbol("landing");
 		this.#landing = landing;
 		try {
@@ -467,17 +472,7 @@ export class RovingFocusState {
 		const index = this.#options.keys().indexOf(key);
 		const reveal = this.#options.reveal;
 		if (index < 0 || reveal === undefined) return null;
-		const registered = new Promise<HTMLElement | null>((resolve) => {
-			const timer = setTimeout(() => resolve(null), REVEAL_TIMEOUT_MS);
-			const settle = (item: HTMLElement) => {
-				clearTimeout(timer);
-				this.#awaited = null;
-				resolve(item);
-			};
-			this.#awaited = { key, settle };
-		});
-		reveal(index);
-		const item = await registered;
+		const item = await this.#reveals.wait(key, () => reveal(index));
 		if (item === null) return null;
 		await tick();
 		return item.isConnected ? item : null;
@@ -532,10 +527,15 @@ export class RovingFocusState {
 	#onFocusAnywhere = ({ target }: FocusEvent) => {
 		const inside = this.#container?.contains(target as Node) ?? false;
 		this.#focusWithin = inside;
-		if (!inside) this.#focused = null;
+		if (!inside) {
+			this.#focused = null;
+			this.#cancelLanding();
+		}
 	};
 
 	#onDocumentPointerDown = ({ target }: PointerEvent) => {
+		// A new explicit pointer action wins over a pending virtual keyboard move.
+		this.#cancelLanding();
 		const element = this.#focused?.element;
 		if (element && !(target instanceof Node && element.contains(target)))
 			this.#focused = null;

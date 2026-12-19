@@ -54,7 +54,7 @@ import ReportSheet from "./ReportSheet.svelte";
 type SheetProps = Partial<
 	Pick<
 		ComponentProps<typeof ReportSheet>,
-		"target" | "onBlock" | "onCloseAutoFocus"
+		"target" | "onBlock" | "onCloseAutoFocus" | "initialReason"
 	>
 >;
 
@@ -221,6 +221,26 @@ describe("ReportSheet", () => {
 		expect(reportProfileMock).not.toHaveBeenCalled();
 		expect(reportRightNowPostMock).not.toHaveBeenCalled();
 		expect(blockUserMock).not.toHaveBeenCalled();
+	});
+
+	it("prefills a child-safety chat report but sends only after explicit confirmation", async () => {
+		renderSheet({
+			target: { kind: "message", profileId: PROFILE_ID },
+			initialReason: "UNDERAGE",
+		});
+		expect(reasonToggle("UNDERAGE").getAttribute("aria-checked")).toBe(
+			"true",
+		);
+		expect(reportProfileMock).not.toHaveBeenCalled();
+		await fireEvent.click(submitButton());
+		expect(reportProfileMock).toHaveBeenCalledExactlyOnceWith({
+			profileId: PROFILE_ID,
+			report: {
+				reason: "UNDERAGE",
+				comment: "",
+				locations: ["CHAT_MESSAGE"],
+			},
+		});
 	});
 
 	it("asks where it happened and for details once a reason is chosen", async () => {
