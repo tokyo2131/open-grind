@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import plistlib
 import unittest
@@ -39,6 +40,14 @@ class ReleaseGateTests(unittest.TestCase):
         merged = {}
         for path in inputs:
             merged.update(plistlib.loads(path.read_bytes()))
+        presets = (
+            Path(__file__).resolve().parents[2]
+            / "src-tauri/src/disguise/presets.json"
+        )
+        disguise_icons = {
+            preset["id"]: {"CFBundleIconFiles": [f"disguise-{preset['id']}"]}
+            for preset in json.loads(presets.read_text())
+        }
         self.assertEqual(
             merged["CFBundleIcons"],
             {
@@ -48,6 +57,7 @@ class ReleaseGateTests(unittest.TestCase):
                 },
                 "CFBundleAlternateIcons": {
                     "NightIndex": {"CFBundleIconName": "NightIndex"},
+                    **disguise_icons,
                 },
             },
         )
