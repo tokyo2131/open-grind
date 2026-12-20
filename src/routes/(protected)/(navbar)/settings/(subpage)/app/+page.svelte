@@ -98,6 +98,11 @@
 			description: t(securityDescription),
 			href: "/settings/app/security",
 		},
+		{
+			title: t("settings.app.mediaLibrary.title"),
+			description: t("settings.app.mediaLibrary.summary"),
+			href: "/settings/app/media-library",
+		},
 		...(updateSettingsOffered()
 			? [
 					{

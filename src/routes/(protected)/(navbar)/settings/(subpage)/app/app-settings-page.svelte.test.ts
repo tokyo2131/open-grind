@@ -46,6 +46,7 @@ const SUBSCREENS = [
 	{ name: "Notifications", href: "/settings/app/notifications" },
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
+	{ name: "Media library", href: "/settings/app/media-library" },
 ];
 const UPDATES = { name: "Updates", href: "/settings/app/updates" };
 const ABOUT = [
@@ -294,6 +295,8 @@ describe("the app settings menu", () => {
 				Notifications: notifications,
 				Privacy: "Online status, message reads, profile views",
 				Security: security,
+				"Media library":
+					"See cached photos and videos stored on this device, then clear them.",
 			};
 
 			expect(descriptions()).toEqual(expected);
@@ -319,6 +322,8 @@ describe("the app settings menu", () => {
 			Notifications: "Notification status",
 			Privacy: "Online status, message reads, profile views",
 			Security: "App icon, PIN",
+			"Media library":
+				"See cached photos and videos stored on this device, then clear them.",
 		});
 		expect(
 			screen.getByRole("link", {
@@ -381,7 +386,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(4);
+		expect(described).toHaveLength(5);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

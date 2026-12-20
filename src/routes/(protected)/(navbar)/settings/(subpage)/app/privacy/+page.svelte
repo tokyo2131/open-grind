@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Link from "#lib/components/ui/link/Link.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import PreferenceSwitchSetting from "../PreferenceSwitchSetting.svelte";
 	import PrivateJournal from "./PrivateJournal.svelte";
@@ -44,3 +45,13 @@
 <SavedTextsPrivacy />
 
 <PrivateJournal />
+
+<nav class="flex flex-col gap-2 px-1 pt-3">
+	<Link href="/settings/app/sexual-health"
+		>{t("settings.app.sexualHealth.title")}</Link
+	>
+	<Link href="/settings/app/automation"
+		>{t("settings.app.automation.title")}</Link
+	>
+	<Link href="/settings/app/backup">{t("settings.app.backup.title")}</Link>
+</nav>

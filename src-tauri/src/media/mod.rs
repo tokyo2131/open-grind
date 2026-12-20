@@ -132,6 +132,10 @@ impl MediaProxy {
 		self.epoch.load(Ordering::Acquire)
 	}
 
+	pub async fn cache_stats(&self) -> (usize, usize) {
+		self.cache.lock().await.stats()
+	}
+
 	pub async fn forget_everything(&self) {
 		self.epoch.fetch_add(1, Ordering::AcqRel);
 		let pumps: Vec<_> = self.pumps.lock().await.drain().collect();

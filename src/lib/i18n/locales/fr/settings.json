@@ -434,6 +434,80 @@
 			"retry": "Reload Saved Texts status",
 			"confirm": "Erase saved texts",
 			"erasePrompt": "Turn off Saved Texts for this account and erase its saved copies from this iPhone? Your chats on Grindr won’t change."
+		},
+		"blurPhotos": {
+			"title": "Blur photos",
+			"description": "Cover other people’s photos until you choose to show them."
+		},
+		"sexualHealth": {
+			"title": "Sexual health",
+			"summary": "Track PrEP doses, encounters, tests and appointments on this device. This is a personal log, not medical advice.",
+			"locked": "Unlock Nightgilt to open the sexual-health tracker.",
+			"scheme": "PrEP scheme",
+			"daily": "Daily",
+			"onDemand": "On demand (2-1-1)",
+			"category": "Entry type",
+			"dose": "Dose",
+			"encounter": "Encounter",
+			"test": "Test",
+			"appointment": "Appointment",
+			"doseRole": "Dose step",
+			"loading": "Loading dose",
+			"plus24": "24-hour follow-up",
+			"plus48": "48-hour follow-up",
+			"note": "Optional note",
+			"add": "Save entry",
+			"empty": "No entries yet.",
+			"remove": "Remove",
+			"exportIcs": "Export appointments",
+			"status": {
+				"protected": "Recent doses suggest you are in a covered window.",
+				"building": "Keep logging doses to complete this course.",
+				"unprotected": "No current covered window from the doses logged here.",
+				"unknown": "Log a dose to estimate a covered window."
+			}
+		},
+		"automation": {
+			"title": "Automation rules",
+			"summary": "Local rules can block, mute or tap back when an incoming message matches keywords. Nothing is sent to another server.",
+			"name": "Rule name",
+			"keywords": "Keywords, comma separated",
+			"action": "Action",
+			"block": "Block",
+			"mute": "Mute",
+			"tap": "Tap back",
+			"add": "Add rule",
+			"remove": "Remove",
+			"empty": "No automation rules yet.",
+			"any": "Any message"
+		},
+		"backup": {
+			"title": "Account backup",
+			"summary": "Export or restore a ZIP of local settings, saved places, phrases, sexual-health entries and automation rules.",
+			"export": "Export backup",
+			"import": "Import backup",
+			"exported": "Backup exported.",
+			"invalid": "That file isn’t a Nightgilt backup.",
+			"imported_one": "Restored {{count}} backup section.",
+			"imported_other": "Restored {{count}} backup sections.",
+			"imported_many": "Restored {{count}} backup sections."
+		},
+		"mediaLibrary": {
+			"title": "Media library",
+			"summary": "See cached photos and videos stored on this device, then clear them.",
+			"refresh": "Refresh",
+			"clear": "Clear media cache",
+			"loadFailed": "Couldn’t read media storage.",
+			"clearFailed": "Couldn’t clear media storage.",
+			"bytes": "{{size}} B",
+			"kilobytes": "{{size}} KB",
+			"megabytes": "{{size}} MB",
+			"cached_one": "{{count}} cached item",
+			"cached_other": "{{count}} cached items",
+			"staged_one": "{{count}} staged item",
+			"staged_other": "{{count}} staged items",
+			"cached_many": "{{count}} cached items",
+			"staged_many": "{{count}} staged items"
 		}
 	},
 	"notifications": {

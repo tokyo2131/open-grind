@@ -105,22 +105,29 @@
 					</li>
 				{/each}
 			</ul>
-			<form
-				class="mt-2 flex gap-1"
-				onsubmit={(event) => {
-					event.preventDefault();
-					void addPhrase();
-				}}
-			>
+			<div class="mt-2 flex gap-1">
 				<input
 					class="min-w-0 flex-1 rounded-md border bg-background px-2 py-1 text-sm"
 					placeholder={t("chat.composer.phrases.placeholder")}
 					bind:value={draft}
+					onkeydown={(event) => {
+						if (event.key !== "Enter") return;
+						event.preventDefault();
+						event.stopPropagation();
+						void addPhrase();
+					}}
 				/>
-				<button type="submit" class="px-2 text-sm">
+				<button
+					type="button"
+					class="px-2 text-sm"
+					onclick={(event) => {
+						event.stopPropagation();
+						void addPhrase();
+					}}
+				>
 					{t("chat.composer.phrases.add")}
 				</button>
-			</form>
+			</div>
 		</div>
 	{/if}
 </div>

@@ -25,6 +25,11 @@
 	/>
 {/if}
 <UnitsSetting />
+<PreferenceSwitchSetting
+	preference="blurPhotos"
+	title={t("settings.app.blurPhotos.title")}
+	description={t("settings.app.blurPhotos.description")}
+/>
 <BackdropBlurSetting />
 {#if hapticsAvailable()}
 	<PreferenceSwitchSetting

@@ -520,8 +520,11 @@
 				"preview": "À envoyer"
 			},
 			"errors": {
-				"previewFailed": "Impossible de lire cette photo"
-			}
+				"previewFailed": "Impossible de lire cette photo",
+				"transformFailed": "Couldn’t edit that photo"
+			},
+			"flip": "Flip",
+			"rotate": "Rotate"
 		},
 		"commands": {
 			"title": "Chat commands",

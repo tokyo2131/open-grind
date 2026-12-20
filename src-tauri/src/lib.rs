@@ -387,6 +387,8 @@ pub fn run() {
             upload::staged::append_staged_media,
             upload::staged::discard_staged_media,
             upload::staged::stage_proxied_photo,
+            upload::library::media_library_status,
+            upload::library::clear_media_library,
             upload::linked::stage_linked_media,
             voice::commands::voice_start,
             voice::commands::voice_begin,

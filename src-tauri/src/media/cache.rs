@@ -98,6 +98,10 @@ impl MediaCache {
 		self.bytes = [0; 2];
 	}
 
+	pub fn stats(&self) -> (usize, usize) {
+		(self.entries.len(), self.bytes[0] + self.bytes[1])
+	}
+
 	fn evict(&mut self, class: Class) {
 		while self.bytes[class as usize] > class.budget() {
 			let Some(oldest) = self

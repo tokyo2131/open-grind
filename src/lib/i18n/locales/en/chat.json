@@ -520,8 +520,11 @@
 				"preview": "To send"
 			},
 			"errors": {
-				"previewFailed": "Couldn’t read that photo"
-			}
+				"previewFailed": "Couldn’t read that photo",
+				"transformFailed": "Couldn’t edit that photo"
+			},
+			"flip": "Flip",
+			"rotate": "Rotate"
 		}
 	},
 	"keyboardMedia": {

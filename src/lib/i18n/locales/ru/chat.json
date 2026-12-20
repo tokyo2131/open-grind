@@ -90,8 +90,11 @@
 				"preview": "Для отправки"
 			},
 			"errors": {
-				"previewFailed": "Не удалось считать это фото"
-			}
+				"previewFailed": "Не удалось считать это фото",
+				"transformFailed": "Couldn’t edit that photo"
+			},
+			"flip": "Flip",
+			"rotate": "Rotate"
 		},
 		"errors": {
 			"sendFailed": "Не удалось отправить сообщение"

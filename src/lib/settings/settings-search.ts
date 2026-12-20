@@ -72,6 +72,31 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchHit[] = [
 		title: "settings.app.discreetAppIcon.title",
 		keywords: "icon disguise",
 	},
+	{
+		href: "/settings/app/display",
+		title: "settings.app.sections.display",
+		keywords: "display blur photos units haptics",
+	},
+	{
+		href: "/settings/app/sexual-health",
+		title: "settings.app.sexualHealth.title",
+		keywords: "prep dose sti test appointment sexual health",
+	},
+	{
+		href: "/settings/app/automation",
+		title: "settings.app.automation.title",
+		keywords: "automation rules block mute tap keywords",
+	},
+	{
+		href: "/settings/app/backup",
+		title: "settings.app.backup.title",
+		keywords: "backup zip export import restore",
+	},
+	{
+		href: "/settings/app/media-library",
+		title: "settings.app.mediaLibrary.title",
+		keywords: "media library storage cache",
+	},
 ];
 
 export function searchSettings(
