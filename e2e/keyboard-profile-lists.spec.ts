@@ -38,9 +38,8 @@ function focusedCell(page: Page): Promise<FocusedCell | null> {
 		const focused = document.activeElement;
 		const row = focused?.closest(rowSelector);
 		if (!focused || !row) return null;
-		const rows = [...document.querySelectorAll(rowSelector)];
 		return {
-			row: rows.indexOf(row),
+			row: Number(row.getAttribute("aria-rowindex")) - 1,
 			cell: focused.matches("a")
 				? "link"
 				: focused.matches("button")
@@ -163,20 +162,25 @@ test.describe("the blocked list from the keyboard", () => {
 		await page.locator(ROW).first().getByRole("link").focus();
 
 		await page.keyboard.press("ArrowRight");
-		expect(await focusedListCell(page)).toEqual({ row: 0, cell: "control" });
+		expect(await focusedListCell(page)).toEqual({
+			row: 0,
+			cell: "control",
+		});
 		await page.keyboard.press("ArrowDown");
 		await page.keyboard.press("ArrowDown");
-		expect(await focusedListCell(page)).toEqual({ row: 2, cell: "control" });
+		expect(await focusedListCell(page)).toEqual({
+			row: 2,
+			cell: "control",
+		});
 		await page.keyboard.press("ArrowLeft");
 		await page.keyboard.press("ArrowUp");
 		expect(await focusedListCell(page)).toEqual({ row: 1, cell: "link" });
 		// Home can land on a row the window unmounted; the roving state then
 		// reveals it and focuses it a frame or more later.
 		await page.keyboard.press("End");
-		await expect.poll(() => focusedListCell(page)).toEqual({
-			row: BLOCKED_ROWS - 1,
-			cell: "link",
-		});
+		await expect
+			.poll(() => focusedListCell(page))
+			.toEqual({ row: BLOCKED_ROWS - 1, cell: "link" });
 		await page.keyboard.press("Home");
 		await expect
 			.poll(() => focusedListCell(page))
@@ -227,7 +231,7 @@ test.describe("the blocked list from the keyboard", () => {
 		await expect(page.locator(ROWS)).toHaveCSS("padding-bottom", "0px");
 		await expect
 			.poll(async () => (await focusedCell(page))?.row)
-			.toBe((await page.locator(ROW).count()) - 1);
+			.toBe(BLOCKED_ROWS - 1);
 		await expect.poll(() => focusedInsideBand(page)).toBe(true);
 
 		await page.keyboard.press("PageUp");

@@ -71,6 +71,7 @@ describe("inboxFilterRequest", () => {
 				unread: true,
 				online: true,
 				rightNow: true,
+				chemistry: false,
 				distanceMetres: 8046.72,
 				positions: [SexualPosition.Top, SexualPosition.Versatile],
 			}),

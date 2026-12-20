@@ -66,6 +66,7 @@
 	});
 
 	const restRow = new RestRow();
+
 	const restingButton = new RestingButtonModel({ probeMs: MOUSE_PROBE_MS });
 	restRow.follow(() => restingButton.offered || restingButton.shown);
 
@@ -78,7 +79,8 @@
 
 	$effect(() => model.setUpdating(updating));
 	model.onTrigger = () => onrefresh?.();
-	model.getBaseline = () => (restingButton.shown ? restRow.height : 0);
+	model.getBaseline = () =>
+		restingButton.shown && model.source !== "touch" ? restRow.height : 0;
 
 	const activeFace = $derived.by((): IndicatorFace | null => {
 		if (busy) return gestureFace(PULL_SOURCE);
@@ -341,8 +343,8 @@
 					class={[
 						"absolute left-1/2 -translate-x-1/2",
 						{
-							"bottom-[12px]": position === "top",
-							"top-[12px]": position === "bottom",
+							"bottom-3": position === "top",
+							"top-3": position === "bottom",
 						},
 					]}
 					style:opacity={buttonShown ? null : 0}
@@ -395,8 +397,8 @@
 	{@const pointerEvents = buttonShown ? "auto" : "none"}
 	<Button
 		size="sm"
-		class="h-(--height) min-w-25"
-		style="--height: {restRow.buttonHeight}px; pointer-events: {pointerEvents};"
+		class="min-w-25"
+		style="pointer-events: {pointerEvents};"
 		tabindex={buttonShown ? undefined : -1}
 		aria-disabled={busy || undefined}
 		aria-busy={busy || undefined}

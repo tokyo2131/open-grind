@@ -8,6 +8,9 @@ vi.mock("#lib/api/messaging/conversations.ts", () => ({
 	markConversationAsRead,
 }));
 vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast }));
+vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({ quietHours: null, revealMessageRead: true }),
+}));
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
 import { beginReadReceiptPreferenceWrite } from "#lib/chat/read-receipt-policy.ts";

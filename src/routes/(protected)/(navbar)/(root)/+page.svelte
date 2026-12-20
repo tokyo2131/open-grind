@@ -47,7 +47,8 @@
 			if (stopped || !fixed) return;
 			const height = Math.max(
 				0,
-				fixed.getBoundingClientRect().bottom - main.getBoundingClientRect().top,
+				fixed.getBoundingClientRect().bottom -
+					main.getBoundingClientRect().top,
 			);
 			main.style.setProperty(
 				"--browse-header-clearance",
@@ -84,7 +85,11 @@
 		gridState.scrollY = top;
 		if (!ios) return;
 		const next = nextHeaderDirection({
-			state: { hidden: headerHidden, anchor: directionAnchor, settleUntil },
+			state: {
+				hidden: headerHidden,
+				anchor: directionAnchor,
+				settleUntil,
+			},
 			top,
 			maxTop: Math.max(0, scroller.scrollHeight - scroller.clientHeight),
 			now: performance.now(),
@@ -115,14 +120,16 @@
 	beforeNavigate((navigation) => {
 		if (!ios || navigation.to?.url.pathname === "/" || !gridContainer)
 			return;
-		if (scrollReady && !leaving) gridState.scrollY = gridContainer.scrollTop;
+		if (scrollReady && !leaving)
+			gridState.scrollY = gridContainer.scrollTop;
 		leaving = true;
 	});
 
 	if (ios) {
 		$effect(() => {
 			const scroller = gridContainer;
-			if (!scroller || gridState.loading || gridState.error !== null) return;
+			if (!scroller || gridState.loading || gridState.error !== null)
+				return;
 			const savedTop = untrack(() => gridState.scrollY);
 			let cancelled = false;
 			let frame = 0;
@@ -135,11 +142,14 @@
 				frame = requestAnimationFrame(() => {
 					if (cancelled) return;
 					const revealId = gridState.consumeReveal();
-					const top = revealId === null ? savedTop : revealedGridScrollTop({
-						scroller,
-						savedTop,
-						index: gridState.indexInProfiles(revealId),
-					});
+					const top =
+						revealId === null
+							? savedTop
+							: revealedGridScrollTop({
+									scroller,
+									savedTop,
+									index: gridState.indexInProfiles(revealId),
+								});
 					scroller.scrollTop = top;
 					frame = requestAnimationFrame(() => {
 						if (cancelled) return;
@@ -202,11 +212,11 @@
 </script>
 
 <PageTitle page={t("shell.navBar.tabs.browse")} />
-<LocationGate>
+<LocationGate heading={t("shell.navBar.tabs.browse")}>
 	{#snippet children({ geohash })}
 		<main
 			class={[
-				"screen-nav-host browse-main",
+				"browse-main screen-nav-host",
 				{
 					"flex min-h-0 flex-col pb-[calc(var(--content-pb)+0.375rem)]":
 						ios,
@@ -257,7 +267,8 @@
 							"@container/photo-grid min-h-overscrollable flex flex-col gap-4 px-3",
 							{
 								"pb-2": ios,
-								"pt-(--browse-header-clearance) pb-nav-clear": !ios,
+								"pt-(--browse-header-clearance) pb-nav-clear":
+									!ios,
 							},
 						]}
 					>
@@ -278,7 +289,9 @@
 
 <style>
 	.browse-main {
-		--browse-header-clearance: calc(4.25rem + var(--bar-content-gap) + var(--control-growth, 0px));
+		--browse-header-clearance: calc(
+			4.25rem + var(--bar-content-gap) + var(--control-growth, 0px)
+		);
 	}
 	.browse-header {
 		display: grid;

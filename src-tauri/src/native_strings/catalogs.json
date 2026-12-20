@@ -16,7 +16,9 @@
 			"zh-TW": "zh-Hant-TW"
 		},
 		"likelyScripts": {
-			"en": "Latn"
+			"en": "Latn",
+			"fr": "Latn",
+			"ru": "Cyrl"
 		},
 		"parents": {
 			"es-AR": "es-419",
@@ -169,9 +171,12 @@
 	},
 	"catalogs": {
 		"en": {
+			"apple_sign_in_title": "Sign In with Apple",
 			"facebook_sign_in_title": "Sign In with Facebook",
 			"google_sign_in_title": "Sign In with Google",
 			"location_description": "Nightgilt updates itself in place, so it has to run from {{folder}}.",
+			"location_failed": "Nightgilt couldn’t move itself. Drag it into the Applications folder in Finder.",
+			"location_move": "Move to Applications",
 			"location_quit": "Quit",
 			"location_title": "Move Nightgilt to Applications",
 			"predecessor_description": "An older version of Nightgilt is still open. Quit it, then open Nightgilt again.",
@@ -183,6 +188,44 @@
 			"webview2_description": "Nightgilt needs Microsoft Edge WebView2 {{minimumVersion}} or newer to display correctly (found {{version}}).",
 			"webview2_update": "Update the WebView2 Runtime, then restart the app.",
 			"webview_warning_title": "WebView may be too old"
+		},
+		"fr": {
+			"apple_sign_in_title": "Se connecter avec Apple",
+			"facebook_sign_in_title": "Se connecter avec Facebook",
+			"google_sign_in_title": "Connexion avec Google",
+			"location_description": "Open Grind se met à jour sur place ; il doit donc être exécuté à partir de {{folder}}.",
+			"location_failed": "Open Grind n’a pas pu se déplacer. Dans le Finder, faites-le glisser dans le dossier Applications.",
+			"location_move": "Déplacer dans Applications",
+			"location_quit": "Quitter",
+			"location_title": "Déplacer Open Grind dans Applications",
+			"predecessor_description": "Une ancienne version d’Open Grind est toujours ouverte. Quittez-la, puis réouvrez Open Grind.",
+			"predecessor_quit": "Quitter",
+			"predecessor_title": "Quitter l’ancienne version d’Open Grind",
+			"push_paused": "Les notifications sont suspendues jusqu’à ce que vous ouvriez Open Grind.",
+			"webkitgtk_description": "Open Grind nécessite WebKitGTK {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
+			"webkitgtk_update": "Mettez à jour webkit2gtk ou votre distribution, puis redémarrez l’application.",
+			"webview2_description": "Open Grind nécessite Microsoft Edge WebView2 {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
+			"webview2_update": "Mettez à jour le moteur d’exécution WebView2, puis redémarrez l’application.",
+			"webview_warning_title": "WebView est peut-être obsolète"
+		},
+		"ru": {
+			"apple_sign_in_title": "Вход с помощью Apple",
+			"facebook_sign_in_title": "Вход с помощью Facebook",
+			"google_sign_in_title": "Вход с помощью Google",
+			"location_description": "Open Grind обновляется автоматически, поэтому приложение необходимо запускать из {{folder}}.",
+			"location_failed": "Не удалось переместить Open Grind. Перетащите приложение в папку «Программы» в Finder.",
+			"location_move": "Переместить в «Программы»",
+			"location_quit": "Завершить",
+			"location_title": "Переместите Open Grind в папку «Программы»",
+			"predecessor_description": "Старая версия Open Grind все еще открыта. Завершите её, затем откройте Open Grind заново.",
+			"predecessor_quit": "Завершить",
+			"predecessor_title": "Завершите старый Open Grind",
+			"push_paused": "Уведомления приостановлены, пока вы не откроете Open Grind.",
+			"webkitgtk_description": "Для Open Grind требуется WebKitGTK версии {{minimumVersion}} или выше, чтобы отображаться правильно (обнаружена версия {{version}}).",
+			"webkitgtk_update": "Обновите webkit2gtk / ваш дистрибутив, затем перезапустите приложение.",
+			"webview2_description": "Для Open Grind требуется Microsoft Edge WebView2 версии {{minimumVersion}} или новее, чтобы отображаться корректно (обнаружена {{version}}).",
+			"webview2_update": "Обновите среду WebView2, затем перезапустите приложение.",
+			"webview_warning_title": "WebView может быть слишком старым"
 		}
 	}
 }

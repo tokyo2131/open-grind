@@ -11,7 +11,7 @@ import {
 	ZOOM_SVG,
 } from ".";
 import { fullImageSizeInTime, knownFullImageSize } from "./full-size";
-import { retireLightbox } from "./retire";
+import { applyPhotoSwipePanKeys } from "./pan-keys";
 import { applyPhotoSwipeRoundedCrops } from "./rounded-crop";
 import { applyPhotoSwipeLoadedSize } from "./sizing";
 import { applyPhotoSwipeThumbRadii } from "./thumb-radius";
@@ -92,6 +92,7 @@ function configure({
 }) {
 	applyPhotoSwipeErrorUi(lightbox);
 	applyPhotoSwipeLabels(lightbox);
+	applyPhotoSwipePanKeys(lightbox);
 	if (croppedThumbs) {
 		sizeFromFullImages(lightbox);
 		applyPhotoSwipeRoundedCrops(lightbox);
@@ -135,6 +136,6 @@ export function attachGalleryLightbox({
 		.catch((error) => console.error(error));
 	return () => {
 		disposed = true;
-		if (lightbox) retireLightbox(lightbox);
+		lightbox?.destroy();
 	};
 }

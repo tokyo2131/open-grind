@@ -466,6 +466,8 @@ export type SendFailure = { error: unknown; visible: boolean };
 export type MessageDraft = {
 	outbound: OutboundMessage | (() => Promise<OutboundMessage>);
 	optimistic: Message;
+	retryable?: () => boolean;
+	onDiscarded?: () => void;
 	onFailed?: (failure: SendFailure) => void;
 };
 

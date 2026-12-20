@@ -1,1 +1,574 @@
-{}
+{
+	"composer": {
+		"stickers": {
+			"gifs": {
+				"a11y": {
+					"clearSearch": "Очистить поиск",
+					"loadingMore": "Загрузка GIF"
+				},
+				"errors": {
+					"loadFailed": "Не удалось загрузить GIF",
+					"loadMoreFailed": "Не удалось загрузить больше GIF"
+				},
+				"search": "Найдите GIF или вставьте ссылку на GIPHY…",
+				"empty": "GIF не найдены",
+				"linkedGif": "GIF из ссылки GIPHY"
+			},
+			"gaymoji": {
+				"a11y": {
+					"categories": "Категории Gaymoji"
+				},
+				"sections": {
+					"datingAndSex": "Встречи и секс",
+					"body": "Тело",
+					"profile": "Профиль",
+					"holidays": "Праздники",
+					"objects": "Вещи",
+					"mood": "Настроение",
+					"other": "Другое",
+					"wenChing": "Wen Ching"
+				},
+				"errors": {
+					"loadFailed": "Не удалось загрузить Gaymoji"
+				}
+			},
+			"a11y": {
+				"open": "GIF и стикеры",
+				"title": "GIF и стикеры"
+			},
+			"tabs": {
+				"gifs": "GIF",
+				"gaymoji": "Gaymoji"
+			},
+			"actions": {
+				"sendGif": "Отправить GIF",
+				"sendGaymoji": "Отправить Gaymoji"
+			},
+			"poweredByGiphy": "При поддержке GIPHY"
+		},
+		"voiceMessage": {
+			"a11y": {
+				"record": "Записать голосовое сообщение",
+				"recording": "Запись голосового сообщения",
+				"send": "Отправить голосовое сообщение",
+				"stopped": "Запись остановлена"
+			},
+			"errors": {
+				"failed": "Запись остановлена из-за ошибки",
+				"permissionBlocked": "Доступ к микрофону запрещен. Разрешите его в настройках системы, чтобы записывать голосовые сообщения.",
+				"openSettings": "Настройки",
+				"noMicrophone": "Микрофон не обнаружен",
+				"muted": "Микрофон выключен или заглушен. Включите его, чтобы записывать голосовые сообщения.",
+				"busy": "Микрофон используется другим приложением или звонком",
+				"startFailed": "Не удалось начать запись",
+				"deviceLost": "Запись остановлена, потому что микрофон был отсоединен",
+				"interrupted": "Запись была прервана",
+				"silenced": "Запись остановлена, потому что система заглушила микрофон",
+				"hidden": "Запись остановлена, потому что приложение Open Grind скрылось с экрана",
+				"sendFailed": "Не удалось отправить голосовое сообщение"
+			},
+			"slideToCancel": "Проведите, чтобы отменить"
+		},
+		"sendMedia": {
+			"a11y": {
+				"title": {
+					"photo": "Превью изображения для отправки",
+					"photosAndVideos_one": "Предпросмотр {{count}} фото и видео для отправки",
+					"photosAndVideos_few": "Предпросмотр {{count}} фото и видео для отправки",
+					"photosAndVideos_many": "Предпросмотр {{count}} фото и видео для отправки",
+					"video": "Предпросмотр видео для отправки",
+					"photos_one": "Предпросмотр {{count}} фото для отправки",
+					"photos_few": "Предпросмотр {{count}} фото для отправки",
+					"photos_many": "Предпросмотр {{count}} фото для отправки",
+					"videos_one": "Предпросмотр {{count}} видео для отправки",
+					"videos_few": "Предпросмотр {{count}} видео для отправки",
+					"videos_many": "Предпросмотр {{count}} видео для отправки",
+					"photos_other": "Preview of {{count}} photos to send",
+					"videos_other": "Preview of {{count}} videos to send",
+					"photosAndVideos_other": "Preview of {{count}} photos and videos to send"
+				},
+				"preview": "Для отправки"
+			},
+			"errors": {
+				"previewFailed": "Не удалось считать это фото"
+			}
+		},
+		"errors": {
+			"sendFailed": "Не удалось отправить сообщение"
+		},
+		"dropToSend": "Отпустите, чтобы отправить",
+		"replyPreview": {
+			"a11y": {
+				"cancel": "Отменить ответ"
+			}
+		},
+		"a11y": {
+			"send": "Отправить сообщение"
+		},
+		"attachments": {
+			"a11y": {
+				"add": "Добавить вложение",
+				"title": "Вложения"
+			},
+			"tabs": {
+				"media": "Медиа",
+				"albums": "Альбомы",
+				"location": "Местоположение"
+			},
+			"expiring": {
+				"off": "Выкл.",
+				"a11y": {
+					"toggle_one": "Сделать фото самоуничтожающимся через {{count}} секунду",
+					"toggle_few": "Сделать фото самоуничтожающимся через {{count}} секунды",
+					"toggle_many": "Сделать фото самоуничтожающимся через {{count}} секунд",
+					"toggle_other": "Set photo as expiring after {{count}} seconds"
+				}
+			},
+			"actions": {
+				"send": "Отправить",
+				"share": "Открыть доступ",
+				"unshare": "Закрыть доступ",
+				"sendLocation": "Отправить местоположение"
+			},
+			"media": {
+				"empty": {
+					"title": "Нет отправленных медиа"
+				},
+				"errors": {
+					"uploadFailed": "Не удалось загрузить фото или видео",
+					"openPickerFailed": "Не удалось открыть окно для выбора файлов",
+					"cameraBlocked": "Camera access is off. Turn it on in Settings to take a photo for a message.",
+					"openSettings": "Settings"
+				},
+				"sent": "Отправлено",
+				"takePhoto": "Take a photo",
+				"cameraShort": "Camera",
+				"libraryShort": "Photo Library",
+				"addToChat": "Add to chat",
+				"photoLibrary": "Choose from Photo Library"
+			},
+			"albums": {
+				"empty": {
+					"title": "Нет альбомов",
+					"description": "Альбомы, созданные вами, появятся здесь для того, чтобы поделиться ими."
+				}
+			},
+			"location": {
+				"a11y": {
+					"description": "Перетащите карту, чтобы установить точку местоположения для отправки."
+				},
+				"approximate": "Approximate Location",
+				"precision": {
+					"exact": "Sends the exact pin",
+					"approximate": "Sends a point within about 110 m"
+				}
+			}
+		},
+		"commands": {
+			"title": "Chat commands",
+			"attachments": "Open attachments",
+			"stickers": "Open GIFs and stickers"
+		},
+		"phrases": {
+			"open": "Phrases",
+			"empty": "No saved phrases yet.",
+			"placeholder": "Save a phrase",
+			"add": "Save",
+			"delete": "Delete {{text}}",
+			"loadFailed": "Couldn’t load saved phrases",
+			"saveFailed": "Couldn’t save that phrase",
+			"deleteFailed": "Couldn’t delete that phrase"
+		}
+	},
+	"messagePreview": {
+		"albumReaction": "Оценил альбом",
+		"expiringPhoto": "Самоуничтожающееся фото",
+		"expiringVideo": "Самоуничтожающееся видео",
+		"photo": "Фото",
+		"photoReply": "Ответил на фото",
+		"unsent": "Удаленное сообщение",
+		"voiceMessage": "Голосовое сообщение",
+		"video": "Видео",
+		"videoCall": "Видеозвонок",
+		"location": "Местоположение",
+		"profile": "Профиль",
+		"album": "Альбом",
+		"gif": "GIF",
+		"message": "Сообщение",
+		"gaymoji": "Gaymoji",
+		"rightNow": "Right Now"
+	},
+	"notification": {
+		"you": "Вы",
+		"message": "Отправил вам сообщение",
+		"picture": "Отправил вам фото",
+		"expiringImage": "Отправил вам самоуничтожающееся фото",
+		"album": "Поделился альбомом",
+		"albumReaction": "Оценил ваш альбом",
+		"audio": "Отправил вам аудиосообщение",
+		"video": "Отправил вам видео",
+		"gaymoji": "Отправил вам Gaymoji",
+		"gif": "Отправил вам GIF",
+		"location": "Отправил вам свое местоположение"
+	},
+	"conversation": {
+		"bypassReason": {
+			"expiringPhotoLimit": "Достигнут дневной лимит самоуничтожающихся фото. Чтобы отправить еще, нужна подписка Grindr.",
+			"unsend": "Для удаления сообщения требуется подписка Grindr."
+		},
+		"navBar": {
+			"a11y": {
+				"navigation": "Диалог",
+				"back": "Вернуться к диалогам"
+			},
+			"distanceUnknown": "Расстояние неизвестно",
+			"search": {
+				"open": "Search messages",
+				"field": "Search this conversation",
+				"older": "Older match",
+				"newer": "Newer match",
+				"close": "Close search",
+				"position": "{{current}} of {{total}}",
+				"none": "No matches",
+				"loadedOnly": "Searches loaded messages",
+				"olderPage": "Search one older page",
+				"olderLoading": "Loading older messages",
+				"olderRetry": "Try again",
+				"olderFailed": "Couldn’t load older messages. Try again."
+			}
+		},
+		"errors": {
+			"loadFailed": "Не удалось загрузить диалог",
+			"refreshFailed": "Не удалось обновить сообщения",
+			"loadMoreFailed": "Не удалось загрузить больше сообщений"
+		},
+		"unavailable": "Диалог больше недоступен",
+		"historyControl": {
+			"load": "Load older messages",
+			"loaded": "Older messages loaded.",
+			"ended": "Beginning of conversation",
+			"retry": "No older messages loaded. Try again."
+		},
+		"savedHistory": {
+			"title": "Saved texts",
+			"description": "Save loaded texts to replace this chat’s encrypted copy on this iPhone, or add loaded texts to keep older verified copies. Nightgilt keeps up to 200 recent verified texts. Search checks them against the service, even when they aren’t loaded, and doesn’t work offline.",
+			"enable": "Enable on this iPhone",
+			"erase": "Turn off and erase",
+			"startEraseThread": "Erase only this chat’s saved texts",
+			"eraseThread": "Erase this chat’s saved texts",
+			"eraseThreadPrompt": "Erase Nightgilt’s saved copies from this chat on this iPhone? Other saved chats and messages on Grindr won’t change.",
+			"erasedThread": "Saved copies for this chat were erased.",
+			"erasePrompt": "Erase all texts saved by Nightgilt on this iPhone? Your chats on the service are not changed.",
+			"cancel": "Cancel",
+			"loadEarlier": "Load earlier messages",
+			"earlierLoaded": "Earlier messages loaded.",
+			"save": "Save loaded texts",
+			"add": "Add loaded texts",
+			"saveDone": "Saved texts for this chat were updated.",
+			"find": "Find saved texts",
+			"openMatch": "Show in chat: {{text}}",
+			"jumpFailed": "Couldn’t reach that message in the chat. Try loading earlier messages first.",
+			"query": "Search saved texts",
+			"empty": "No saved texts still match this chat.",
+			"unavailable": "Saved texts are unavailable right now. Try again after unlocking and reopening this chat."
+		},
+		"calls": {
+			"voice": "Voice call",
+			"video": "Video call",
+			"description": "Use a short-lived call invitation. Your Nightgilt sign-in is not shared.",
+			"role": "Role",
+			"start": "Start a call",
+			"join": "Join a call",
+			"invitationCode": "Invitation code",
+			"connect": "Connect",
+			"media": "Call media",
+			"mute": "Mute",
+			"unmute": "Unmute",
+			"hangUp": "Hang up",
+			"status": {
+				"unavailable": "Camera or microphone access is unavailable on this device.",
+				"waiting": "Waiting for the other person…",
+				"play": "Tap Play to hear the call.",
+				"ended": "Call ended.",
+				"connected": "Connected",
+				"reconnecting": "Reconnecting…",
+				"connectionLost": "Call connection lost.",
+				"setupTimedOut": "No connection. Try a fresh invitation.",
+				"allowMicrophone": "Allow microphone access to make a voice call.",
+				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
+				"startFailed": "Couldn’t start the call.",
+				"backgrounded": "Call ended when the app went into the background."
+			}
+		}
+	},
+	"layout": {
+		"selectConversation": "Выберите диалог, чтобы начать переписку",
+		"a11y": {
+			"resizeList": "Изменить размер списка диалогов"
+		}
+	},
+	"messages": {
+		"errors": {
+			"unsendFailed": "Не удалось удалить сообщение",
+			"deleteFailed": "Не удалось удалить сообщение для себя",
+			"reactFailed": "Не удалось оценить сообщение"
+		},
+		"scrollToBottomButton": {
+			"a11y": {
+				"label": "Прокрутить до последних сообщений"
+			}
+		},
+		"quote": {
+			"a11y": {
+				"jump": "Go to quoted message: {{label}}"
+			},
+			"errors": {
+				"notFound": "Couldn’t find the quoted message"
+			}
+		}
+	},
+	"message": {
+		"a11y": {
+			"actions": "Действия с сообщением",
+			"you": "Вы",
+			"inReplyTo": "В ответ на:"
+		},
+		"status": {
+			"sending": "Отправка…",
+			"notSent": "Не отправлено",
+			"readAt": "Прочитано {{time}}",
+			"sentAt": "Отправлено {{time}}",
+			"notSentOutOfReach": "Не отправлено: слишком далеко для бесплатного аккаунта Grindr",
+			"attachAgain": "Record or attach it again to retry.",
+			"deliveryUnconfirmed": "Delivery not confirmed"
+		},
+		"contextMenu": {
+			"doubleTapToReact": "Нажмите дважды, чтобы оценить <fireIcon>огоньком</fireIcon>",
+			"a11y": {
+				"reactWithFire": "Оценить огоньком"
+			},
+			"reply": "Ответить",
+			"copy": "Скопировать сообщение",
+			"copied": "Сообщение скопировано в буфер обмена",
+			"deleteForMe": "Удалить для меня",
+			"unsend": "Удалить сообщение",
+			"report": "Пожаловаться"
+		},
+		"reaction": {
+			"a11y": {
+				"fire": "Реакция огоньком"
+			}
+		},
+		"albumContent": {
+			"a11y": {
+				"openReplied": "Открыть содержимое альбома в ответе",
+				"openReacted": "Открыть содержимое альбома из реакции",
+				"unavailable": "Содержимое альбома недоступно"
+			}
+		},
+		"profilePhotoReply": {
+			"a11y": {
+				"open": "Открыть фото профиля из ответа",
+				"photo": "Фото профиля из ответа"
+			},
+			"errors": {
+				"openFailed": "Не удалось открыть фото профиля"
+			}
+		},
+		"unsent": "Сообщение удалено",
+		"unsupported": "Неподдерживаемый тип сообщения: {{type}}",
+		"expiringImage": {
+			"expired": "Самоуничтожившееся фото",
+			"errors": {
+				"loadFailed": "Не удалось загрузить самоуничтожающееся фото",
+				"openFailed": "Не удалось открыть самоуничтожающееся фото"
+			}
+		},
+		"video": {
+			"a11y": {
+				"play": "Воспроизвести самоуничтожающееся видео"
+			},
+			"errors": {
+				"loadFailed": "Не удалось загрузить самоуничтожающееся видео",
+				"openFailed": "Не удалось открыть самоуничтожающееся видео"
+			}
+		},
+		"gif": {
+			"fromGiphy": "GIF с GIPHY",
+			"tapToLoad": "Нажмите, чтобы загрузить",
+			"clickToLoad": "Кликните, чтобы загрузить"
+		},
+		"location": {
+			"title": "Местоположение",
+			"openMap": "Открыть карту",
+			"previewLoad": "Preview with OpenStreetMap",
+			"previewHide": "Hide map preview",
+			"previewPrivacy": "Loading a preview shares this map area and your connection details with OpenStreetMap.",
+			"previewFailed": "Map preview could not load."
+		},
+		"voice": {
+			"a11y": {
+				"play": "Воспроизвести голосовое сообщение",
+				"pause": "Приостановить голосовое сообщение",
+				"position": "Положение голосового сообщения",
+				"positionValue": "{{position}} из {{length}}"
+			},
+			"errors": {
+				"playFailed": "Не удалось воспроизвести голосовое сообщение",
+				"decoderMissing": "Для воспроизведения голосовых сообщений нужен декодер AAC, который не установлен в этой системе",
+				"codecsGuide": "Как установить"
+			}
+		},
+		"failedTextRecovery": {
+			"edit": "Edit failed message",
+			"occupied": "Finish or clear your current draft or reply first.",
+			"restored": "Text restored to your draft. Nothing was sent. If the first attempt arrived, sending again can duplicate it.",
+			"unavailable": "The message composer is not available right now."
+		}
+	},
+	"conversations": {
+		"a11y": {
+			"loadingMore": "Загрузка диалогов",
+			"unreadCount_one": "{{count}} unread message",
+			"unreadCount_few": "{{count}} unread messages",
+			"unreadCount_many": "{{count}} unread messages",
+			"unreadCount_other": "{{count}} unread messages"
+		},
+		"errors": {
+			"refreshFailed": "Не удалось обновить диалоги",
+			"syncFailed": "Не удалось обновить список диалогов",
+			"markReadFailed": "Не удалось пометить диалог как прочитанный",
+			"loadMoreFailed": "Не удалось загрузить больше диалогов",
+			"pinFailed_one": "Не удалось закрепить {{count}} диалог",
+			"pinFailed_few": "Не удалось закрепить {{count}} диалога",
+			"pinFailed_many": "Не удалось закрепить {{count}} диалогов",
+			"unpinFailed_one": "Не удалось открепить {{count}} диалог",
+			"unpinFailed_few": "Не удалось открепить {{count}} диалога",
+			"unpinFailed_many": "Не удалось открепить {{count}} диалогов",
+			"muteFailed_one": "Не удалось заглушить {{count}} диалог",
+			"muteFailed_few": "Не удалось заглушить {{count}} диалога",
+			"muteFailed_many": "Не удалось заглушить {{count}} диалогов",
+			"unmuteFailed_one": "Не удалось включить уведомления у {{count}} диалога",
+			"unmuteFailed_few": "Не удалось включить уведомления у {{count}} диалогов",
+			"unmuteFailed_many": "Не удалось включить уведомления у {{count}} диалогов",
+			"deleteFailed_one": "Не удалось удалить {{count}} диалог",
+			"deleteFailed_few": "Не удалось удалить {{count}} диалога",
+			"deleteFailed_many": "Не удалось удалить {{count}} диалогов",
+			"pinFailed_other": "Couldn’t pin {{count}} conversations",
+			"unpinFailed_other": "Couldn’t unpin {{count}} conversations",
+			"muteFailed_other": "Couldn’t mute {{count}} conversations",
+			"unmuteFailed_other": "Couldn’t unmute {{count}} conversations",
+			"deleteFailed_other": "Couldn’t delete {{count}} conversations"
+		},
+		"empty": {
+			"title": "Диалогов пока нет",
+			"filteredDescription": "Нет диалогов, соответствующих фильтрам.",
+			"description": "Пролистайте <gridLink>сетку</gridLink>, чтобы найти людей для переписки."
+		},
+		"row": {
+			"draft": "<draftPrefix>Черновик:</draftPrefix> {{draft}}",
+			"previewUnavailable": "Предпросмотр недоступен",
+			"actions": {
+				"pin": "Закрепить",
+				"unpin": "Открепить",
+				"mute": "Выключить уведомления",
+				"unmute": "Включить уведомления"
+			},
+			"a11y": {
+				"actions": "Действия с диалогом",
+				"muted": "Уведомления выключены",
+				"pinned": "Закреплен"
+			}
+		},
+		"selectionBar": {
+			"a11y": {
+				"navigation": "Выбор",
+				"exit": "Сбросить выделение",
+				"actions": "Действия с выделенным"
+			},
+			"selected_one": "Выбран {{count}}",
+			"selected_few": "Выбрано {{count}}",
+			"selected_many": "Выбрано {{count}}",
+			"actions": {
+				"pin": "Закрепить выбранные",
+				"unpin": "Открепить выбранные",
+				"mute": "Заглушить выбранные",
+				"unmute": "Включить уведомления у выбранных",
+				"delete": "Удалить выбранные"
+			},
+			"selected_other": "{{count}} selected"
+		},
+		"hidden": {
+			"title": "Hidden conversations",
+			"description": "This hides chats from your Inbox on this device. It does not delete or mute them, or change their notification settings.",
+			"hide": "Hide from Inbox",
+			"hideSelected": "Hide selected from Inbox",
+			"unhide": "Show in Inbox",
+			"unhideNamed": "Show {{name}} in Inbox",
+			"unnamed": "Unnamed conversation",
+			"empty": "No hidden conversations.",
+			"emptyInbox": "Your loaded conversations are hidden. Open Hidden conversations to show them again.",
+			"failed": "Could not update hidden conversations. Try again."
+		},
+		"tabs": {
+			"chats": "Chats",
+			"requests": "Requests",
+			"a11y": "Inbox view"
+		},
+		"requestsEmpty": "No message requests in this inbox view.",
+		"searchLoaded": "Search conversations",
+		"searchFields": "Searches loaded conversation names, latest previews, and saved message text on this device.",
+		"searchPartial_one": "Searching {{count}} loaded conversation. Older conversations may still be available.",
+		"searchPartial_few": "Searching {{count}} loaded conversations. Older conversations may still be available.",
+		"searchPartial_many": "Searching {{count}} loaded conversations. Older conversations may still be available.",
+		"searchPartial_other": "Searching {{count}} loaded conversations. Older conversations may still be available.",
+		"searchComplete_one": "Searching {{count}} conversation in this inbox view.",
+		"searchComplete_few": "Searching {{count}} conversations in this inbox view.",
+		"searchComplete_many": "Searching {{count}} conversations in this inbox view.",
+		"searchComplete_other": "Searching {{count}} conversations in this inbox view.",
+		"searchMore": "Load older conversations",
+		"noSearchResults": "No matching conversations in this inbox view.",
+		"noSearchResultsPartial": "No matches yet. Load older conversations to keep searching."
+	},
+	"deleteConversations": {
+		"one": {
+			"title": "Удалить диалог?",
+			"description": "Этот диалог будет удален только с вашей стороны. Это действие нельзя отменить."
+		},
+		"many": {
+			"title_one": "Удалить {{count}} диалог?",
+			"title_few": "Удалить {{count}} диалога?",
+			"title_many": "Удалить {{count}} диалогов?",
+			"description_one": "Эти диалоги будут удалены только с вашей стороны. Это действие нельзя отменить.",
+			"description_few": "Эти диалоги будут удалены только с вашей стороны. Это действие нельзя отменить.",
+			"description_many": "Эти диалоги будут удалены только с вашей стороны. Это действие нельзя отменить.",
+			"title_other": "Delete {{count}} conversations?",
+			"description_other": "These conversations will be deleted for you only. This can’t be undone."
+		}
+	},
+	"filters": {
+		"unread": "Непрочитанные",
+		"a11y": {
+			"favoritesOnly": "Только избранные",
+			"toolbar": "Фильтры диалогов"
+		},
+		"chemistry": "Chemistry"
+	},
+	"keyboardMedia": {
+		"errors": {
+			"readFailed": "Не удалось считать, что отправилось с клавиатуры",
+			"notInChat": "Стикеры можно отправлять только в диалоге"
+		}
+	},
+	"giphy": {
+		"consent": {
+			"title": "Включить GIPHY?",
+			"description": "Ищите, отправляйте и просматривайте GIF с GIPHY. GIPHY увидит ваш IP-адрес, поисковые запросы и их язык, какие GIF вы загружаете и то, что вы используете Grindr.",
+			"privacyPolicy": "Политика конфиденциальности",
+			"errors": {
+				"saveFailed": "Не удалось включить GIPHY"
+			}
+		},
+		"badge": "GIF"
+	}
+}

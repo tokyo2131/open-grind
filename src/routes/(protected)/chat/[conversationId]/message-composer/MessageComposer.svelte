@@ -24,6 +24,7 @@
 		type ComposerSheet,
 		getComposerSheets,
 	} from "./composer-sheets-state.svelte";
+	import ComposerPhrases from "./ComposerPhrases.svelte";
 	import ComposerQuickActions from "./ComposerQuickActions.svelte";
 	import ComposerReplyPreview from "./ComposerReplyPreview.svelte";
 	import ComposerSubmitButton from "./ComposerSubmitButton.svelte";
@@ -264,6 +265,17 @@
 >
 	{#if replyTo}
 		<ComposerReplyPreview message={replyTo} onCancel={onCancelReply} />
+	{/if}
+	{#if !recording}
+		<ComposerPhrases
+			{disabled}
+			onInsert={(text) => {
+				takeTypedText(
+					textContent.trim() ? `${textContent.trim()} ${text}` : text,
+				);
+				textInput?.focus({ preventScroll: true });
+			}}
+		/>
 	{/if}
 	<div
 		id={statusId}

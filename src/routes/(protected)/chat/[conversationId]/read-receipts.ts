@@ -88,6 +88,7 @@ export function createReadReceiptQueue(
 	return new ReadReceiptQueue({
 		quiet: () => quietHoursActive(preferencesSnapshot().quietHours),
 		markRead: async (messageId, current) => {
+			if (!preferencesSnapshot().revealMessageRead) return;
 			try {
 				await markConversationAsRead({
 					conversationId: conversationId(),

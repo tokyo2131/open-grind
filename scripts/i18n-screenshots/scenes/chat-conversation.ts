@@ -31,7 +31,7 @@ import {
 	QUOTES_ID,
 } from "./chat-fixtures";
 import { changeScene } from "./drive";
-import { failChunks, failing, LIGHTBOX_CHUNK_TEXT } from "./faults";
+import { failChunks, failing, LIGHTBOX_CHUNK_TEXT, outOfReach } from "./faults";
 import { press } from "./press";
 import { addingToast, holdToast } from "./toast";
 import { visit } from "./visit";
@@ -339,7 +339,10 @@ function sendingScene({
 				drive: async (page) => {
 					await openConversation({ page, withId: QUOTES_ID });
 					await sendText(page);
-					await page.getByText(status).waitFor();
+					await page
+						.locator(MESSAGES_SCROLLER)
+						.getByText(status)
+						.waitFor();
 				},
 			},
 		],
@@ -356,6 +359,12 @@ export const unsentMessage = sendingScene({
 	id: "chat/conversation/not-sent",
 	fault: failing({ method: "POST", path: SEND }),
 	status: "Not sent",
+});
+
+export const unsentOutOfReach = sendingScene({
+	id: "chat/conversation/not-sent-out-of-reach",
+	fault: outOfReach({ method: "POST", path: SEND }),
+	status: "Not sent: too far away",
 });
 
 export const markReadFailure: Scene = {

@@ -36,6 +36,7 @@
 		"unread",
 		"online",
 		"rightNow",
+		"chemistry",
 		"distance",
 		"position",
 	] as const;
@@ -158,6 +159,14 @@
 				{@attach chips.item("rightNow")}
 			>
 				{t("common.filters.rightNow")}
+			</QuickFilterToggle>
+			<QuickFilterToggle
+				bind:pressed={
+					() => values.chemistry, (chemistry) => change({ chemistry })
+				}
+				{@attach chips.item("chemistry")}
+			>
+				{t("chat.filters.chemistry")}
 			</QuickFilterToggle>
 		</div>
 		<QuickFilterButton

@@ -1,1 +1,692 @@
-{}
+{
+	"subpage": {
+		"titles": {
+			"account": "Настройки аккаунта",
+			"privacy": "Конфиденциальность",
+			"blocked": "Заблокированные пользователи",
+			"hidden": "Скрытые пользователи",
+			"albums": "Мои альбомы",
+			"newAlbum": "Новый альбом",
+			"editAlbum": "Редактирование альбома",
+			"app": "Настройки приложения",
+			"language": "Язык",
+			"notifications": "Уведомления",
+			"credits": "Благодарности и лицензии",
+			"profile": "Редактирование профиля"
+		}
+	},
+	"setting": {
+		"errors": {
+			"saveFailed": "Не удалось сохранить настройку"
+		}
+	},
+	"preferences": {
+		"reset": "Сбросить",
+		"errors": {
+			"loadFailed": "Не удалось загрузить настройки приложения. Сбросить до настроек по умолчанию?"
+		}
+	},
+	"me": {
+		"profile": {
+			"viewProfile": "Открыть мой профиль",
+			"errors": {
+				"loadNameFailed": "Не удалось загрузить имя"
+			}
+		},
+		"signOut": {
+			"title": "Выйти?",
+			"description": "Вы уверены, что хотите выйти из аккаунта? Вы сможете войти снова в любое время.",
+			"failed": "Couldn’t complete sign-out. Try again."
+		},
+		"socials": {
+			"website": "Веб-сайт Open Grind",
+			"sourceCode": "Исходный код Open Grind",
+			"announcements": "Объявления Open Grind",
+			"discussion": "Обсуждение Open Grind",
+			"telegram": {
+				"title": "Telegram канал полуофициальный",
+				"description": "Вы собираетесь перейти в Telegram канал, который работает как зеркало официального канала с объявлениями в Matrix для удобства.",
+				"openTelegram": "Открыть Telegram канал",
+				"joinMatrix": "Присоединиться к официальному каналу Matrix"
+			}
+		},
+		"brandName": "Nightgilt",
+		"projectCredits": "Project links and credits"
+	},
+	"account": {
+		"email": "Эл. почта",
+		"password": "Пароль",
+		"deleteAccount": "Удалить аккаунт",
+		"unimplemented": "Настройки аккаунта еще в разработке. Следите за обновлениями на {{issueLink}}.",
+		"emailForm": {
+			"description": "Change the email you use to sign in. Your password confirms the change.",
+			"newEmail": "New email",
+			"password": "Password",
+			"invalidEmail": "Enter an email address",
+			"saved": "Email updated",
+			"errors": {
+				"saveFailed": "Couldn’t update email"
+			}
+		},
+		"passwordForm": {
+			"description": "Choose a new password for this account.",
+			"current": "Current password",
+			"new": "New password",
+			"confirm": "Confirm new password",
+			"mismatch": "Those passwords don’t match",
+			"same": "Choose a different password",
+			"saved": "Password updated",
+			"errors": {
+				"saveFailed": "Couldn’t update password"
+			}
+		},
+		"delete": {
+			"title": "Delete account?",
+			"description": "This permanently deletes your account and profile. This can’t be undone.",
+			"confirm": "Delete account",
+			"errors": {
+				"failed": "Couldn’t delete account"
+			}
+		}
+	},
+	"privacy": {
+		"showDistance": {
+			"title": "Показывать расстояние до меня",
+			"description": "Раскрыть ваше примерное местоположение другим пользователям как расстояние, например {{distance}}."
+		}
+	},
+	"blocked": {
+		"empty": {
+			"title": "Заблокированных пользователей нет",
+			"description": "Люди, которых вы заблокируете, появятся здесь."
+		},
+		"a11y": {
+			"toggle": "Заблокирован"
+		},
+		"history": {
+			"title": "Your block history",
+			"scope": "The last 100 confirmed actions from this device. Cleared on sign-out; does not show actions from before this feature, other devices, or who blocked you.",
+			"block": "Blocked profile {{id}}",
+			"unblock": "Unblocked profile {{id}}",
+			"empty": "No block or unblock actions recorded on this device."
+		}
+	},
+	"hidden": {
+		"empty": {
+			"title": "Скрытых пользователей нет",
+			"description": "Люди, которых вы скрываете, появятся здесь."
+		},
+		"a11y": {
+			"toggle": "Скрыт"
+		}
+	},
+	"app": {
+		"showMatureContent": {
+			"title": "Отображать контент для взрослых",
+			"description": "Мне 18+, и я хочу видеть наготу."
+		},
+		"sections": {
+			"display": "Внешний вид",
+			"privacy": "Конфиденциальность",
+			"security": "Безопасность",
+			"updates": "Обновления"
+		},
+		"sectionDescriptions": {
+			"display": {
+				"withHaptics": "Единицы измерения, уровень размытия, виброотклик",
+				"withoutHaptics": "Единицы измерения, уровень размытия"
+			},
+			"notifications": {
+				"android": "Пуш-уведомления, категории",
+				"desktop": "Категории уведомлений",
+				"ios": "Notification status"
+			},
+			"privacy": "Чтение сообщений, просмотры профилей, GIPHY",
+			"security": {
+				"iconAndName": "Иконка и название приложения, ПИН",
+				"iconOnly": "Иконка приложения, ПИН"
+			}
+		},
+		"language": {
+			"helpTranslate": "Помогите перевести Open Grind"
+		},
+		"units": {
+			"title": "Единицы измерения",
+			"description": "Выберите, как отображать расстояние, рост и вес.",
+			"metric": "Метрические",
+			"imperial": "Имперские"
+		},
+		"backdropBlur": {
+			"title": "Уровень размытия",
+			"quality": {
+				"off": "Выкл.",
+				"min": "Низкий",
+				"medium": "Средний",
+				"max": "Полный"
+			},
+			"description": {
+				"off": "Размытие выключено. Элементы интерфейса и меню используют непрозрачный фон.",
+				"min": "Слабый размытый фон за элементами интерфейса и меню.",
+				"medium": "Более мягкое размытие градиентом. Рекомендуется для более старых устройств.",
+				"max": "Полное размытие градиентом."
+			},
+			"unsupported": "Эта система не может размывать фон, поэтому размытие выключено.",
+			"trialPending": "Выбирается автоматически во время прокрутки.",
+			"automatic": "Выбрано автоматически для этого устройства."
+		},
+		"hapticFeedback": {
+			"title": "Виброотклик",
+			"description": "Использовать тактильный отклик для взаимодействий."
+		},
+		"appsMenuEntry": {
+			"title": "Отображать в меню приложений",
+			"description": "Добавить Open Grind в ваше меню приложений, чтобы оно отображалось в лаунчере с иконкой."
+		},
+		"stayOnline": {
+			"title": "Показываться онлайн, пока открыто приложение",
+			"description": "Обновлять ваш онлайн статус автоматически в фоне, пока открыто приложение."
+		},
+		"revealMessageRead": {
+			"title": "Раскрыть ваше чтение сообщений",
+			"description": "Дать знать собеседнику, когда вы читаете его сообщение. Ваши индикаторы чтения не затрагиваются."
+		},
+		"revealProfileViews": {
+			"title": "Раскрыть ваши просмотры профилей",
+			"description": "Дать знать пользователю, когда вы смотрите его профиль. История просмотров вашего профиля не затрагивается."
+		},
+		"giphy": {
+			"title": "Включить GIPHY",
+			"description": "Ищите, отправляйте и просматривайте GIF с GIPHY. GIPHY увидит ваш IP-адрес, поисковые запросы и их язык, какие GIF вы загружаете и то, что вы используете Grindr."
+		},
+		"discreetAppIcon": {
+			"title": "Скрытная иконка приложения",
+			"description": "Измените, как Open Grind выглядит на вашем главном экране и экране приложений.",
+			"stillShown": {
+				"android": "Название приложения в любом случае показывается в уведомлениях и настройках системы.",
+				"macos": "Название приложения в любом случае показывается в строке меню, уведомлениях и настройках системы. Если в Dock осталась старая иконка или название, нажмите на приложение в Dock, удерживая клавишу Command.",
+				"windows": "Название приложения в любом случае отображается в диспетчере задач.",
+				"linux": "Название приложения в любом случае отображается в диспетчерах задач.",
+				"ios": "Название приложения все равно отображается под иконкой, в уведомлениях и в библиотеке приложений."
+			},
+			"renameNeedsAdmin": "Переименование приложения требует учетной записи администратора.",
+			"restart": {
+				"android": "Open Grind перезапустится как {{appName}}. Ярлык на главном экране будет удален, поэтому добавьте его снова с экрана приложений.",
+				"macos": "Open Grind перезапустится, чтобы переименоваться в {{appName}}."
+			},
+			"unimplemented": "Скрытная иконка приложения еще в разработке. Следите за обновлениями на {{issueLink}}.",
+			"confirm": {
+				"title": "Изменить иконку приложения?",
+				"change": "Изменить"
+			},
+			"errors": {
+				"changeFailed": "Не удалось изменить иконку приложения",
+				"nameTaken": "Приложение под названием {{appName}} уже существует в этой папке",
+				"renameNeedsAdmin": "Иконка изменена, но для переименования требуется учетная запись администратора"
+			},
+			"hideName": {
+				"title": "Чтобы скрыть название:",
+				"dock": "Переместите приложение в панель Dock, которая не показывает названия.",
+				"largeIcons": "В iOS 18 и новее включите крупные иконки, под которыми нет названий: нажмите и удерживайте экран «Домой», затем нажмите «Править» и «Настроить».",
+				"hideApp": "В iOS 18 и новее скройте приложение: нажмите и удерживайте его иконку, нажмите «Требовать Face ID», затем «Скрыть и требовать Face ID»."
+			}
+		},
+		"pin": {
+			"title": "ПИН",
+			"unimplemented": "Блокировка ПИН еще в разработке. Следите за обновлениями на {{issueLink}}.",
+			"description": "Ask for a PIN when the app opens or comes back from the background.",
+			"set": "Set a PIN",
+			"statusUnavailable": "Could not read app lock. Your content is hidden.",
+			"retry": "Try again",
+			"loading": "Opening Nightgilt",
+			"change": "Change PIN",
+			"disable": "Turn off PIN",
+			"enter": "Enter your PIN",
+			"choose": "Choose a 4-digit PIN",
+			"confirm": "Enter the PIN again",
+			"current": "Enter your current PIN",
+			"new": "Choose a new PIN",
+			"chooseLength": "Choose a {{digits}}-digit PIN",
+			"length": {
+				"label": "PIN length",
+				"four": "4 digits",
+				"six": "6 digits"
+			},
+			"mismatch": "Those PINs don’t match. Try again.",
+			"wrong": "That PIN is incorrect.",
+			"lockout": {
+				"title": "Too many wrong PINs",
+				"countdown": "Try again in {{time}}",
+				"announce_one": "Too many wrong PINs. The keypad is off for {{count}} second.",
+				"announce_few": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"announce_many": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"announce_other": "Too many wrong PINs. The keypad is off for {{count}} seconds.",
+				"over": "You can enter your PIN again."
+			},
+			"failed": "Couldn’t update the PIN",
+			"biometrics": {
+				"title": "Face ID / Touch ID",
+				"description": "Unlock with Face ID or Touch ID on this iPhone.",
+				"permissionReason": "Nightgilt uses Face ID or Touch ID to unlock the app.",
+				"button": "Unlock with Face ID or Touch ID",
+				"failed": "Face ID or Touch ID didn’t unlock the app.",
+				"unavailable": "Face ID or Touch ID isn’t available. Allow Nightgilt to use Face ID in the iPhone’s Settings app, then try again.",
+				"notConfirmed": "Face ID or Touch ID didn’t recognise you, so it’s still off."
+			},
+			"a11y": {
+				"keypad": "PIN keypad",
+				"digit": "Digit {{digit}}",
+				"delete": "Delete",
+				"lock": "App locked",
+				"enteredNone": "No PIN digits entered",
+				"enteredCount_one": "{{count}} PIN digit entered",
+				"enteredCount_few": "{{count}} PIN digits entered",
+				"enteredCount_many": "{{count}} PIN digits entered",
+				"enteredCount_other": "{{count}} PIN digits entered"
+			}
+		},
+		"privacyPolicy": "Политика конфиденциальности",
+		"quietHours": {
+			"title": "Quiet hours",
+			"description": "Use your device’s local time to pause background online refreshes, outgoing read receipts and profile view sharing. Browsing can still show you online. This doesn’t hide your profile or mute notifications.",
+			"failed": "Quiet hours couldn’t be saved. Try again.",
+			"window": "Every day, {{start}} to {{end}}.",
+			"active": "Quiet hours are active.",
+			"start": "Start time",
+			"end": "End time",
+			"different": "Choose different start and end times.",
+			"save": "Save quiet hours",
+			"edit": "Edit quiet hours",
+			"set": "Set quiet hours",
+			"turnOff": "Turn off quiet hours"
+		},
+		"privateJournal": {
+			"title": "Private Journal",
+			"summary": "A private, on-device log. It stays off until you turn it on and requires your app PIN.",
+			"open": "Open private journal",
+			"configurePin": "Set an app PIN before using the private journal.",
+			"unavailable": "Unlock Nightgilt with your app PIN to open this journal.",
+			"unconfirmed": "That change couldn’t be confirmed. Close and reopen the journal to see what was saved.",
+			"enable": "Turn on private journal",
+			"confirmEnable": "Keep these entries encrypted on this iPhone. They aren’t synced or backed up, and signing out erases them.",
+			"confirmErase": "Erase all entries on this iPhone and turn off the journal? This can’t be undone.",
+			"confirmRemove": "Permanently remove this entry?",
+			"confirm": "Confirm",
+			"erased": "Private journal erased.",
+			"category": "Entry type",
+			"date": "Date",
+			"note": "Optional note",
+			"noteLimit": "This note is too long.",
+			"add": "Save entry",
+			"empty": "No entries yet.",
+			"remove": "Remove entry",
+			"erase": "Erase private journal",
+			"categories": {
+				"medication": "Medication taken",
+				"encounter": "Encounter",
+				"test": "Test",
+				"appointment": "Appointment"
+			}
+		},
+		"displayBackup": {
+			"title": "Display settings backup",
+			"help": "Copy or restore your appearance mode, selected palette and units. Saved themes, device controls, privacy settings and account data are not included.",
+			"copy": "Copy display settings",
+			"chooseFile": "Choose a display backup file",
+			"shareFile": "Share a display settings file",
+			"shareFailed": "Could not share the file. You can still copy your display settings.",
+			"source": "Paste display backup JSON",
+			"preview": "Preview display settings",
+			"review": "Settings to restore",
+			"palette": "Theme Studio palette",
+			"confirm": "Apply display settings",
+			"invalid": "This isn’t a valid Nightgilt display backup.",
+			"copied": "Display settings copied.",
+			"copyFailed": "Could not copy display settings.",
+			"restored": "Display settings restored.",
+			"restoreFailed": "Could not restore display settings. Try again.",
+			"changed": "Display settings changed. Preview this backup again."
+		},
+		"quickAppearance": {
+			"title": "App appearance",
+			"description": "Switch between light and dark, follow your device, or show your selected Theme Studio palette. Your saved themes stay unchanged.",
+			"light": "Light",
+			"dark": "Dark",
+			"system": "System",
+			"palette": "Theme Studio palette"
+		},
+		"appearance": {
+			"title": "Theme",
+			"description": "Choose a preset or make your own palette. Preview your changes before applying them.",
+			"preview": "Live palette preview",
+			"presetLabel": "Presets",
+			"colours": "Colours",
+			"savedThemes": "My themes",
+			"noSavedThemes": "Save a named palette to switch back to it later.",
+			"themeName": "Theme name",
+			"themeNamePlaceholder": "Name your theme",
+			"saveTheme": "Save and apply",
+			"updateTheme": "Update and apply",
+			"saveCopy": "Save and apply a copy",
+			"confirmDelete": "Confirm delete",
+			"nativeGlass": "Native Liquid Glass",
+			"nativeGlassDescription": "Requires iOS 26 or later. Nightgilt uses its standard dock when native glass is unavailable.",
+			"nativeGlassActive": "Dock now: Native Liquid Glass",
+			"nativeGlassFallback": "Dock now: Standard glass",
+			"nativeGlassHidden": "Dock is hidden on this screen.",
+			"editPalette": "Customize colours",
+			"saveNamedHelp": "Enter a name to keep this palette in My themes and apply it now.",
+			"themeLimit": "My themes is full. Delete a theme before saving another.",
+			"discard": "Discard changes",
+			"apply": "Apply theme",
+			"saving": "Saving theme…",
+			"saveFailed": "Could not save the theme. Try again.",
+			"applied": "Theme applied.",
+			"backup": {
+				"title": "Theme backup",
+				"help": "Only saved theme names and colours are included. Existing themes and your current look stay unchanged.",
+				"finishDraft": "Save or discard your theme edit before using backup.",
+				"copy": "Copy saved themes",
+				"source": "Paste theme backup JSON",
+				"preview": "Preview import",
+				"previewHelp": "These new presets will be added. By row: background, accent, glass tint.",
+				"confirm": "Import these presets",
+				"full": "There is not enough space. Free up preset slots or choose a smaller backup.",
+				"noNew": "No new presets to add.",
+				"invalid": "This is not a valid Nightgilt theme backup.",
+				"copied": "Saved themes copied.",
+				"copyFailed": "Could not copy the saved themes.",
+				"importing": "Importing themes.",
+				"imported": "Presets imported. Your current theme is unchanged.",
+				"importFailed": "Could not import the presets. Try again.",
+				"changed": "Saved presets changed. Preview the import again."
+			},
+			"undo": "Undo last theme change",
+			"undone": "Theme change undone.",
+			"undoFailed": "Could not undo the theme change. Try again.",
+			"paletteChanged": "The saved theme changed elsewhere. The newer theme was kept.",
+			"accent": "Accent",
+			"background": "Background",
+			"glass": "Glass",
+			"presets": {
+				"nightgilt": "Nightgilt",
+				"ink": "Ink",
+				"violet": "Violet",
+				"tide": "Tide",
+				"custom": "Custom"
+			}
+		},
+		"incognito": {
+			"title": "Pause activity sharing",
+			"description": "Pause online updates, profile-view sharing and read receipts from Nightgilt. Your profile can still appear in Grindr’s grid."
+		},
+		"profileVisibility": {
+			"title": "Profile visibility",
+			"description": "Grindr controls who appears in its grid. Your profile can still appear when you turn off online updates, read receipts or profile-view sharing."
+		},
+		"savedTexts": {
+			"title": "Saved texts on this iPhone",
+			"description": "Manage the encrypted copies you chose to save in individual chats. Nightgilt does not save new texts automatically.",
+			"loading": "Reading Saved Texts status…",
+			"enabled": "Saved texts are enabled for this account on this iPhone.",
+			"disabled": "Saved texts are off for this account.",
+			"unavailable": "Saved texts are unavailable. Unlock Nightgilt and try again.",
+			"erased": "Saved texts erased on this iPhone.",
+			"eraseFailed": "Couldn’t confirm that saved texts were erased. Unlock Nightgilt and try again.",
+			"retry": "Reload Saved Texts status",
+			"confirm": "Erase saved texts",
+			"erasePrompt": "Turn off Saved Texts for this account and erase its saved copies from this iPhone? Your chats on Grindr won’t change."
+		}
+	},
+	"notifications": {
+		"unsupported": "Уведомления пока не поддерживаются на этой платформе.",
+		"enable": "Включить уведомления",
+		"mode": {
+			"addon": {
+				"title": "Дополнение FCM service",
+				"description": "Получайте уведомления от Grindr моментально через Firebase. Требуются сервисы Google Play или microG."
+			},
+			"relay": {
+				"title": "{{host}} + UnifiedPush",
+				"description": "Бесплатный, безопасный, конфиденциальный сервис от Open Grind. Требуется приложение UnifiedPush, например ntfy.",
+				"apple": {
+					"description": "Бесплатный, безопасный, конфиденциальный сервис от Open Grind.",
+					"privateDescription": "Set up Nightgilt’s independent relay connection for messages and taps through Apple Push Notifications. Pairing does not confirm that alerts arrive.",
+					"reconnect": "Reconnect private relay",
+					"reconnected": "Relay connection restored.",
+					"failure": {
+						"authentication": "The relay didn’t accept this account’s sign-in. Sign in again on the relay, then reconnect.",
+						"unreachable": "Can’t reach the relay. Check that it’s online and your connection works, then reconnect.",
+						"untrusted": "The relay failed its security check, so notifications stay off until it’s updated.",
+						"apns": "Apple Push Notifications didn’t register this iPhone. Check notification permission, then reconnect.",
+						"unknown": "Couldn’t reconnect the relay. Try again."
+					},
+					"enrolment": {
+						"enrolled": "Enrolled with the relay. This shows registration, not that a notification arrived.",
+						"notEnrolled": "Not enrolled with the relay yet.",
+						"authenticationRejected": "The relay rejected this account’s credentials. Reconnect to sign in again.",
+						"broken": "The relay enrolment broke. Reconnect to set it up again.",
+						"stopped": "The relay is stopped because it failed its security check or is out of date.",
+						"unknown": "Couldn’t read the relay status."
+					}
+				},
+				"selfHostedDescription": "Требуется приложение UnifiedPush, например ntfy."
+			},
+			"slow": {
+				"title": "Медленный режим",
+				"description": "Периодически запрашивать новые уведомления в фоне, используя встроенный планировщик Android."
+			},
+			"recommended": "Рекомендуется",
+			"a11y": {
+				"group": "Режим доставки"
+			}
+		},
+		"categories": {
+			"messages": "Новые сообщения",
+			"taps": "Полученные тапы",
+			"unavailableInSlowMode": "Недоступно в медленном режиме",
+			"errors": {
+				"saveFailed": "Не удалось сохранить настройки уведомлений"
+			}
+		},
+		"consent": {
+			"title": "Включить уведомления?",
+			"body": "Сервер Open Grind безопасно обрабатывает ваши уведомления Grindr, которые могут содержать информацию о вашей сексуальной ориентации. Вы можете в любое время отключить уведомления, чтобы отозвать согласие.",
+			"privacyPolicy": "Политика конфиденциальности",
+			"agree": "Согласиться и продолжить",
+			"apple": {
+				"body": "Сервер Open Grind безопасно обрабатывает ваши уведомления Grindr, которые могут содержать информацию о вашей сексуальной ориентации, и передает их через Apple в США, где законы ЕС о защите данных могут не действовать. Вы можете в любое время отключить уведомления, чтобы отозвать согласие.",
+				"selfHostedBody": "Сервер {{host}} обрабатывает ваши уведомления Grindr, которые могут содержать информацию о вашей сексуальной ориентации, и передает их через Apple в США, где законы ЕС о защите данных могут не действовать. Вы можете в любое время отключить уведомления, чтобы отозвать согласие.",
+				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent."
+			},
+			"progress": {
+				"checkingServer": "Проверка сервера…",
+				"waitingForDistributor": "Ожидание приложения UnifiedPush…",
+				"sendingProof": "Отправка тестового уведомления…",
+				"waitingForProof": "Ожидание тестового уведомления…",
+				"waitingForToken": "Ожидание Google…"
+			},
+			"selfHostedBody": "Сервер {{host}} обрабатывает ваши уведомления Grindr, которые могут содержать информацию о вашей сексуальной ориентации. Вы можете в любое время отключить уведомления, чтобы отозвать согласие."
+		},
+		"addon": {
+			"title": "Установить дополнение для пуш-уведомлений",
+			"description": "Чтобы включить быстрый режим, установите дополнение Open Grind FCM service. Оно включает проприетарный код библиотеки Firebase от Google и требует сервисов Google Play или microG, поэтому оно не установлено по умолчанию."
+		},
+		"helper": {
+			"title": "Быстрый режим",
+			"notInstalled": "Требуется приложение Open Grind Notifications",
+			"unavailable": "Недоступно в этой сборке",
+			"off": "Получайте уведомления моментально через Open Grind Notifications",
+			"pairing": "Ожидание Open Grind Notifications",
+			"paired": "Доставляются приложением Open Grind Notifications",
+			"missing": "Open Grind Notifications не установлено",
+			"actions": {
+				"turnOn": "Включить",
+				"turnOff": "Выключить",
+				"pairAgain": "Связать заново",
+				"turnOnAgain": "Включить заново"
+			}
+		},
+		"capability": {
+			"loading": "Reading notification support on this iPhone…",
+			"failed": "Couldn’t read notification support on this iPhone.",
+			"retry": "Retry notification status"
+		},
+		"iphonePermission": {
+			"title": "iPhone notification permission",
+			"allowed": "Allowed in iPhone Settings.",
+			"blocked": "Blocked in iPhone Settings.",
+			"notGranted": "iPhone permission has not been granted.",
+			"unknown": "iPhone permission not verified yet.",
+			"notDelivery": "This does not confirm that messages arrive.",
+			"open": "Open notification settings",
+			"openFailed": "Couldn’t open notification settings. Open Settings and find Nightgilt."
+		},
+		"privateTest": {
+			"label": "Private Apple push test",
+			"title": "Apple push diagnostic",
+			"description": "Internal test only. This prepares a device token for Apple’s console. It does not enable message or tap notifications.",
+			"requesting": "Requesting permission…",
+			"prepare": "Prepare Apple push test",
+			"prepared": "The native prompt was opened. Apple delivery remains unverified until a test notification arrives.",
+			"permissionDenied": "Allow Nightgilt notifications in iPhone Settings, then try again.",
+			"openSettings": "Open iPhone Settings",
+			"openSettingsFailed": "Couldn’t open Settings. Open the Settings app, find Nightgilt, and allow notifications.",
+			"noToken": "Apple did not return a device token. Keep Nightgilt open and retry.",
+			"failed": "Could not prepare the Apple push test. Check notification permission in Settings and try again."
+		}
+	},
+	"credits": {
+		"specialThanks": "Особые благодарности",
+		"highlights": {
+			"svelte": "Спасибо {{projectLink}} за великолепный фреймворк для создания интерфейсов!",
+			"svelteKit": "Спасибо {{projectLink}} за великолепный фреймворк для фронтенда!",
+			"tauri": "Спасибо {{projectLink}} за фреймворк для кроссплатформенной разработки!",
+			"photoSwipe": "Спасибо {{projectLink}} за великолепный компонент лайтбокса!",
+			"sveaflet": "Спасибо {{projectLink}} за великолепный компонент карт!",
+			"svelteSonner": "Спасибо {{projectLink}} за великолепный компонент тостов!",
+			"tailwindCss": "Спасибо {{projectLink}} за фреймворк для быстрой стилизации интерфейсов!",
+			"zod": "Спасибо {{projectLink}} за великолепную библиотеку валидации схем!",
+			"shadcnSvelte": "Спасибо {{projectLink}} за портирование великолепного shadcn/ui!",
+			"bitsUi": "Спасибо {{projectLink}} за великолепную библиотеку компонентов для интерфейсов Svelte!",
+			"emblaCarouselSvelte": "Спасибо {{projectLink}} за великолепную библиотеку каруселей изображений!",
+			"phosphorSvelte": "Спасибо {{projectLink}} за предоставление великолепного сета иконок Phosphor Icons!",
+			"vaulSvelte": "Спасибо {{projectLink}} за великолепный компонент шторки!"
+		},
+		"sections": {
+			"webPackages": "Веб-библиотеки",
+			"rustCrates": "Библиотеки Rust",
+			"platformLibraries": "Библиотеки {{platform}}"
+		},
+		"license": "Лицензия {{license}}",
+		"licenseWithVersions": "Лицензия {{license}} · {{versions}}",
+		"suggestEdit": "Предложить правку",
+		"errors": {
+			"loadFailed": "Не удалось загрузить благодарности. Попробуйте еще раз."
+		}
+	},
+	"profile": {
+		"sections": {
+			"photos": "Фото",
+			"basics": "Основное",
+			"about": "Обо мне"
+		},
+		"photos": {
+			"add": "Добавить фото",
+			"upload": "Загрузить фото",
+			"submit": "Добавить в профиль",
+			"dropToAdd": "Отпустите, чтобы добавить фото",
+			"a11y": {
+				"slot": "Фото профиля в ячейке {{slot}}",
+				"slotAwaitingReview": "Фото профиля в ячейке {{slot}}, ожидает модерации",
+				"removeSlot": "Удалить фото профиля из ячейки {{slot}}",
+				"keepSlot": "Вернуть фото профиля в ячейку {{slot}}",
+				"uploading": "Загрузка фото профиля"
+			},
+			"errors": {
+				"dailyLimit": "Вы достигли лимита на новые фото профиля на сегодня",
+				"openPickerFailed": "Не удалось открыть окно для выбора фото",
+				"uploadFailed": "Не удалось загрузить фото",
+				"leftOut": {
+					"title_one": "{{count}} фото не загружено",
+					"title_few": "{{count}} фото не загружено",
+					"title_many": "{{count}} фото не загружено",
+					"description_one": "В профиле может быть до {{count}} фото.",
+					"description_few": "В профиле может быть до {{count}} фото.",
+					"description_many": "В профиле может быть до {{count}} фото.",
+					"title_other": "{{count}} photos left out",
+					"description_other": "A profile holds up to {{count}} photos."
+				}
+			}
+		},
+		"fields": {
+			"displayName": "Отображаемое имя",
+			"age": "Возраст",
+			"showAge": "Показывать мой возраст",
+			"position": "Роль",
+			"showPosition": "Показывать мою роль",
+			"height": "Рост",
+			"weight": "Вес",
+			"bodyType": "Телосложение",
+			"tags": "Теги",
+			"aboutMe": "Обо мне",
+			"gender": "Гендер",
+			"pronouns": "Местоимения",
+			"ethnicity": "Этническая принадлежность",
+			"relationshipStatus": "Статус отношений",
+			"lookingFor": "Ищу",
+			"meetAt": "Встретимся",
+			"acceptNsfwPics": "Принимаю фото NSFW",
+			"tribesImInto": "Типажи, которые мне нравятся",
+			"showTribes": "Показывать мои типажи",
+			"myTribes": "Мои типажи",
+			"hivStatus": "ВИЧ-статус",
+			"lastTested": "Последнее тестирование",
+			"sexualHealthPractices": "Уход за сексуальным здоровьем",
+			"vaccines": "Вакцины"
+		},
+		"placeholders": {
+			"displayName": "Имя видно всем в сетке…",
+			"aboutMe": "Расскажите людям, кто вы и что ищете (не то, чего не ищете)",
+			"searchGenders": "Поиск гендеров…",
+			"searchPronouns": "Поиск местоимений…"
+		},
+		"age": {
+			"unit_one": "год",
+			"unit_few": "года",
+			"unit_many": "лет",
+			"a11y": {
+				"value_one": "{{count}} год",
+				"value_few": "{{count}} года",
+				"value_many": "{{count}} лет",
+				"value_other": "{{count}} years"
+			},
+			"unit_other": "years"
+		},
+		"notSet": "Не выбрано",
+		"combo": {
+			"selected_one": "Выбрано {{count}}/{{max}}",
+			"selected_few": "Выбрано {{count}}/{{max}}",
+			"selected_many": "Выбрано {{count}}/{{max}}",
+			"selectedAtMax_one": "Выбрано {{count}}/{{max}} · удалите какой-нибудь, чтобы добавить новый",
+			"selectedAtMax_few": "Выбрано {{count}}/{{max}} · удалите какой-нибудь, чтобы добавить новый",
+			"selectedAtMax_many": "Выбрано {{count}}/{{max}} · удалите какой-нибудь, чтобы добавить новый",
+			"noMatches": "Нет результатов",
+			"a11y": {
+				"remove": "Удалить «{{label}}»",
+				"removed": "Удалено: {{label}}",
+				"toggleList": "Показать/скрыть список"
+			},
+			"selected_other": "{{count}}/{{max}} selected",
+			"selectedAtMax_other": "{{count}}/{{max}} selected · remove one to add another"
+		},
+		"saved": "Профиль обновлен",
+		"errors": {
+			"loadFailed": "Не удалось загрузить ваш профиль. Попробуйте еще раз.",
+			"saveFailed": "Не удалось сохранить изменения в профиле",
+			"bannedTerms": "Не удалось сохранить — эти слова запрещены",
+			"bannedTermsField": "{{field}}: {{terms}}",
+			"bannedTermsEntries": "{{entries}}; {{entry}}"
+		},
+		"socialPlaceholder": "имя пользователя"
+	}
+}

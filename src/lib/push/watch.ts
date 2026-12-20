@@ -12,7 +12,11 @@ import { loadNotificationCategories } from "./categories.svelte";
 import { watchChatWithdrawals } from "./chat-withdrawals";
 import { routeForDeeplink } from "./deeplink";
 import { fastDeliveryDead } from "./delivery-dead";
-import { fallBackToSlow, recoverRelay } from "./delivery.svelte";
+import {
+	fallBackToSlow,
+	recoverRelay,
+	relaySetupReached,
+} from "./delivery.svelte";
 import {
 	currentFastSource,
 	fastModeOptions,
@@ -24,6 +28,7 @@ import {
 	takePushDeeplink,
 	watchPush,
 } from "./index";
+import { deliversThroughHelperOnIos } from "./ios-delivery.svelte";
 import { reconcileNotifications } from "./notifications.svelte";
 import { whileOpeningPushDeeplink } from "./opening-deeplink";
 import { recheckReadsWhileAway, resyncWhileShown } from "./read-sync";
@@ -41,15 +46,25 @@ export function resumePushDeeplink(): Promise<void> {
 export async function startPushWatch({
 	mayOpen = () => true,
 }: { mayOpen?: () => boolean } = {}): Promise<void> {
+	const openPendingDeeplink = createPushOpener(mayOpen);
+	reopenPushRoute = openPendingDeeplink;
+	if (deliversThroughHelperOnIos()) {
+		await watchPush(({ deeplinkPending, tokenChanged, setupStage }) => {
+			if (deeplinkPending) void openPendingDeeplink();
+			if (tokenChanged) void syncPushToken({ rotated: true });
+			if (setupStage !== null) relaySetupReached(setupStage);
+		});
+		await openPendingDeeplink();
+		return;
+	}
 	if (!pushAvailableHere()) return;
 	onSignOut(releaseRegistration);
 	await watchChatWithdrawals();
-	const openPendingDeeplink = createPushOpener(mayOpen);
-	await watchPush(({ deeplinkPending, tokenChanged }) => {
+	await watchPush(({ deeplinkPending, tokenChanged, setupStage }) => {
 		if (deeplinkPending) void openPendingDeeplink();
 		if (tokenChanged) void syncPushToken({ rotated: true });
+		if (setupStage !== null) relaySetupReached(setupStage);
 	});
-	reopenPushRoute = openPendingDeeplink;
 	await openPendingDeeplink();
 	await reconcileNotifications();
 	await loadNotificationCategories();

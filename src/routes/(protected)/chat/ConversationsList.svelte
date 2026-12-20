@@ -3,16 +3,11 @@
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { onDestroy, onMount, tick } from "svelte";
-	import { SvelteSet } from "svelte/reactivity";
 
 	import {
 		accountEpoch,
 		registerAccountCache,
 	} from "#lib/api/account-caches.ts";
-	import {
-		foldSearchText,
-		matchesConversationSearch,
-	} from "#lib/chat/conversation-search.ts";
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
 	import { LocalHiddenInbox } from "#lib/chat/local-hidden-inbox.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
@@ -39,12 +34,15 @@
 	import ConversationsFilters from "./filters/ConversationsFilters.svelte";
 	import HiddenConversations from "./HiddenConversations.svelte";
 	import { confirmInboxDelete } from "./inbox-delete-confirmation";
+	import { InboxListView } from "./inbox-list-view.svelte.ts";
 	import {
 		focusInboxRowLink,
 		inboxPrimaryCell,
 		inboxRowCells,
 		inboxRowFor,
 	} from "./inbox-row-focus";
+	import InboxSearch from "./InboxSearch.svelte";
+	import InboxTabs from "./InboxTabs.svelte";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
 
@@ -63,38 +61,34 @@
 	const account = accountEpoch();
 	const mobile = below("split");
 	const ios = currentPlatform() === "ios";
-	let search = $state("");
+	const hidden = new LocalHiddenInbox(conversations.ourProfileId);
+	const list = new InboxListView(conversations, hidden);
 	onDestroy(
 		registerAccountCache({
 			reset: () => {
-				search = "";
+				list.search = "";
 				deleteDialogOpen = false;
 				deleteIds = [];
 				exitSelection();
 			},
 		}),
 	);
-	const hidden = new LocalHiddenInbox(conversations.ourProfileId);
 	onMount(() => {
 		void hidden.load();
 	});
 	onDestroy(() => hidden.destroy());
-	const hiddenIds = $derived(
-		new SvelteSet(hidden.entries.map(({ id }) => id)),
+	const inboxEntries = $derived(list.inboxEntries);
+	const searchText = $derived(list.searchText);
+	const visibleEntries = $derived(list.visibleEntries);
+	const showSearchScope = $derived(
+		!!searchText &&
+			!hidden.loading &&
+			!hidden.loadError &&
+			!conversations.loading &&
+			(!conversations.error || conversations.entries.length > 0),
 	);
-	const inboxEntries = $derived(
-		conversations.entries.filter(
-			({ data }) => !hiddenIds.has(data.conversationId),
-		),
-	);
-	const searchText = $derived(foldSearchText(search));
-	const visibleEntries = $derived(
-		!searchText
-			? inboxEntries
-			: inboxEntries.filter(({ data }) =>
-					matchesConversationSearch(data, searchText),
-				),
-	);
+
+	$effect(() => list.watchSavedSearch());
 
 	const mountQueue = new MountQueue();
 
@@ -323,38 +317,6 @@
 	/>
 {/snippet}
 
-{#snippet inboxSearch()}
-	{@const showScope =
-		searchText &&
-		!hidden.loading &&
-		!hidden.loadError &&
-		!conversations.loading &&
-		(!conversations.error || conversations.entries.length > 0)}
-	<input
-		type="search"
-		bind:value={search}
-		aria-label={t("chat.conversations.searchLoaded")}
-		aria-describedby={showScope
-			? "inbox-search-fields inbox-search-scope"
-			: "inbox-search-fields"}
-		placeholder={t("chat.conversations.searchLoaded")}
-		class="mt-2 min-h-11 w-full rounded-lg border border-border bg-secondary px-3 text-base outline-none focus-visible:ring-2"
-	/>
-	<p id="inbox-search-fields" class="mt-1 text-xs text-muted-foreground">
-		{t("chat.conversations.searchFields")}
-	</p>
-	{#if showScope}
-		<p id="inbox-search-scope" class="mt-1 text-xs text-muted-foreground">
-			{t(
-				conversations.nextPage !== null
-					? "chat.conversations.searchPartial"
-					: "chat.conversations.searchComplete",
-				{ count: inboxEntries.length },
-			)}
-		</p>
-	{/if}
-{/snippet}
-
 <div
 	class={[
 		"flex h-full min-h-0 w-full min-w-list-rail flex-col",
@@ -369,7 +331,13 @@
 				>
 					{t("shell.navBar.tabs.inbox")}
 				</h1>
-				{@render inboxSearch()}
+				<InboxTabs bind:view={list.inboxView} />
+				<InboxSearch
+					bind:search={list.search}
+					showScope={showSearchScope}
+					partial={conversations.nextPage !== null}
+					count={inboxEntries.length}
+				/>
 				{#if !searchText}
 					<div class="flex flex-col">
 						<HiddenConversations {hidden} />
@@ -381,7 +349,13 @@
 	{/if}
 	{#if !ios && !selecting}
 		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
-			{@render inboxSearch()}
+			<InboxTabs bind:view={list.inboxView} />
+			<InboxSearch
+				bind:search={list.search}
+				showScope={showSearchScope}
+				partial={conversations.nextPage !== null}
+				count={inboxEntries.length}
+			/>
 			{#if !searchText}<HiddenConversations {hidden} />{/if}
 		</div>
 	{/if}

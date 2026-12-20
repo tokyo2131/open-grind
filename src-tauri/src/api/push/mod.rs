@@ -14,6 +14,8 @@ pub mod ios;
 mod ios_backend;
 #[cfg(test)]
 mod pins;
+#[cfg(any(target_os = "ios", test))]
+mod taps;
 #[cfg(target_os = "ios")]
 mod unsupported;
 
@@ -175,11 +177,13 @@ impl RelayBreak {
 pub enum RelayStop {
 	Unverified,
 	Outdated,
+	ServerChanged,
 }
 
 #[cfg(test)]
 impl RelayStop {
-	pub const ALL: [Self; 2] = [Self::Unverified, Self::Outdated];
+	pub const ALL: [Self; 3] =
+		[Self::Unverified, Self::Outdated, Self::ServerChanged];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,11 +195,33 @@ pub struct RelayStatus {
 	pub stopped: Option<RelayStop>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RelaySetupStage {
+	CheckingServer,
+	WaitingForDistributor,
+	SendingProof,
+	WaitingForProof,
+	WaitingForToken,
+}
+
+#[cfg(test)]
+impl RelaySetupStage {
+	pub const ALL: [Self; 5] = [
+		Self::CheckingServer,
+		Self::WaitingForDistributor,
+		Self::SendingProof,
+		Self::WaitingForProof,
+		Self::WaitingForToken,
+	];
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PushSignal {
 	pub deeplink_pending: bool,
 	pub token_changed: bool,
+	pub setup_stage: Option<RelaySetupStage>,
 }
 
 #[tauri::command]
@@ -568,6 +594,7 @@ mod tests {
 		for (wire, stopped) in [
 			("unverified", RelayStop::Unverified),
 			("outdated", RelayStop::Outdated),
+			("server-changed", RelayStop::ServerChanged),
 		] {
 			assert_eq!(
 				serde_json::from_value::<RelayStatus>(serde_json::json!({

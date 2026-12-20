@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
@@ -11,7 +11,6 @@ vi.mock("#lib/platform/disguise.svelte.ts", () => ({
 	disguiseAvailable: () => disguise.available,
 }));
 
-import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
 import { runningOn } from "#lib/test/platform.ts";
 import SecurityPage from "./+page.svelte";
 
@@ -25,6 +24,7 @@ afterEach(() => {
 
 describe("the Security settings", () => {
 	it("list the discreet app icon and the PIN under no headings", () => {
+		disguise.available = true;
 		render(SecurityPage);
 
 		expect(
@@ -33,32 +33,27 @@ describe("the Security settings", () => {
 		expect(screen.queryAllByRole("heading")).toEqual([]);
 	});
 
-	it.each([
-		{
-			name: "Discreet App Icon",
-			message: "settings.app.discreetAppIcon.unimplemented",
-			issue: 97,
-		},
-	])(
-		"says $name isn’t built yet and links issue $issue without navigating",
-		async ({ name, message, issue }) => {
-			render(SecurityPage);
+	it("leave out the discreet app icon where the system can’t change the icon", () => {
+		render(SecurityPage);
 
-			const followed = await fireEvent.click(
-				screen.getByRole("link", { name }),
-			);
+		expect(
+			screen.getAllByRole("link").map((link) => link.textContent.trim()),
+		).toEqual(["Discreet App Icon", "PIN"]);
+	});
 
-			expect(followed).toBe(false);
-			expect(toast).toHaveBeenCalledExactlyOnceWith(ToastUnimplemented, {
-				componentProps: { message, issue },
-			});
-		},
-	);
+	it("opens the implemented PIN lock settings", () => {
+		render(SecurityPage);
+
+		const pin = screen.getByRole("link", { name: "PIN" });
+		expect(pin.getAttribute("href")).toBe("/settings/app/pin");
+		expect(toast).not.toHaveBeenCalled();
+	});
 
 	it("links to functional PIN settings rather than the unimplemented toast", () => {
 		render(SecurityPage);
-		expect(screen.getByRole("link", { name: "PIN" }).getAttribute("href"))
-			.toBe("/settings/app/pin");
+		expect(
+			screen.getByRole("link", { name: "PIN" }).getAttribute("href"),
+		).toBe("/settings/app/pin");
 		expect(toast).not.toHaveBeenCalled();
 	});
 

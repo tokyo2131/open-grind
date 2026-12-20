@@ -86,7 +86,8 @@
 			"errors": {
 				"failed": "Couldn’t delete account"
 			}
-		}
+		},
+		"unimplemented": "Account settings aren’t implemented yet. Follow the progress in {{issueLink}}."
 	},
 	"privacy": {
 		"showDistance": {
@@ -357,7 +358,7 @@
 				"macos": "The app’s name still shows in the menu bar, notifications and system settings. If the Dock keeps the old icon or name, Command-click it there.",
 				"windows": "The app’s name still shows in Task Manager.",
 				"linux": "The app’s name still shows in task managers.",
-				"ios": "iOS changes the icon only. The app name stays as it is."
+				"ios": "The app’s name still shows under the icon, in notifications and in the App Library."
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
@@ -372,6 +373,12 @@
 				"changeFailed": "Couldn’t change the app icon",
 				"nameTaken": "An app named {{appName}} is already in this folder",
 				"renameNeedsAdmin": "The icon changed, but renaming the app needs an administrator account"
+			},
+			"hideName": {
+				"title": "To hide the name:",
+				"dock": "Move the app to the Dock, which shows no names.",
+				"largeIcons": "On iOS 18 or later, turn on large app icons, which show no names: touch and hold the Home Screen, then tap Edit and Customize.",
+				"hideApp": "On iOS 18 or later, hide the app: touch and hold its icon, tap Require Face ID, then Hide and Require Face ID."
 			}
 		},
 		"pin": {
@@ -465,6 +472,7 @@
 			"relay": {
 				"title": "{{host}} + UnifiedPush",
 				"description": "Free, secure, private service by Open Grind. Needs a UnifiedPush app, such as ntfy.",
+				"selfHostedDescription": "Needs a UnifiedPush app, such as ntfy.",
 				"apple": {
 					"description": "Free, secure, private service by Open Grind.",
 					"privateDescription": "Set up Nightgilt’s independent relay connection for messages and taps through Apple Push Notifications. Pairing does not confirm that alerts arrive.",
@@ -511,7 +519,16 @@
 			"agree": "Agree and continue",
 			"apple": {
 				"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent.",
-				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent."
+				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent.",
+				"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent."
+			},
+			"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation. Turn notifications off anytime to withdraw consent.",
+			"progress": {
+				"checkingServer": "Checking the server…",
+				"waitingForDistributor": "Waiting for your UnifiedPush app…",
+				"sendingProof": "Sending a test notification…",
+				"waitingForProof": "Waiting for the test notification…",
+				"waitingForToken": "Waiting for Google…"
 			}
 		},
 		"addon": {

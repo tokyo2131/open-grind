@@ -21,6 +21,7 @@ import {
 } from "./album-uploads";
 import { albums } from "./albums";
 import {
+	appleSignInFailures,
 	captchaRefusals,
 	linuxOnboarding,
 	onboarding,
@@ -86,6 +87,7 @@ import {
 	touchMessageMenu,
 	unavailableConversation,
 	unsentMessage,
+	unsentOutOfReach,
 } from "./chat-conversation";
 import {
 	collapsedSelection,
@@ -171,6 +173,7 @@ import { profile } from "./profile";
 import {
 	copyProfileId,
 	favoriteFailures,
+	favoriteOutOfReach,
 	favoriteNote,
 	favoriteNoteFailure,
 	profileRefreshFailure,
@@ -269,7 +272,9 @@ import {
 	notificationCategoryFailure,
 	notificationsWithoutPlayServices,
 	relayConsentSheet,
+	relayConsentSheetSelfHosted,
 	relayOutdated,
+	relayServerChanged,
 	relaySetupFailures,
 	relayStopped,
 	relayUnverified,
@@ -339,6 +344,7 @@ export type Scene = {
 	demo?: Partial<ScreenshotScene>;
 	views: [SceneView, ...SceneView[]];
 };
+import { childSafetyReports } from "./child-safety";
 
 export const scenes: Scene[] = [
 	signIn,
@@ -429,6 +435,7 @@ export const scenes: Scene[] = [
 	conversationRefreshFailures,
 	sendingMessage,
 	unsentMessage,
+	unsentOutOfReach,
 	markReadFailure,
 	syncFailure,
 	mediaReplies,
@@ -465,6 +472,8 @@ export const scenes: Scene[] = [
 	hiddenProfile,
 	viewabilityFailures,
 	favoriteFailures,
+	favoriteOutOfReach,
+	childSafetyReports,
 	favoriteNote,
 	favoriteNoteFailure,
 	reportFlow,
@@ -512,10 +521,12 @@ export const scenes: Scene[] = [
 	androidNotifications,
 	notificationsWithoutPlayServices,
 	relayConsentSheet,
+	relayConsentSheetSelfHosted,
 	relaySetupFailures,
 	relayStopped,
 	relayUnverified,
 	relayOutdated,
+	relayServerChanged,
 	notificationCategoryFailure,
 	macosNotifications,
 	iosNotifications,
@@ -578,6 +589,7 @@ export const scenes: Scene[] = [
 	interestRefreshFailures,
 	locationCopy,
 	signInRefusals,
+	appleSignInFailures,
 	captchaRefusals,
 	googleInstall,
 	googlePlayInstall,

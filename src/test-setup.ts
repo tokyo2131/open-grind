@@ -1,5 +1,10 @@
 import { afterAll, vi } from "vitest";
 
+if (typeof RegExp.escape !== "function") {
+	RegExp.escape = (value: string) =>
+		value.replace(/[\\^$*+?.()|[\]{}]/g, "\\$&");
+}
+
 // Node now exposes its own Web Storage globals, so the jsdom runner can leave
 // the Node stores in place. In browser suites use the actual document stores
 // and their Storage prototype, not a process-wide file or a fake storage map.
@@ -65,6 +70,11 @@ if (typeof Element !== "undefined" && !Element.prototype.scrollTo) {
 		if (options?.left !== undefined) this.scrollLeft = options.left;
 		if (options?.top !== undefined) this.scrollTop = options.top;
 	};
+}
+
+// jsdom has no layout, so it has no elementFromPoint: nothing is at any point.
+if (typeof Document !== "undefined" && !Document.prototype.elementFromPoint) {
+	Document.prototype.elementFromPoint = () => null;
 }
 
 // jsdom has no Web Animations either, and svelte/transition drives every

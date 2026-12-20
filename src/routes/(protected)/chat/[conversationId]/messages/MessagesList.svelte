@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from "svelte";
 
+	import { ProfileOutOfReachError } from "#lib/api/api-error.ts";
 	import { promptCopyError } from "#lib/api/error-copy.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { tieredFeature } from "#lib/api/error-urn.ts";
@@ -257,6 +258,7 @@
 			{dayStart}
 			status={message.status}
 			sendFailurePhase={message.sendFailurePhase}
+			outOfReach={message.sendError instanceof ProfileOutOfReachError}
 			onEditFailedText={failedTextAction(message)}
 			{isRead}
 			onVisible={!isOut
@@ -268,6 +270,7 @@
 			onDelete={message.status === "pending"
 				? undefined
 				: ({ fromKeyboard }) => deleteForMe({ message, fromKeyboard })}
+			onRetry={conversationState.resendable(message.messageId)}
 			onReply={delivered && !message.unsent
 				? () => conversationState.setReplyTo(message)
 				: undefined}

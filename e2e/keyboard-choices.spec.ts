@@ -1,7 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { DEV_SERVER_URL } from "../playwright.config";
-import { FIRST_ROUTE_COMPILE_MS, installTauriShim } from "./support/app";
+import {
+	FIRST_ROUTE_COMPILE_MS,
+	installTauriShim,
+	offerDisguises,
+} from "./support/app";
 import {
 	installPersistentAppData,
 	storedPreferences,
@@ -42,28 +46,6 @@ async function expectOneTabStop({
 	expect(await isFocused(stop)).toBe(true);
 	await page.keyboard.press("Shift+Tab");
 	expect(await focusInside(composite)).toBe(false);
-}
-
-async function offerDisguises(page: Page): Promise<void> {
-	await page.addInitScript((presets) => {
-		const internals = (
-			window as unknown as {
-				__TAURI_INTERNALS__: {
-					invoke: (cmd: string, args?: unknown) => Promise<unknown>;
-				};
-			}
-		).__TAURI_INTERNALS__;
-		const shimmed = internals.invoke;
-		internals.invoke = (cmd, args) =>
-			cmd === "disguise_state"
-				? Promise.resolve({
-						available: true,
-						current: "original",
-						presets,
-						renameNeedsAdmin: false,
-					})
-				: shimmed(cmd, args);
-	}, DISGUISE_PRESETS);
 }
 
 test.describe("Language", () => {
@@ -118,20 +100,18 @@ test.describe("Language", () => {
 	test("typing a name moves to it and Enter switches to it", async ({
 		page,
 	}) => {
-		const german = languages(page).getByRole("option", {
-			name: "German Deutsch",
-		});
+		const russian = page.getByRole("option", { name: "Russian Русский" });
 		await languages(page).getByRole("option", { selected: true }).focus();
 
-		await page.keyboard.type("ger");
-		await expect(german).toBeFocused();
-		await expect(german).toHaveAttribute("aria-selected", "false");
+		await page.keyboard.type("rus");
+		await expect(russian).toBeFocused();
+		await expect(russian).toHaveAttribute("aria-selected", "false");
 
 		await page.keyboard.press("Enter");
 
-		await expect(page.locator("html")).toHaveAttribute("lang", "de");
-		await expect(german).toHaveAttribute("aria-selected", "true");
-		await expect(german).toBeFocused();
+		await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+		await expect(russian).toHaveAttribute("aria-selected", "true");
+		await expect(russian).toBeFocused();
 	});
 });
 
@@ -192,7 +172,7 @@ test.describe("Discreet app icon", () => {
 
 	test.beforeEach(async ({ page }) => {
 		await installTauriShim(page, { platform: "macos" });
-		await offerDisguises(page);
+		await offerDisguises(page, { presets: DISGUISE_PRESETS });
 		await page.goto(`${APP_SETTINGS}/discreet-icon`);
 		await icon(page, "Papizza").waitFor({
 			timeout: FIRST_ROUTE_COMPILE_MS,

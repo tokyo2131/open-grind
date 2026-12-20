@@ -20,6 +20,8 @@ targets:
       - path: Sources
       - path: AppIcon
         buildPhase: resources
+      - path: DisguiseIcons
+        buildPhase: resources
       - path: Externals
       - path: open-grind_iOS
       - path: assets
@@ -45,6 +47,54 @@ targets:
           CFBundleAlternateIcons:
             NightIndex:
               CFBundleIconName: NightIndex
+            open-back-door:
+              CFBundleIconFiles: [disguise-open-back-door]
+            navigaitor:
+              CFBundleIconFiles: [disguise-navigaitor]
+            papizza:
+              CFBundleIconFiles: [disguise-papizza]
+            hook-app:
+              CFBundleIconFiles: [disguise-hook-app]
+            bus-sy:
+              CFBundleIconFiles: [disguise-bus-sy]
+            food-amarelo:
+              CFBundleIconFiles: [disguise-food-amarelo]
+            kvirchat:
+              CFBundleIconFiles: [disguise-kvirchat]
+            vibrogym:
+              CFBundleIconFiles: [disguise-vibrogym]
+            taps24:
+              CFBundleIconFiles: [disguise-taps24]
+            sosim-settings:
+              CFBundleIconFiles: [disguise-sosim-settings]
+            cogsoccer:
+              CFBundleIconFiles: [disguise-cogsoccer]
+            cornball:
+              CFBundleIconFiles: [disguise-cornball]
+            twinkies:
+              CFBundleIconFiles: [disguise-twinkies]
+            peaches-online:
+              CFBundleIconFiles: [disguise-peaches-online]
+            myeggplants:
+              CFBundleIconFiles: [disguise-myeggplants]
+            picdictionary:
+              CFBundleIconFiles: [disguise-picdictionary]
+            hayman:
+              CFBundleIconFiles: [disguise-hayman]
+            pasact:
+              CFBundleIconFiles: [disguise-pasact]
+            blow-today:
+              CFBundleIconFiles: [disguise-blow-today]
+            greener:
+              CFBundleIconFiles: [disguise-greener]
+            catfishers:
+              CFBundleIconFiles: [disguise-catfishers]
+            bible:
+              CFBundleIconFiles: [disguise-bible]
+            ultra-calculator:
+              CFBundleIconFiles: [disguise-ultra-calculator]
+            grindle:
+              CFBundleIconFiles: [disguise-grindle]
         CFBundleDisplayName: Nightgilt
         NSFaceIDUsageDescription: Nightgilt uses Face ID to unlock the app.
         CFBundleShortVersionString: &shortVersion 0.5.4
@@ -77,6 +127,7 @@ targets:
       - sdk: CoreGraphics.framework
       - sdk: Metal.framework
       - sdk: MetalKit.framework
+      - sdk: PhotosUI.framework
       - sdk: QuartzCore.framework
       - sdk: Security.framework
       - sdk: UIKit.framework

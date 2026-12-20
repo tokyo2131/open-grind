@@ -59,6 +59,7 @@ export function showStage({
 				if (actionable) onActivate();
 			},
 			onCancel,
+			onClose: offered ? () => dismissStage(component) : undefined,
 		},
 	});
 }
@@ -73,6 +74,27 @@ export function showProblem({ title, body }: { title: string; body?: string }) {
 		duration: 8000,
 		class: CARD_CLASS,
 		componentProps: { icon: SealWarningIcon, tone: "error", title, body },
+	});
+}
+
+export function showInstallFailed({
+	title,
+	href,
+}: {
+	title: string;
+	href: string;
+}): void {
+	toast.custom(ToastCard, {
+		...PLACEMENT,
+		duration: 30000,
+		class: CARD_CLASS,
+		componentProps: {
+			icon: SealWarningIcon,
+			tone: "error",
+			title,
+			body: t("updates.toasts.downloadFromRelease"),
+			onActivate: () => openExternalLink(href),
+		},
 	});
 }
 

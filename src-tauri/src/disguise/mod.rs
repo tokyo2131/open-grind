@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fs;
 use std::path::PathBuf;
-#[cfg(any(not(target_os = "ios"), test))]
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -15,7 +14,6 @@ use tauri::{AppHandle, Wry};
 mod android;
 #[cfg(desktop)]
 pub(crate) mod desktop;
-#[cfg(not(target_os = "ios"))]
 mod icons {
 	include!(concat!(env!("OUT_DIR"), "/disguise_icons.rs"));
 }
@@ -36,13 +34,11 @@ pub(crate) struct Preset {
 	pub name: String,
 }
 
-#[cfg(any(not(target_os = "ios"), test))]
 static PRESETS: LazyLock<Vec<Preset>> = LazyLock::new(|| {
 	serde_json::from_str(include_str!("presets.json"))
 		.expect("presets.json lists every disguise")
 });
 
-#[cfg(not(target_os = "ios"))]
 pub(crate) fn preset(id: &str) -> Option<&'static Preset> {
 	PRESETS.iter().find(|preset| preset.id == id)
 }
@@ -58,13 +54,7 @@ pub(crate) fn icon(preset: &Preset) -> &'static [u8] {
 
 #[tauri::command]
 pub fn disguise_previews() -> HashMap<&'static str, String> {
-	#[cfg(target_os = "ios")]
-	return [
-		(ORIGINAL, include_bytes!("../../gen/apple/AppIcon/AppIcon60x60@2x.png").as_slice()),
-		(ios::INDEX, include_bytes!("../../../contrib/logo/ios/AppIcon.xcassets/NightIndex.appiconset/NightIndex.png").as_slice()),
-	].into_iter().map(|(id, png)| (id, format!("data:image/png;base64,{}", STANDARD.encode(png)))).collect();
-	#[cfg(not(target_os = "ios"))]
-	icons::PREVIEWS
+	let mut previews: HashMap<&'static str, String> = icons::PREVIEWS
 		.iter()
 		.map(|(id, png)| {
 			(
@@ -72,7 +62,18 @@ pub fn disguise_previews() -> HashMap<&'static str, String> {
 				format!("data:image/png;base64,{}", STANDARD.encode(png)),
 			)
 		})
-		.collect()
+		.collect();
+	#[cfg(target_os = "ios")]
+	previews.insert(
+		"night-index",
+		format!(
+			"data:image/png;base64,{}",
+			STANDARD.encode(include_bytes!(
+				"../../../contrib/logo/ios/AppIcon.xcassets/NightIndex.appiconset/NightIndex.png"
+			))
+		),
+	);
+	previews
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -140,7 +141,10 @@ pub async fn disguise_state(
 	#[cfg(desktop)]
 	let (available, current) = (true, desktop::current(&app));
 	#[cfg(target_os = "ios")]
-	let (available, current) = ios::current(&app).await?;
+	let ios::Icons {
+		supported: available,
+		current,
+	} = ios::current(&app).await?;
 	#[cfg(target_os = "macos")]
 	let rename_needs_admin = macos::rename_needs_admin();
 	#[cfg(any(
@@ -156,11 +160,7 @@ pub async fn disguise_state(
 		#[cfg(not(target_os = "ios"))]
 		presets: &PRESETS,
 		#[cfg(target_os = "ios")]
-		presets: if available {
-			ios::PRESETS.as_slice()
-		} else {
-			&[]
-		},
+		presets: if available { &PRESETS } else { &[] },
 		rename_needs_admin,
 	})
 }
@@ -226,10 +226,8 @@ pub async fn disguise_select(
 	id: String,
 	resume: Option<String>,
 ) -> Result<(), DisguiseError> {
-	#[cfg(not(target_os = "ios"))]
-	let supported = preset(&id).is_some();
-	#[cfg(target_os = "ios")]
-	let supported = id == ios::INDEX;
+	let supported = preset(&id).is_some()
+		|| (cfg!(target_os = "ios") && id == "night-index");
 	if id != ORIGINAL && !supported {
 		return Err(DisguiseError::new(format!("unknown disguise {id}")));
 	}
@@ -275,6 +273,35 @@ mod tests {
 		assert_eq!(icons::ICONS.len(), PRESETS.len());
 		for preset in PRESETS.iter() {
 			assert!(!icon(preset).is_empty(), "{}", preset.id);
+		}
+	}
+
+	#[test]
+	fn every_preset_is_an_alternate_icon_of_the_ios_bundle() {
+		let info = include_str!("../../Info.ios.plist");
+		let alternates = info
+			.split_once("<key>CFBundleAlternateIcons</key>")
+			.map(|(_, rest)| rest)
+			.expect("Info.ios.plist lists alternate icons");
+		let icons = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+			.join("gen/apple/DisguiseIcons");
+		for preset in PRESETS.iter() {
+			let file = format!("disguise-{}", preset.id);
+			assert!(
+				alternates.contains(&format!("<key>{}</key>", preset.id)),
+				"{}",
+				preset.id
+			);
+			assert!(
+				alternates.contains(&format!("<string>{file}</string>")),
+				"{file}"
+			);
+			for scale in [2, 3] {
+				assert!(
+					icons.join(format!("{file}@{scale}x.png")).is_file(),
+					"{file}@{scale}x.png"
+				);
+			}
 		}
 	}
 

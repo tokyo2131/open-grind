@@ -6,6 +6,7 @@ import type {
 
 export type MessagePreview = {
 	type: string;
+	senderId?: number | null;
 	text?: string | null;
 	albumId?: number | null;
 	imageHash?: string | null;
@@ -13,11 +14,17 @@ export type MessagePreview = {
 	photoContentReply?: string | null;
 };
 
-export function previewFromMessage(
+function previewFields(
 	message: ApiResponseMessage | QuotedMessage | undefined,
 ): MessagePreview {
 	if (!message)
-		return { type: "", text: null, albumId: null, imageHash: null };
+		return {
+			type: "",
+			text: null,
+			albumId: null,
+			imageHash: null,
+			senderId: null,
+		};
 	switch (message.type) {
 		case "Unsent":
 			return {
@@ -72,6 +79,15 @@ export function previewFromMessage(
 				imageHash: null,
 			};
 	}
+}
+
+export function previewFromMessage(
+	message: ApiResponseMessage | QuotedMessage | undefined,
+): MessagePreview {
+	return {
+		...previewFields(message),
+		senderId: message && "senderId" in message ? message.senderId : null,
+	};
 }
 
 const EXPIRING_VIDEO_TYPES = new Set(["Video", "PrivateVideo"]);

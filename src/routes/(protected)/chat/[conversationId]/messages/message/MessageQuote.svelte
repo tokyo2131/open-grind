@@ -56,7 +56,11 @@
 			{ "p-2": !!children, "px-3 py-1.5": !children },
 		]}
 	>
-		{#if label}{#if canJump}<button
+		{#if label}
+			<span class="sr-only select-none"
+				>{t("chat.message.a11y.inReplyTo")}</span
+			>
+			{#if canJump}<button
 					type="button"
 					data-slot="message-quote-jump"
 					class="line-clamp-1 block max-w-full cursor-pointer rounded-md text-start -outline-offset-2"
@@ -67,7 +71,8 @@
 				>{:else}<span
 					class="line-clamp-1"
 					translate={userText ? "no" : undefined}>{label}</span
-				>{/if}{/if}
+				>{/if}
+		{/if}
 		{@render children?.()}
 	</div>
 </div>

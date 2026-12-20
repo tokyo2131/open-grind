@@ -36,11 +36,13 @@
 	let {
 		open = $bindable(),
 		target,
+		initialReason = null,
 		onBlock,
 		onCloseAutoFocus,
 	}: {
 		open: boolean;
 		target: ReportTarget;
+		initialReason?: ReportReason | null;
 		onBlock?: () => void;
 		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
@@ -140,7 +142,7 @@
 
 	function resetForm(key: string | null) {
 		scope.next();
-		reason = null;
+		reason = initialReason;
 		locations = [
 			...(key === null ? [] : (presetLocations[target.kind] ?? [])),
 		];

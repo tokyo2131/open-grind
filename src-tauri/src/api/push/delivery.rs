@@ -6,10 +6,11 @@ use objc2_foundation::NSBundle;
 use serde::Serialize;
 
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
-pub const OFFICIAL_BUNDLE_IDENTIFIER: &str = "org.opengrind.app";
+pub const BUILT_BUNDLE_IDENTIFIER: &str = env!("OPEN_GRIND_BUNDLE_ID");
 
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
-pub const NIGHTGILT_BUNDLE_IDENTIFIER: &str = "dev.estopia.free-grind.v7ZC5GS4A6N";
+pub const NIGHTGILT_BUNDLE_IDENTIFIER: &str =
+	"dev.estopia.free-grind.v7ZC5GS4A6N";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,9 +21,10 @@ pub enum IosDelivery {
 
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
 pub fn ios_delivery(bundle_identifier: Option<&str>) -> Option<IosDelivery> {
-	match bundle_identifier? {
-		OFFICIAL_BUNDLE_IDENTIFIER => Some(IosDelivery::Direct),
-		_ => Some(IosDelivery::Helper),
+	if bundle_identifier? == BUILT_BUNDLE_IDENTIFIER {
+		Some(IosDelivery::Direct)
+	} else {
+		Some(IosDelivery::Helper)
 	}
 }
 
@@ -31,7 +33,9 @@ fn ios_delivery_with_relay(
 	bundle_identifier: Option<&str>,
 	independent_relay_configured: bool,
 ) -> Option<IosDelivery> {
-	if bundle_identifier == Some(NIGHTGILT_BUNDLE_IDENTIFIER) && independent_relay_configured {
+	if bundle_identifier == Some(NIGHTGILT_BUNDLE_IDENTIFIER)
+		&& independent_relay_configured
+	{
 		return Some(IosDelivery::Direct);
 	}
 	ios_delivery(bundle_identifier)
@@ -69,20 +73,18 @@ mod tests {
 			serde_json::from_str(TAURI_IOS_CONF).unwrap();
 
 		assert_eq!(conf["identifier"], REGISTERED_BUNDLE_IDENTIFIER);
-		assert_eq!(
-			ios_delivery(Some(REGISTERED_BUNDLE_IDENTIFIER)),
-			Some(IosDelivery::Helper)
-		);
+		assert_eq!(conf["identifier"], BUILT_BUNDLE_IDENTIFIER);
 	}
 
 	#[test]
-	fn the_official_bundle_delivers_directly_and_every_other_through_the_helper(
+	fn the_built_bundle_delivers_directly_and_a_resigned_one_through_the_helper(
 	) {
 		assert_eq!(
-			ios_delivery(Some("org.opengrind.app")),
+			ios_delivery(Some(BUILT_BUNDLE_IDENTIFIER)),
 			Some(IosDelivery::Direct)
 		);
-		for other in ["com.example.opengrind", "org.opengrind.app.sideload"] {
+		let resigned = format!("{BUILT_BUNDLE_IDENTIFIER}.ABCDE12345");
+		for other in ["com.example.opengrind", resigned.as_str()] {
 			assert_eq!(ios_delivery(Some(other)), Some(IosDelivery::Helper));
 		}
 		assert_eq!(ios_delivery(None), None);
@@ -90,11 +92,27 @@ mod tests {
 
 	#[test]
 	fn only_the_registered_nightgilt_bundle_can_use_its_independent_relay() {
-		assert_eq!(ios_delivery_with_relay(Some(NIGHTGILT_BUNDLE_IDENTIFIER), true), Some(IosDelivery::Direct));
-		assert_eq!(ios_delivery_with_relay(Some(NIGHTGILT_BUNDLE_IDENTIFIER), false), Some(IosDelivery::Helper));
-		assert_eq!(ios_delivery_with_relay(Some("org.opengrind.app.sideload"), true), Some(IosDelivery::Helper));
-		assert_eq!(ios_delivery_with_relay(Some(OFFICIAL_BUNDLE_IDENTIFIER), false), Some(IosDelivery::Direct));
+		assert_eq!(
+			ios_delivery_with_relay(Some(NIGHTGILT_BUNDLE_IDENTIFIER), true),
+			Some(IosDelivery::Direct)
+		);
+		assert_eq!(
+			ios_delivery_with_relay(Some(NIGHTGILT_BUNDLE_IDENTIFIER), false),
+			ios_delivery(Some(NIGHTGILT_BUNDLE_IDENTIFIER)),
+		);
+		assert_eq!(
+			ios_delivery_with_relay(Some("org.opengrind.app.sideload"), true),
+			Some(IosDelivery::Helper)
+		);
 		assert_eq!(ios_delivery_with_relay(None, true), None);
+	}
+
+	#[test]
+	fn the_app_group_follows_the_built_bundle_identifier() {
+		assert_eq!(
+			push_store::APP_GROUP,
+			format!("group.{BUILT_BUNDLE_IDENTIFIER}")
+		);
 	}
 
 	#[test]

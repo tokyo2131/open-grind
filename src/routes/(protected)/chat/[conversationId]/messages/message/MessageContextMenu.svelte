@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowBendUpLeftIcon from "phosphor-svelte/lib/ArrowBendUpLeftIcon";
+	import ArrowClockwiseIcon from "phosphor-svelte/lib/ArrowClockwiseIcon";
 	import ArrowUUpLeftIcon from "phosphor-svelte/lib/ArrowUUpLeftIcon";
 	import CopyIcon from "phosphor-svelte/lib/CopyIcon";
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
@@ -14,6 +15,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
+	import { screenReaderRunning } from "#lib/platform/screen-reader.svelte.ts";
 
 	let {
 		textContent,
@@ -21,6 +23,7 @@
 		openedByKeyboard = false,
 		onDelete,
 		onUnsend,
+		onRetry,
 		onCopyError,
 		onReply,
 		onReport,
@@ -32,11 +35,15 @@
 		openedByKeyboard?: boolean;
 		onDelete?: () => void;
 		onUnsend?: () => void;
+		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
 		onReport?: () => void;
 		onReact?: (reactionId: number) => void;
 	} = $props();
+
+	// A screen reader keeps the double tap that reacts for itself.
+	const doubleTapTaken = $derived(openedByKeyboard || screenReaderRunning());
 </script>
 
 <ContextMenu {...props}>
@@ -44,10 +51,10 @@
 		{#if reactionAvailable}
 			<span
 				class={[
-					"mt-1 mb-2 block w-45 text-center text-foreground/50 text-shadow-sm",
+					"-mx-1.5 mt-1 mb-2 block text-center text-balance text-foreground/50 contain-inline-size text-shadow-sm",
 					{
-						hidden: openedByKeyboard,
-						"can-hover:hidden": !openedByKeyboard,
+						hidden: doubleTapTaken,
+						"can-hover:hidden": !doubleTapTaken,
 					},
 				]}
 			>
@@ -76,7 +83,7 @@
 					)}
 					class={[
 						"mt-1 mb-2 self-start rounded-full bg-black/80",
-						{ "hidden can-hover:inline-flex": !openedByKeyboard },
+						{ "hidden can-hover:inline-flex": !doubleTapTaken },
 					]}
 					onclick={() => {
 						onReact?.(1);
@@ -119,6 +126,19 @@
 			>
 				<CopyIcon />
 				{t("chat.message.contextMenu.copy")}
+			</Button>
+		{/if}
+		{#if onRetry}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onRetry();
+					props.onClose();
+				}}
+			>
+				<ArrowClockwiseIcon />
+				{t("common.actions.retry")}
 			</Button>
 		{/if}
 		{#if onCopyError}

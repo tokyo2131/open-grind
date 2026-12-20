@@ -64,6 +64,7 @@ import {
 	demoSetHidden,
 } from "./mock/hides";
 import { demoReceivedTaps, demoViews } from "./mock/interest";
+import { demoPhrases } from "./mock/phrases";
 import { profileSeed } from "./mock/profiles";
 import { demoGenders, demoPronouns, demoTags } from "./mock/reference";
 import {
@@ -488,6 +489,45 @@ export function demoRoute({
 	}
 	if (method === "GET" && rawPath === "/v3/places/search") {
 		return ok({ places: [] });
+	}
+	if (rawPath === "/v1/chat/phrases") {
+		if (method === "GET") return ok({ phrases: demoPhrases });
+		if (method === "POST") {
+			const text =
+				typeof body === "object" &&
+				body !== null &&
+				"text" in body &&
+				typeof body.text === "string"
+					? body.text
+					: "";
+			const phrase = {
+				id: `demo-phrase-${demoPhrases.length + 1}`,
+				text,
+				type: "user",
+			};
+			demoPhrases.push(phrase);
+			return ok({ phrase });
+		}
+	}
+	if (
+		method === "DELETE" &&
+		segments[0] === "v3" &&
+		segments[1] === "me" &&
+		segments[2] === "prefs" &&
+		segments[3] === "phrases"
+	) {
+		const id = segments[4] ?? "";
+		const index = demoPhrases.findIndex((phrase) => phrase.id === id);
+		if (index >= 0) demoPhrases.splice(index, 1);
+		return ok({});
+	}
+	if (
+		method === "POST" &&
+		segments[0] === "v4" &&
+		segments[1] === "phrases" &&
+		segments[2] === "frequency"
+	) {
+		return ok({});
 	}
 	if (rawPath === "/v3/me/prefs/settings") {
 		if (method === "PUT") {

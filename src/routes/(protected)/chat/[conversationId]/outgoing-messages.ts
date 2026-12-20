@@ -16,6 +16,7 @@ export type MessageDelivery = {
 	tempId: string;
 	draft: MessageDraft;
 	replyToMessageId?: string;
+	ref: string;
 };
 
 export function pendingMessage({
@@ -123,12 +124,13 @@ export function queueMessageBatch({
 			tempId: message.messageId,
 			draft,
 			replyToMessageId: reply?.messageId,
+			ref: crypto.randomUUID(),
 		});
 	}
 }
 
 export function sendBeforeSuspending(
-	{ draft: { outbound }, replyToMessageId }: MessageDelivery,
+	{ draft: { outbound }, replyToMessageId, ref }: MessageDelivery,
 	row: OptimisticMessage,
 	toUserId: number,
 	epoch: number,
@@ -146,7 +148,12 @@ export function sendBeforeSuspending(
 			// A replacement account must not submit that pending attachment.
 			if (!isAccountEpochCurrent(epoch)) return null;
 			phase = "submission";
-			return await sendMessage({ toUserId, message, replyToMessageId });
+			return await sendMessage({
+				toUserId,
+				message,
+				replyToMessageId,
+				ref,
+			});
 		} catch (error) {
 			if (isAccountEpochCurrent(epoch)) row.sendFailurePhase = phase;
 			throw error;
@@ -179,4 +186,34 @@ export function inboxPreviews({
 			data.conversationId === conversationId &&
 			data.lastActivityTimestamp === timestamp,
 	);
+}
+
+export class Deliveries {
+	readonly #byTempId = new Map<string, MessageDelivery>();
+
+	track(delivery: MessageDelivery): MessageDelivery {
+		this.#byTempId.set(delivery.tempId, delivery);
+		return delivery;
+	}
+
+	retryable(tempId: string): MessageDelivery | undefined {
+		const delivery = this.#byTempId.get(tempId);
+		return delivery?.draft.retryable?.() === false ? undefined : delivery;
+	}
+
+	delivered(tempId: string): void {
+		this.#byTempId.delete(tempId);
+	}
+
+	discard(tempId: string): void {
+		const delivery = this.#byTempId.get(tempId);
+		this.#byTempId.delete(tempId);
+		delivery?.draft.onDiscarded?.();
+	}
+
+	discardFailed(messages: readonly OptimisticMessage[]): void {
+		for (const message of messages) {
+			if (message.status === "error") this.discard(message.messageId);
+		}
+	}
 }

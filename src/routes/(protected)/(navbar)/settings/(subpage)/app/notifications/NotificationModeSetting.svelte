@@ -226,7 +226,7 @@
 			<Item.Content>
 				<Item.Title>
 					{titles[option]}
-					{#if option === "addon"}
+					{#if option === "addon" || (option === "relay" && notificationSettings.playServices === false)}
 						<Badge
 							variant="secondary"
 							class="font-normal text-primary"
@@ -239,6 +239,10 @@
 					{#if independent && option === "relay"}
 						{t(
 							"settings.notifications.mode.relay.apple.privateDescription",
+						)}
+					{:else if option === "relay" && notificationSettings.pushServer?.official === false}
+						{t(
+							"settings.notifications.mode.relay.selfHostedDescription",
 						)}
 					{:else}
 						{t(descriptionKeys[option])}
