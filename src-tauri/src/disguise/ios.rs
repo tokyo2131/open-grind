@@ -29,7 +29,9 @@ fn shown_preset(alternate: Option<String>) -> String {
 	}
 }
 
-fn alternate_icon_name(id: &str) -> Option<&str> {
+// Both names come from the process-lifetime icon registry. The input ID
+// is only for lookup and must not be borrowed into the UIKit callback.
+fn alternate_icon_name(id: &str) -> Option<&'static str> {
 	if id == NIGHT_INDEX {
 		Some(NIGHT_INDEX_ICON)
 	} else {

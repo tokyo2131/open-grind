@@ -57,6 +57,7 @@ const NOTIFICATIONS_KEY: &str = "push-direct.notifications";
 const MODE_KEY: &str = "push-direct.mode";
 const FAST_SOURCE_KEY: &str = "push-direct.fast-source";
 const WAKE_NOTICE_KEY: &str = "push-direct.pause";
+const SERVER_CHANGE_NOTICE_KEY: &str = "push-direct.server-change-notice";
 const WAKE_NOTICE_WAITING: &str = "waiting";
 const WAKE_NOTICE_SHOWN: &str = "noticed";
 const FAST: &str = "fast";
@@ -117,6 +118,10 @@ impl Device for IosDevice {
 
 	fn server(&self) -> Option<PushClient> {
 		configured_client()
+	}
+
+	fn server_url(&self) -> &'static str {
+		active_server().url
 	}
 
 	fn spawner(&self) -> TauriSpawner {
@@ -240,6 +245,18 @@ impl Device for IosDevice {
 			&NSUserDefaults::standardUserDefaults(),
 			WAKE_NOTICE_KEY,
 			stored,
+		);
+	}
+
+	fn server_change_notice(&self) -> bool {
+		NSUserDefaults::standardUserDefaults()
+			.boolForKey(&NSString::from_str(SERVER_CHANGE_NOTICE_KEY))
+	}
+
+	fn save_server_change_notice(&self, pending: bool) {
+		NSUserDefaults::standardUserDefaults().setBool_forKey(
+			pending,
+			&NSString::from_str(SERVER_CHANGE_NOTICE_KEY),
 		);
 	}
 
