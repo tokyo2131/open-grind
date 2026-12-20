@@ -67,11 +67,11 @@
 		{@attach scrollsToTopOnStatusBarTap}
 		{@attach scrollMemory("/settings")}
 	>
-		<div class="flex w-full p-4 pb-nav-clear">
+		<div class="flex w-full p-3 pb-nav-clear">
 			<div
 				class={[
 					"m-auto flex w-full max-w-120 flex-col",
-					{ "me-ios gap-0": ios, "gap-3": !ios },
+					{ "me-ios gap-0": ios, "gap-2": !ios },
 				]}
 				{@attach links.container}
 			>

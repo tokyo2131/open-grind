@@ -326,11 +326,11 @@
 	{#if ios && !selecting}
 		<CollapsingFeedHeader scroller={container} pinned={covered}>
 			<header class="px-4 pt-2 pb-2">
-				<h1
+				<p
 					class="text-ios-large-title leading-tight font-bold tracking-tight"
 				>
 					{t("shell.navBar.tabs.inbox")}
-				</h1>
+				</p>
 				<InboxTabs bind:view={list.inboxView} />
 				<InboxSearch
 					bind:search={list.search}

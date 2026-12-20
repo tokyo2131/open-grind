@@ -6,13 +6,13 @@
 	const hits = $derived(searchSettings(query));
 </script>
 
-<div class="mb-3 flex flex-col gap-2">
+<div class="flex flex-col gap-1">
 	<input
 		type="search"
 		bind:value={query}
 		aria-label={t("settings.me.search")}
 		placeholder={t("settings.me.search")}
-		class="min-h-11 w-full rounded-lg border border-border bg-secondary px-3"
+		class="min-h-9 w-full rounded-lg border border-border bg-secondary px-3"
 	/>
 	{#if hits.length > 0}
 		<ul class="flex flex-col">
