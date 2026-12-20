@@ -51,7 +51,8 @@
 			}
 		},
 		"brandName": "Nightgilt",
-		"projectCredits": "Project links and credits"
+		"projectCredits": "Project links and credits",
+		"search": "Search settings"
 	},
 	"account": {
 		"email": "Эл. почта",
@@ -616,7 +617,8 @@
 					"title_other": "{{count}} photos left out",
 					"description_other": "A profile holds up to {{count}} photos."
 				}
-			}
+			},
+			"takenOnGrindr": "Taken on Grindr"
 		},
 		"fields": {
 			"displayName": "Отображаемое имя",
@@ -687,6 +689,23 @@
 			"bannedTermsField": "{{field}}: {{terms}}",
 			"bannedTermsEntries": "{{entries}}; {{entry}}"
 		},
-		"socialPlaceholder": "имя пользователя"
+		"socialPlaceholder": "имя пользователя",
+		"travel": {
+			"title": "Travel plans",
+			"add": "Add travel plan",
+			"save": "Save travel plan",
+			"edit": "Edit",
+			"delete": "Delete",
+			"findPlace": "Find",
+			"placePlaceholder": "City or place",
+			"start": "Start",
+			"end": "End",
+			"showOnProfile": "Show on profile",
+			"loadFailed": "Couldn’t load travel plans",
+			"saveFailed": "Couldn’t save that travel plan",
+			"deleteFailed": "Couldn’t delete that travel plan",
+			"placeMissing": "No matching place found",
+			"incomplete": "Choose a place and both dates"
+		}
 	}
 }

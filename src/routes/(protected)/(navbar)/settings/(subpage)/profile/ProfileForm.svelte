@@ -68,6 +68,7 @@
 	} from "./profile-photo-order";
 	import ProfileFormSection from "./ProfileFormSection.svelte";
 	import ProfilePicturesUpload from "./ProfilePicturesUpload.svelte";
+	import TravelPlansSection from "./TravelPlansSection.svelte";
 
 	let {
 		profile,
@@ -413,6 +414,10 @@
 				bind:values={form.vaccineIds}
 				options={vaccineOptions}
 			/>
+		</ProfileFormSection>
+
+		<ProfileFormSection title={t("settings.profile.travel.title")}>
+			<TravelPlansSection profileId={ourProfileId} />
 		</ProfileFormSection>
 
 		<ProfileFormSection title={t("common.profileSections.socials")}>

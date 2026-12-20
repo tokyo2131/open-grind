@@ -1121,6 +1121,8 @@ export interface Messages {
 	"profile.topNav.favorite.a11y.remove": undefined;
 	"profile.topNav.favorite.errors.addFailed": undefined;
 	"profile.topNav.favorite.errors.removeFailed": undefined;
+	"profile.travel.hidden": undefined;
+	"profile.travel.title": undefined;
 	"profile.tribe.afterLabel.bear": undefined;
 	"profile.tribe.afterLabel.cleanCut": undefined;
 	"profile.tribe.afterLabel.daddy": undefined;
@@ -1441,6 +1443,7 @@ export interface Messages {
 	"settings.me.profile.errors.loadNameFailed": undefined;
 	"settings.me.profile.viewProfile": undefined;
 	"settings.me.projectCredits": undefined;
+	"settings.me.search": undefined;
 	"settings.me.signOut.description": undefined;
 	"settings.me.signOut.failed": undefined;
 	"settings.me.signOut.title": undefined;
@@ -1585,6 +1588,7 @@ export interface Messages {
 	"settings.profile.photos.errors.openPickerFailed": undefined;
 	"settings.profile.photos.errors.uploadFailed": undefined;
 	"settings.profile.photos.submit": undefined;
+	"settings.profile.photos.takenOnGrindr": undefined;
 	"settings.profile.photos.upload": undefined;
 	"settings.profile.placeholders.aboutMe": undefined;
 	"settings.profile.placeholders.displayName": undefined;
@@ -1595,6 +1599,21 @@ export interface Messages {
 	"settings.profile.sections.basics": undefined;
 	"settings.profile.sections.photos": undefined;
 	"settings.profile.socialPlaceholder": undefined;
+	"settings.profile.travel.add": undefined;
+	"settings.profile.travel.delete": undefined;
+	"settings.profile.travel.deleteFailed": undefined;
+	"settings.profile.travel.edit": undefined;
+	"settings.profile.travel.end": undefined;
+	"settings.profile.travel.findPlace": undefined;
+	"settings.profile.travel.incomplete": undefined;
+	"settings.profile.travel.loadFailed": undefined;
+	"settings.profile.travel.placeMissing": undefined;
+	"settings.profile.travel.placePlaceholder": undefined;
+	"settings.profile.travel.save": undefined;
+	"settings.profile.travel.saveFailed": undefined;
+	"settings.profile.travel.showOnProfile": undefined;
+	"settings.profile.travel.start": undefined;
+	"settings.profile.travel.title": undefined;
 	"settings.setting.errors.saveFailed": undefined;
 	"settings.subpage.titles.account": undefined;
 	"settings.subpage.titles.albums": undefined;

@@ -13,6 +13,7 @@
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
+	import SettingsSearch from "./SettingsSearch.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
 
@@ -77,6 +78,7 @@
 				{#if ios}<h1 class="px-3 pt-2 pb-3 text-2xl font-semibold">
 						{t("shell.navBar.a11y.me")}
 					</h1>{/if}
+				<SettingsSearch />
 				<ProfileLink
 					id={data.ourProfileId}
 					{@attach links.item("profile")}

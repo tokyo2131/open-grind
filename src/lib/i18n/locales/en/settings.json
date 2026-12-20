@@ -28,6 +28,7 @@
 	},
 	"me": {
 		"brandName": "Nightgilt",
+		"search": "Search settings",
 		"projectCredits": "Project links and credits",
 		"profile": {
 			"viewProfile": "View your profile",
@@ -586,8 +587,26 @@
 			"basics": "Basics",
 			"about": "About"
 		},
+		"travel": {
+			"title": "Travel plans",
+			"add": "Add travel plan",
+			"save": "Save travel plan",
+			"edit": "Edit",
+			"delete": "Delete",
+			"findPlace": "Find",
+			"placePlaceholder": "City or place",
+			"start": "Start",
+			"end": "End",
+			"showOnProfile": "Show on profile",
+			"loadFailed": "Couldn’t load travel plans",
+			"saveFailed": "Couldn’t save that travel plan",
+			"deleteFailed": "Couldn’t delete that travel plan",
+			"placeMissing": "No matching place found",
+			"incomplete": "Choose a place and both dates"
+		},
 		"photos": {
 			"add": "Add photos",
+			"takenOnGrindr": "Taken on Grindr",
 			"upload": "Upload photos",
 			"submit": "Add to profile",
 			"dropToAdd": "Drop to add photos",

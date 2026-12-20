@@ -371,8 +371,9 @@ async function demoProfilePhotoUpload(path: string) {
 
 export async function uploadProfilePhoto(
 	media: PickedMedia,
+	takenOnGrindr = false,
 ): Promise<{ mediaHash: string; pending: boolean }> {
-	const path = "/v4/media/upload?takenOnGrindr=false";
+	const path = `/v4/media/upload?takenOnGrindr=${takenOnGrindr}`;
 	const response = __DEMO__
 		? await demoProfilePhotoUpload(path)
 		: await invokeRest("upload_media", {

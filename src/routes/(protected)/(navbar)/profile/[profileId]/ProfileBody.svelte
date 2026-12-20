@@ -44,6 +44,7 @@
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
+	import TravelPlans from "./TravelPlans.svelte";
 
 	let {
 		profileState,
@@ -86,6 +87,7 @@
 		vaccines,
 		sexualHealth: sexualHealthValue,
 		socialNetworks,
+		travelPlans,
 	} = profile}
 	<div
 		class={[
@@ -221,6 +223,11 @@
 				options={healthPracticeLabels}
 			/>
 		</ProfileSection>
+		{#if (travelPlans ?? []).length > 0}
+			<ProfileSection title={t("profile.travel.title")}>
+				<TravelPlans plans={travelPlans ?? []} own={ourProfile} />
+			</ProfileSection>
+		{/if}
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>

@@ -1,4 +1,8 @@
 {
+	"travel": {
+		"title": "Travel plans",
+		"hidden": "Hidden"
+	},
 	"fields": {
 		"lastTested": "Last Tested",
 		"imInto": "I’m Into",

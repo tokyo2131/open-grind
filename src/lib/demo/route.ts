@@ -65,6 +65,7 @@ import {
 } from "./mock/hides";
 import { demoReceivedTaps, demoViews } from "./mock/interest";
 import { demoPhrases } from "./mock/phrases";
+import { demoPlaces } from "./mock/places";
 import { profileSeed } from "./mock/profiles";
 import { demoGenders, demoPronouns, demoTags } from "./mock/reference";
 import {
@@ -87,6 +88,7 @@ import {
 	sceneProfile,
 	screenshotScene,
 } from "./screenshot-scene";
+import { demoTravelRoute } from "./travel-route";
 
 function ok(body: unknown): DemoResponse {
 	return { status: 200, body };
@@ -488,8 +490,10 @@ export function demoRoute({
 		return ok({});
 	}
 	if (method === "GET" && rawPath === "/v3/places/search") {
-		return ok({ places: [] });
+		return ok(demoPlaces());
 	}
+	const travel = demoTravelRoute({ method, rawPath, body, segments });
+	if (travel !== null) return travel;
 	if (rawPath === "/v1/chat/phrases") {
 		if (method === "GET") return ok({ phrases: demoPhrases });
 		if (method === "POST") {
