@@ -283,6 +283,7 @@
 		{#if contextMenuUsed}
 			<ContextMenu.Content
 				class="w-48"
+				side="bottom"
 				onCloseAutoFocus={finishMenuAction}
 			>
 				<ContextMenu.Item onSelect={togglePinned}>

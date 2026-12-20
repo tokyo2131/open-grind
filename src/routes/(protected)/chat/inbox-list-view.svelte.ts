@@ -4,6 +4,7 @@ import {
 	foldSearchText,
 	matchesConversationSearch,
 } from "#lib/chat/conversation-search.ts";
+import { conversationHasOurReply } from "#lib/chat/inbox-replied.ts";
 import { isInboxRequest } from "#lib/chat/inbox-requests.ts";
 import { savedSearchHits } from "#lib/chat/inbox-saved-search.ts";
 import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
@@ -34,11 +35,14 @@ export class InboxListView {
 	}
 
 	get tabEntries() {
-		return this.inboxEntries.filter((entry) =>
-			this.inboxView === "requests"
-				? isInboxRequest(entry, this.#conversations.ourProfileId)
-				: !isInboxRequest(entry, this.#conversations.ourProfileId),
-		);
+		return this.inboxEntries.filter((entry) => {
+			const request = isInboxRequest(
+				entry,
+				this.#conversations.ourProfileId,
+				conversationHasOurReply(entry.data.conversationId),
+			);
+			return this.inboxView === "requests" ? request : !request;
+		});
 	}
 
 	get searchText() {

@@ -325,30 +325,35 @@
 >
 	{#if ios && !selecting}
 		<CollapsingFeedHeader scroller={container} pinned={covered}>
-			<header class="px-4 pt-2 pb-2">
-				<p
-					class="text-ios-large-title leading-tight font-bold tracking-tight"
-				>
-					{t("shell.navBar.tabs.inbox")}
-				</p>
-				<InboxTabs bind:view={list.inboxView} />
-				<InboxSearch
-					bind:search={list.search}
-					showScope={showSearchScope}
-					partial={conversations.nextPage !== null}
-					count={inboxEntries.length}
-				/>
-				{#if !searchText}
-					<div class="flex flex-col">
-						<HiddenConversations {hidden} />
-					</div>
-				{/if}
-			</header>
-			{@render filters(true)}
+			<div class="max-h-[42dvh] overflow-y-auto">
+				<header class="px-4 pt-2 pb-2">
+					<p
+						class="text-ios-large-title leading-tight font-bold tracking-tight"
+					>
+						{t("shell.navBar.tabs.inbox")}
+					</p>
+					<InboxTabs bind:view={list.inboxView} />
+					<InboxSearch
+						bind:search={list.search}
+						showScope={showSearchScope}
+						partial={conversations.nextPage !== null}
+						count={inboxEntries.length}
+					/>
+					{#if !searchText}
+						<div class="flex flex-col">
+							<HiddenConversations {hidden} />
+						</div>
+					{/if}
+				</header>
+				{@render filters(true)}
+			</div>
 		</CollapsingFeedHeader>
 	{/if}
 	{#if !ios && !selecting}
-		<div class="flex shrink-0 flex-col px-4 pt-2 pb-2" inert={covered}>
+		<div
+			class="flex max-h-[42dvh] shrink-0 flex-col overflow-y-auto px-4 pt-2 pb-2"
+			inert={covered}
+		>
 			<InboxTabs bind:view={list.inboxView} />
 			<InboxSearch
 				bind:search={list.search}
@@ -361,7 +366,9 @@
 	{/if}
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		{#if !ios}
-			{@render filters(false)}
+			<div class={[{ hidden: selecting }]}>
+				{@render filters(false)}
+			</div>
 		{/if}
 		{#if !conversations.loading && (conversations.entries.length > 0 || !conversations.error)}
 			<DataRefreshControl
@@ -378,7 +385,7 @@
 			class={[
 				"flex min-h-0 flex-1 scroll-pb-nav-clear-above-safe-area flex-col gap-1 overflow-auto overscroll-contain px-4",
 				{
-					"scroll-pt-header-clear-15 pt-header-clear-15":
+					"scroll-pt-header-clear-17 pt-header-clear-17":
 						!ios && !selecting,
 					"scroll-pt-[calc(var(--selection-bar-height)+var(--bar-content-gap))] pt-[calc(var(--selection-bar-height)+var(--bar-content-gap))]":
 						selecting,

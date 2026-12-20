@@ -1,5 +1,6 @@
 import { registerAccountCache } from "#lib/api/account-caches.ts";
 import { conversationIdFor } from "#lib/chat/conversation-id.ts";
+import { noteConversationReply } from "#lib/chat/inbox-replied.ts";
 import { previewFromMessage } from "#lib/model/messaging/message-preview.ts";
 import {
 	type ApiResponseMessage,
@@ -330,6 +331,8 @@ export function demoConversations({
 				profileId: conv.withId,
 				ourProfileId: demoMeProfileId,
 			});
+			if (conv.messages.some((message) => message.fromMe))
+				noteConversationReply(conversationId);
 			const seed = profileSeed(conv.withId);
 			const photos = photosOf(conv.withId);
 			const latest = threadMessages(conv).at(0);
