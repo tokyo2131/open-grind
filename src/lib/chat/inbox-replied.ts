@@ -1,8 +1,10 @@
+import { SvelteSet } from "svelte/reactivity";
+
 import { registerAccountCache } from "#lib/api/account-caches.ts";
 
 const STORAGE_KEY = "open-grind.inbox-replied";
 
-const replied = new Set<string>(readStored());
+const replied = new SvelteSet<string>(readStored());
 
 registerAccountCache({
 	reset: () => {
