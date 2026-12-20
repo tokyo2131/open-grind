@@ -45,6 +45,7 @@ import {
 import { getConversation } from "./messages";
 import { shareOlderPage } from "./older-page-flight";
 import {
+	Deliveries,
 	inboxPreviews,
 	markFailedMessage,
 	type MessageDelivery,
@@ -88,6 +89,7 @@ export class ConversationState {
 	#conversations: ConversationsState;
 	#releaseActive: () => void;
 	#readReceipts = createReadReceiptQueue(() => this.conversationId);
+	#deliveries = new Deliveries();
 	#unsubscribeReconcile: () => void;
 	readonly dynamicRefresh: DynamicMessagesRefresh;
 
@@ -215,6 +217,7 @@ export class ConversationState {
 		this.#unsubscribeReconcile();
 		this.#readReceipts.destroy();
 		this.dynamicRefresh.destroy();
+		this.#deliveries.discardFailed(this.messages);
 	}
 
 	async #reconcileMessages(): Promise<void> {
@@ -296,6 +299,19 @@ export class ConversationState {
 	retry(): void {
 		if (this.#destroyed) return;
 		void this.#initialLoad();
+	}
+
+	resendable(messageId: string): (() => void) | undefined {
+		const failed = this.messages.find(
+			(message) =>
+				message.messageId === messageId && message.status === "error",
+		);
+		if (!failed || !this.#deliveries.retryable(messageId)) return undefined;
+		return () => {
+			const delivery = this.#deliveries.retryable(messageId);
+			if (!delivery || failed.status !== "error") return;
+			void this.#deliverMessage(delivery);
+		};
 	}
 
 	async #initialLoad(): Promise<void> {
@@ -403,7 +419,7 @@ export class ConversationState {
 					...this.messages,
 				]);
 				this.#updatePreview(message);
-				void this.#deliverMessage(delivery);
+				void this.#deliverMessage(this.#deliveries.track(delivery));
 			},
 		});
 	}
@@ -454,6 +470,7 @@ export class ConversationState {
 			);
 			if (!sent || !current()) return;
 			const msg = findOptimistic();
+			this.#deliveries.delivered(tempId);
 			if (msg) {
 				this.#adoptServerVersion({ message: msg, server: sent });
 			} else {
@@ -473,8 +490,10 @@ export class ConversationState {
 				})
 			)
 				this.#updatePreview();
-			if (sending.messageId === tempId)
+			if (sending.messageId === tempId) {
+				if (!visible) this.#deliveries.discard(tempId);
 				delivery.draft.onFailed?.({ error, visible });
+			}
 			throw error;
 		}
 	}
@@ -540,6 +559,7 @@ export class ConversationState {
 		const index = this.messages.findIndex((m) => m.messageId === messageId);
 		const removed = this.messages[index];
 		if (removed) {
+			this.#deliveries.discard(messageId);
 			this.messages.splice(index, 1);
 			if (previewed) this.#updatePreview();
 			this.#syncCache();

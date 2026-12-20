@@ -52,3 +52,7 @@ export function iosDeliveryStatus(): ProbeState {
 export function deliversDirectlyOnIos(): boolean {
 	return state === "direct";
 }
+
+export function deliversThroughHelperOnIos(): boolean {
+	return state === "helper";
+}

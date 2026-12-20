@@ -27,7 +27,7 @@ pub const PUSH_SERVER: ServerConfig<'static> = ServerConfig {
 	url: "https://push.opengrind.org",
 	anchors: Anchors::Official(OfficialAnchors {
 		attestation_root_sha256: CONFIDENTIAL_SPACE_ROOT_SHA256,
-		approved_digests: &[],
+		approved_digests: &["sha256:34a4bce0073085233cd4c76ec22f2c27f4013bc9a2e8b6f613d389bed11fb6cd"],
 		tokens_from: TOKENS_FROM,
 		project_id: PROJECT_ID,
 	}),
@@ -82,20 +82,27 @@ pub fn nightgilt_server() -> Option<ServerConfig<'static>> {
 	#[cfg(not(feature = "push-e2e"))]
 	{
 		use std::sync::OnceLock;
-		static CONFIG: OnceLock<Option<ServerConfig<'static>>> = OnceLock::new();
+		static CONFIG: OnceLock<Option<ServerConfig<'static>>> =
+			OnceLock::new();
 		let bundle = objc2_foundation::NSBundle::mainBundle()
 			.bundleIdentifier()
 			.map(|id| id.to_string());
 		if cfg!(demo)
-			|| bundle.as_deref() != Some(crate::api::push::delivery::NIGHTGILT_BUNDLE_IDENTIFIER)
+			|| bundle.as_deref()
+				!= Some(crate::api::push::delivery::NIGHTGILT_BUNDLE_IDENTIFIER)
 		{
 			return None;
 		}
-		*CONFIG.get_or_init(|| independent_config(
-			option_env!("TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN").or(option_env!("NIGHTGILT_PUSH_URL")),
-			option_env!("TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT").or(option_env!("NIGHTGILT_PUSH_RELAY_KEY")),
-			option_env!("TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT").or(option_env!("NIGHTGILT_PUSH_VAPID_KEY")),
-		))
+		*CONFIG.get_or_init(|| {
+			independent_config(
+				option_env!("TAURI_NIGHTGILT_PUSH_PUBLIC_ORIGIN")
+					.or(option_env!("NIGHTGILT_PUSH_URL")),
+				option_env!("TAURI_NIGHTGILT_PUSH_RELAY_PUBLIC_POINT")
+					.or(option_env!("NIGHTGILT_PUSH_RELAY_KEY")),
+				option_env!("TAURI_NIGHTGILT_PUSH_VAPID_PUBLIC_POINT")
+					.or(option_env!("NIGHTGILT_PUSH_VAPID_KEY")),
+			)
+		})
 	}
 }
 
@@ -111,19 +118,26 @@ pub fn active_server() -> ServerConfig<'static> {
 #[serde(rename_all = "camelCase")]
 pub struct PushServerLinks {
 	pub host: String,
-	pub privacy_policy: String,
+	pub official: bool,
+	pub privacy_policy: Option<String>,
 }
 
 pub fn links(server: &ServerConfig<'_>) -> PushServerLinks {
 	let root = server.url.trim_end_matches('/');
-	PushServerLinks {
-		host: Url::parse(root)
-			.ok()
-			.and_then(|url| url.host_str().map(str::to_owned))
-			.unwrap_or_else(|| root.to_owned()),
-		privacy_policy: match server.anchors {
-			Anchors::Official(_) => OFFICIAL_PRIVACY_POLICY.to_owned(),
-			Anchors::Custom(_) => format!("{root}/privacy"),
+	let host = Url::parse(root)
+		.ok()
+		.and_then(|url| url.host_str().map(str::to_owned))
+		.unwrap_or_else(|| root.to_owned());
+	match server.anchors {
+		Anchors::Official(_) => PushServerLinks {
+			host,
+			official: true,
+			privacy_policy: Some(OFFICIAL_PRIVACY_POLICY.to_owned()),
+		},
+		Anchors::Custom(_) => PushServerLinks {
+			host,
+			official: false,
+			privacy_policy: Some(format!("{root}/privacy")),
 		},
 	}
 }
@@ -150,17 +164,35 @@ mod tests {
 			"sBy9HAHlgGVxGBS1g_Bh6dQxzKmUzqExNEm_l8hArgo",
 		);
 		let origin = "https://relay.example.net";
-		let configured = independent_config(Some(origin), Some(relay), Some(vapid)).unwrap();
+		let configured =
+			independent_config(Some(origin), Some(relay), Some(vapid)).unwrap();
 		assert!(matches!(configured.anchors, Anchors::Custom(_)));
-		assert_eq!(links(&configured).privacy_policy, "https://relay.example.net/privacy");
-		for url in ["http://relay.example.net", "https://push.opengrind.org", "https://relay.example.net/path", "https://user@relay.example.net", "https://relay.example.net/?x=1", "https://relay.example.net/#x"] {
-			assert!(independent_config(Some(url), Some(relay), Some(vapid)).is_none(), "{url}");
+		assert_eq!(
+			links(&configured).privacy_policy.as_deref(),
+			Some("https://relay.example.net/privacy")
+		);
+		assert!(!links(&configured).official);
+		for url in [
+			"http://relay.example.net",
+			"https://push.opengrind.org",
+			"https://relay.example.net/path",
+			"https://user@relay.example.net",
+			"https://relay.example.net/?x=1",
+			"https://relay.example.net/#x",
+		] {
+			assert!(
+				independent_config(Some(url), Some(relay), Some(vapid))
+					.is_none(),
+				"{url}"
+			);
 		}
 		assert!(independent_config(None, Some(relay), Some(vapid)).is_none());
 		assert!(independent_config(Some(origin), None, Some(vapid)).is_none());
 		assert!(independent_config(Some(origin), Some(relay), None).is_none());
-		assert!(independent_config(Some(origin), Some("bad"), Some(vapid)).is_none());
-		assert!(independent_config(Some(origin), Some(relay), Some("bad")).is_none());
+		assert!(independent_config(Some(origin), Some("bad"), Some(vapid))
+			.is_none());
+		assert!(independent_config(Some(origin), Some(relay), Some("bad"))
+			.is_none());
 	}
 
 	fn custom(url: &str) -> ServerConfig<'_> {
@@ -182,9 +214,11 @@ mod tests {
 			links(&PUSH_SERVER),
 			PushServerLinks {
 				host: "push.opengrind.org".to_owned(),
-				privacy_policy:
+				official: true,
+				privacy_policy: Some(
 					"https://opengrind.org/privacy#push-opengrind-org"
 						.to_owned(),
+				),
 			}
 		);
 	}
@@ -221,8 +255,11 @@ mod tests {
 	#[test]
 	fn the_e2e_build_links_the_policy_on_its_own_server() {
 		assert_eq!(
-			links(&PUSH_SERVER).privacy_policy,
-			format!("{}/privacy", PUSH_SERVER.url.trim_end_matches('/'))
+			links(&PUSH_SERVER).privacy_policy.as_deref(),
+			Some(
+				format!("{}/privacy", PUSH_SERVER.url.trim_end_matches('/'))
+					.as_str()
+			)
 		);
 	}
 
@@ -241,8 +278,10 @@ mod tests {
 			links(&custom("https://relay.example.net:8443/push/")),
 			PushServerLinks {
 				host: "relay.example.net".to_owned(),
-				privacy_policy: "https://relay.example.net:8443/push/privacy"
-					.to_owned(),
+				official: false,
+				privacy_policy: Some(
+					"https://relay.example.net:8443/push/privacy".to_owned(),
+				),
 			}
 		);
 	}
@@ -254,6 +293,7 @@ mod tests {
 			serde_json::to_value(links(&PUSH_SERVER)).unwrap(),
 			serde_json::json!({
 				"host": "push.opengrind.org",
+				"official": true,
 				"privacyPolicy":
 					"https://opengrind.org/privacy#push-opengrind-org",
 			})

@@ -8,6 +8,10 @@ import {
 } from "#lib/api/messaging/chat-media.ts";
 import { uploadRefusalMessage } from "#lib/api/methods.ts";
 import { t } from "#lib/i18n/index.ts";
+import {
+	type ImageTransform,
+	transformImageDataUrl,
+} from "#lib/media/image-transform.ts";
 import { chatMediaMaxLabel } from "#lib/model/messaging/chat-media-limits.ts";
 import {
 	discardStagedMedia,
@@ -17,6 +21,7 @@ import {
 import {
 	type ScreenedMedia,
 	screenMedia,
+	stageFile,
 } from "#lib/platform/media-intake.svelte.ts";
 import { Generation } from "#lib/util/generation.ts";
 import { createSerialQueue } from "#lib/util/serial-queue.ts";
@@ -144,9 +149,50 @@ export class SendMediaOffer {
 					inspection,
 					preview,
 					upload: () => inTurn(() => upload({ media, inspection })),
+					singleUse: media.source === "staged",
 				}),
 			),
 		);
+	}
+
+	async transform(key: string, kind: ImageTransform): Promise<void> {
+		const item = this.items.find((offered) => offered.media.key === key);
+		if (
+			item === undefined ||
+			item.preview === null ||
+			item.inspection.kind !== "photo" ||
+			item.previewing
+		)
+			return;
+		item.previewing = true;
+		try {
+			const next = await transformImageDataUrl(
+				item.preview.dataUrl,
+				kind,
+			);
+			const file = new File([next.blob], "photo.jpg", {
+				type: "image/jpeg",
+			});
+			const media = await stageFile(file);
+			void discardStagedMedia([item.media]);
+			item.media = media;
+			item.inspection = {
+				kind: "photo",
+				size: file.size,
+				width: next.width,
+				height: next.height,
+			};
+			item.preview = {
+				dataUrl: next.dataUrl,
+				width: next.width,
+				height: next.height,
+			};
+		} catch (error) {
+			console.error(error);
+			toast.error(t("chat.composer.sendMedia.errors.transformFailed"));
+		} finally {
+			item.previewing = false;
+		}
 	}
 
 	cancel(): void {

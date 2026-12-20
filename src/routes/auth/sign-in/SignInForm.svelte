@@ -1,24 +1,17 @@
 <script lang="ts">
+	import SiApple from "@icons-pack/svelte-simple-icons/icons/SiApple";
 	import SiFacebook from "@icons-pack/svelte-simple-icons/icons/SiFacebook";
 	import SiGoogle from "@icons-pack/svelte-simple-icons/icons/SiGoogle";
 	import { goto } from "$app/navigation";
 	import { toast } from "svelte-sonner";
 	import z from "zod";
 
+	import { googleSignInMode } from "#lib/api/google-handoff-state.svelte.ts";
 	import { callMethod } from "#lib/api/methods.ts";
 	import {
-		companionDisabled,
-		companionRefused,
-		companionUnavailable,
-		companionUntrusted,
-		disabledCompanionMessage,
 		finishSignIn,
-		refusedCompanionMessage,
 		reportSignInFailure,
-		signInFlowEnded,
-		signInInProgress,
-		signInTimedOut,
-		untrustedCompanionMessage,
+		reportSignInFlowFailure,
 	} from "#lib/api/sign-in.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as Card from "#lib/components/ui/card/index.ts";
@@ -38,58 +31,13 @@
 		RECAPTCHA_HELPER_GUIDE,
 	} from "#lib/updates/manual-install.ts";
 	import RecaptchaHelperDialog from "./RecaptchaHelperDialog.svelte";
-
-	type OauthProvider = "google" | "facebook";
-
-	const oauthProviders: Record<
-		OauthProvider,
-		{
-			method: "sign_in_with_google" | "sign_in_with_facebook";
-			label: string;
-			failures: Record<string, () => void>;
-		}
-	> = {
-		google: {
-			method: "sign_in_with_google",
-			label: "Google",
-			failures: {
-				[companionUnavailable]: () => void goto("/auth/sign-in/google"),
-				[companionDisabled]: () =>
-					toast.error(disabledCompanionMessage()),
-				[companionUntrusted]: () => {
-					toast.error(untrustedCompanionMessage());
-					void goto("/auth/sign-in/google?paste");
-				},
-				[companionRefused]: () => {
-					toast.error(refusedCompanionMessage());
-					void goto("/auth/sign-in/google?paste");
-				},
-			},
-		},
-		facebook: {
-			method: "sign_in_with_facebook",
-			label: "Facebook",
-			failures: {
-				"facebook-dialog-error": () =>
-					toast.error(t("auth.signIn.facebook.errors.dialogError")),
-				"facebook-handoff-refused": () =>
-					toast.error(
-						t("auth.signIn.facebook.errors.handoffRefused"),
-					),
-				"facebook-unverified": () =>
-					toast.error(t("auth.signIn.facebook.errors.unverified")),
-			},
-		},
-	};
-
-	const flowFailures: Record<string, (label: string) => void> = {
-		[signInInProgress]: (label) =>
-			toast.error(
-				t("auth.signIn.errors.inProgress", { provider: label }),
-			),
-		[signInFlowEnded]: () => toast.error(t("auth.signIn.errors.flowEnded")),
-		[signInTimedOut]: () => toast.error(t("auth.signIn.errors.timedOut")),
-	};
+	import {
+		captchaGuideMessageKeys,
+		captchaMessageKey,
+		captchaSignInMessageKeys,
+		type OauthProvider,
+		oauthProviders,
+	} from "./sign-in-form-oauth.ts";
 
 	let email = $state("");
 	let password = $state("");
@@ -115,26 +63,6 @@
 		kind: z.literal("Recaptcha"),
 		message: z.object({ reason: z.string() }),
 	});
-
-	const captchaGuideMessageKeys = {
-		unsupportedPlatform:
-			"auth.signIn.captcha.errors.credentialsOrUnsupportedPlatform",
-		grindrMissing: "auth.signIn.captcha.errors.grindrMissing",
-	} as const satisfies Record<string, PlainMessageKey>;
-
-	const captchaSignInMessageKeys = {
-		addonDisabled: "auth.signIn.captcha.errors.addonDisabled",
-		addonUntrusted: "auth.signIn.captcha.errors.addonUntrusted",
-	} as const satisfies Record<string, PlainMessageKey>;
-
-	function captchaMessageKey(
-		keys: Readonly<Record<string, PlainMessageKey>>,
-		reason: string | undefined,
-	): PlainMessageKey | undefined {
-		return reason !== undefined && Object.hasOwn(keys, reason)
-			? keys[reason]
-			: undefined;
-	}
 
 	let helperDialog: "install" | "manual" | null = $state(null);
 
@@ -250,6 +178,11 @@
 		openExternalLink(manualInstallHref(RECAPTCHA_COMPONENT));
 	}
 
+	function startGoogleSignIn() {
+		if (googleSignInMode() === "window") void goto("/auth/sign-in/google");
+		else void signInWith("google");
+	}
+
 	async function signInWith(provider: OauthProvider) {
 		if (submitting) return;
 		submitting = provider;
@@ -263,9 +196,12 @@
 					provider: label,
 				}),
 				onAuthFailure: (message) => {
-					const handle = failures[message] ?? flowFailures[message];
-					handle?.(label);
-					return handle !== undefined;
+					const handle = failures[message];
+					handle?.();
+					return (
+						handle !== undefined ||
+						reportSignInFlowFailure({ message, provider: label })
+					);
 				},
 			});
 		} finally {
@@ -277,7 +213,9 @@
 <form onsubmit={signIn} class="contents">
 	<Card.Root class="m-auto w-full max-w-sm">
 		<Card.Header>
-			<Card.Title>{t("auth.signIn.heading")}</Card.Title>
+			<Card.Title role="heading" aria-level={1}>
+				{t("auth.signIn.heading")}
+			</Card.Title>
 			<Card.Description>
 				{t("auth.signIn.description")}
 			</Card.Description>
@@ -342,7 +280,7 @@
 				class="w-full"
 				disabled={submitting !== false}
 				aria-busy={submitting === "google"}
-				onclick={() => signInWith("google")}
+				onclick={startGoogleSignIn}
 			>
 				{#if submitting === "google"}
 					<Spinner aria-hidden="true" />
@@ -365,6 +303,21 @@
 					<SiFacebook class="size-4" aria-hidden="true" />
 				{/if}
 				{t("auth.signIn.withFacebook")}
+			</Button>
+			<Button
+				type="button"
+				variant="outline"
+				class="w-full"
+				disabled={submitting !== false}
+				aria-busy={submitting === "apple"}
+				onclick={() => signInWith("apple")}
+			>
+				{#if submitting === "apple"}
+					<Spinner aria-hidden="true" />
+				{:else}
+					<SiApple class="size-4" aria-hidden="true" />
+				{/if}
+				{t("auth.signIn.withApple")}
 			</Button>
 		</Card.Footer>
 	</Card.Root>

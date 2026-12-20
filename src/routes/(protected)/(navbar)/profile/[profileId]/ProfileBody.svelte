@@ -9,6 +9,9 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 	import type { Snippet } from "svelte";
 
+	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
+	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		acceptNSFWPics,
@@ -23,6 +26,7 @@
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
 	import AboutMe from "./AboutMe.svelte";
+	import CreationEstimate from "./CreationEstimate.svelte";
 	import Distance from "./Distance.svelte";
 	import Genders from "./fields/GendersPronouns.svelte";
 	import HivStatusIcon from "./fields/HivStatusIcon.svelte";
@@ -40,6 +44,7 @@
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
+	import TravelPlans from "./TravelPlans.svelte";
 
 	let {
 		profileState,
@@ -48,6 +53,8 @@
 
 	const profile = $derived(profileState.profile);
 	const ourProfile = $derived(profileState.isOurProfile);
+
+	let childSafetyReportOpen = $state(false);
 </script>
 
 {#if profile}
@@ -80,6 +87,7 @@
 		vaccines,
 		sexualHealth: sexualHealthValue,
 		socialNetworks,
+		travelPlans,
 	} = profile}
 	<div
 		class={[
@@ -108,12 +116,25 @@
 			{/snippet}
 		</ProfileSummary>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
-			<div class="mt-2 flex items-center gap-3 text-sm">
+			<div
+				class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm"
+			>
 				{#if sexualPosition !== null && sexualPosition !== undefined}
 					<SexualPosition {sexualPosition} />
 				{/if}
 				<Height {height} {weight} {bodyType} />
 			</div>
+		{/if}
+		{#if !ourProfile && childSafetyReportShown()}
+			<ChildSafetyReportButton
+				class="mt-4"
+				onclick={() => (childSafetyReportOpen = true)}
+			/>
+			<ReportSheet
+				bind:open={childSafetyReportOpen}
+				target={{ kind: "profile", profileId: profile.profileId }}
+				initialReason="UNDERAGE"
+			/>
 		{/if}
 		{#if profileState.rightNowPost !== null}
 			<ProfileRightNowPost
@@ -202,6 +223,11 @@
 				options={healthPracticeLabels}
 			/>
 		</ProfileSection>
+		{#if (travelPlans ?? []).length > 0}
+			<ProfileSection title={t("profile.travel.title")}>
+				<TravelPlans plans={travelPlans ?? []} own={ourProfile} />
+			</ProfileSection>
+		{/if}
 		<ProfileSection title={t("common.profileSections.socials")}>
 			<Socials socials={socialNetworks} />
 		</ProfileSection>
@@ -213,5 +239,6 @@
 				id: String(profileState.profileId),
 			})}
 		</p>
+		<CreationEstimate profileId={profileState.profileId} />
 	</div>
 {/if}

@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const GATED_ACCOUNT = 858049792;
 
 const preferences = vi.hoisted(() => ({
-	preferencesSnapshot: vi.fn(() => ({ showMatureContent: false })),
+	preferencesSnapshot: vi.fn(() => ({
+		showMatureContent: false,
+		blurPhotos: false,
+	})),
 }));
 const session = vi.hoisted(() => ({
 	signedInProfileIdSnapshot: vi.fn<() => number | null>(() => 858049792),
@@ -36,6 +39,7 @@ describe("matureContentCovered", () => {
 		vi.stubEnv("OPEN_GRIND_STORE", "play");
 		preferences.preferencesSnapshot.mockReturnValueOnce({
 			showMatureContent: true,
+			blurPhotos: false,
 		});
 
 		expect(matureContentCovered()).toBe(false);
@@ -55,6 +59,15 @@ describe("matureContentCovered", () => {
 		session.signedInProfileIdSnapshot.mockReturnValueOnce(null);
 
 		expect(matureContentCovered()).toBe(false);
+	});
+
+	it("covers photos when the photo blur setting is on", () => {
+		preferences.preferencesSnapshot.mockReturnValueOnce({
+			showMatureContent: true,
+			blurPhotos: true,
+		});
+
+		expect(matureContentCovered()).toBe(true);
 	});
 
 	it("never covers on any other build", () => {

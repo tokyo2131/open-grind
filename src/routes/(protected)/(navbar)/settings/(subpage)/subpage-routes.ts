@@ -83,6 +83,22 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.subpage.titles.credits",
 		back: "/settings/app",
 	},
+	[`${base}/app/sexual-health`]: {
+		title: "settings.app.sexualHealth.title",
+		back: "/settings/app/privacy",
+	},
+	[`${base}/app/automation`]: {
+		title: "settings.app.automation.title",
+		back: "/settings/app/privacy",
+	},
+	[`${base}/app/backup`]: {
+		title: "settings.app.backup.title",
+		back: "/settings/app/privacy",
+	},
+	[`${base}/app/media-library`]: {
+		title: "settings.app.mediaLibrary.title",
+		back: "/settings/app",
+	},
 	[`${base}/profile`]: {
 		title: "settings.subpage.titles.profile",
 		back: "/settings",

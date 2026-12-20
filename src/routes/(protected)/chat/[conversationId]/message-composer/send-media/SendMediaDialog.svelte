@@ -35,6 +35,7 @@
 
 <script lang="ts">
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
+	import Button from "#lib/components/ui/button/button.svelte";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import SendMediaTile from "./SendMediaTile.svelte";
 
@@ -80,6 +81,38 @@
 				<SendMediaTile {item} {single} />
 			{/each}
 		</div>
+		{#if shown.some((item) => item.inspection.kind === "photo")}
+			<div class="flex shrink-0 justify-center gap-2">
+				<Button
+					type="button"
+					variant="outline"
+					disabled={previewing}
+					onclick={() => {
+						const photo = shown.find(
+							(item) => item.inspection.kind === "photo",
+						);
+						if (photo)
+							void offer.transform(photo.media.key, "flipH");
+					}}
+				>
+					{t("chat.composer.sendMedia.flip")}
+				</Button>
+				<Button
+					type="button"
+					variant="outline"
+					disabled={previewing}
+					onclick={() => {
+						const photo = shown.find(
+							(item) => item.inspection.kind === "photo",
+						);
+						if (photo)
+							void offer.transform(photo.media.key, "rotateCw");
+					}}
+				>
+					{t("chat.composer.sendMedia.rotate")}
+				</Button>
+			</div>
+		{/if}
 		<AlertDialog.Footer class="shrink-0">
 			<AlertDialog.Cancel size="lg" data-autofocus>
 				{t("common.actions.cancel")}

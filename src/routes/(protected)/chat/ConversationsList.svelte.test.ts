@@ -345,7 +345,9 @@ it.each(["ios", "android", "linux"] as const)(
 			"inbox-search-fields",
 		);
 		expect(
-			screen.getByText(/conversation names and latest message previews/),
+			screen.getByText(
+				/conversation names, latest previews, and saved message text/,
+			),
 		).toBeTruthy();
 		const grid = await screen.findByRole("grid", { name: "Inbox" });
 		await fireEvent.input(search, { target: { value: "cafe ole" } });

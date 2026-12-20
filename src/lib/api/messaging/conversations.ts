@@ -23,6 +23,7 @@ export type InboxFilterRequest = {
 	favoritesOnly: boolean;
 	rightNowOnly: boolean;
 	onlineNowOnly: boolean;
+	chemistryOnly?: boolean;
 	distanceMeters: number | null;
 	positions: number[];
 };

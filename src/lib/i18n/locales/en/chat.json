@@ -148,7 +148,9 @@
 	},
 	"message": {
 		"a11y": {
-			"actions": "Message actions"
+			"actions": "Message actions",
+			"you": "You",
+			"inReplyTo": "In reply to"
 		},
 		"status": {
 			"sending": "Sending…",
@@ -156,7 +158,8 @@
 			"attachAgain": "Record or attach it again to retry.",
 			"deliveryUnconfirmed": "Delivery not confirmed",
 			"readAt": "Read {{time}}",
-			"sentAt": "Sent {{time}}"
+			"sentAt": "Sent {{time}}",
+			"notSentOutOfReach": "Not sent: too far away for a free Grindr account"
 		},
 		"failedTextRecovery": {
 			"edit": "Edit failed message",
@@ -255,8 +258,14 @@
 			"emptyInbox": "Your loaded conversations are hidden. Open Hidden conversations to show them again.",
 			"failed": "Could not update hidden conversations. Try again."
 		},
+		"tabs": {
+			"chats": "Chats",
+			"requests": "Requests",
+			"a11y": "Inbox view"
+		},
+		"requestsEmpty": "No message requests in this inbox view.",
 		"searchLoaded": "Search conversations",
-		"searchFields": "Searches loaded conversation names and latest message previews, not full chat history.",
+		"searchFields": "Searches loaded conversation names, latest previews, and saved message text on this device.",
 		"searchPartial_one": "Searching {{count}} loaded conversation. Older conversations may still be available.",
 		"searchPartial_other": "Searching {{count}} loaded conversations. Older conversations may still be available.",
 		"searchComplete_one": "Searching {{count}} conversation in this inbox view.",
@@ -300,7 +309,9 @@
 				"unmute": "Unmute"
 			},
 			"a11y": {
-				"actions": "Conversation actions"
+				"actions": "Conversation actions",
+				"muted": "Muted",
+				"pinned": "Pinned"
 			}
 		},
 		"selectionBar": {
@@ -334,6 +345,7 @@
 	},
 	"filters": {
 		"unread": "Unread",
+		"chemistry": "Chemistry",
 		"a11y": {
 			"favoritesOnly": "Favorites Only",
 			"toolbar": "Conversation filters"
@@ -356,6 +368,16 @@
 		},
 		"a11y": {
 			"send": "Send message"
+		},
+		"phrases": {
+			"open": "Phrases",
+			"empty": "No saved phrases yet.",
+			"placeholder": "Save a phrase",
+			"add": "Save",
+			"delete": "Delete {{text}}",
+			"loadFailed": "Couldn’t load saved phrases",
+			"saveFailed": "Couldn’t save that phrase",
+			"deleteFailed": "Couldn’t delete that phrase"
 		},
 		"attachments": {
 			"a11y": {
@@ -498,8 +520,11 @@
 				"preview": "To send"
 			},
 			"errors": {
-				"previewFailed": "Couldn’t read that photo"
-			}
+				"previewFailed": "Couldn’t read that photo",
+				"transformFailed": "Couldn’t edit that photo"
+			},
+			"flip": "Flip",
+			"rotate": "Rotate"
 		}
 	},
 	"keyboardMedia": {

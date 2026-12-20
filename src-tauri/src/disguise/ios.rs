@@ -1,63 +1,82 @@
-use std::{ffi::c_void, sync::LazyLock};
+use std::cell::Cell;
 
+use block2::RcBlock;
+use objc2_foundation::{NSError, NSString};
+use objc2_ui_kit::UIApplication;
 use tauri::AppHandle;
-use tokio::sync::{oneshot, Mutex};
+use tokio::sync::oneshot;
 
-use super::{DisguiseError, Preset, ORIGINAL};
+use super::{preset, DisguiseError, ORIGINAL};
+use crate::uikit::on_main_thread;
 
-pub(super) const INDEX: &str = "night-index";
-pub(super) static PRESETS: LazyLock<[Preset; 1]> = LazyLock::new(|| {
-	[Preset {
-		id: INDEX.into(),
-		name: "Night Index".into(),
-	}]
-});
+const TAG: &str = "disguise";
+const UNANSWERED: &str = "iOS never answered the icon change";
+const NIGHT_INDEX: &str = "night-index";
+const NIGHT_INDEX_ICON: &str = "NightIndex";
 
-extern "C" {
-	fn og_alternate_icon_status() -> i32;
-	fn og_alternate_icon_select(
-		alternate: bool,
-		context: *mut c_void,
-		done: extern "C" fn(*mut c_void, bool),
-	);
+pub(super) struct Icons {
+	pub supported: bool,
+	pub current: String,
 }
 
-pub(super) async fn current(
-	app: &AppHandle,
-) -> Result<(bool, String), DisguiseError> {
-	let (sender, receiver) = oneshot::channel();
-	app.run_on_main_thread(move || {
-		let _ = sender.send(unsafe { og_alternate_icon_status() });
-	})?;
-	match receiver.await {
-		Ok(status) => Ok((
-			status >= 0,
-			if status == 1 { INDEX } else { ORIGINAL }.into(),
-		)),
-		Err(_) => Err(DisguiseError::new("Could not read the iPhone app icon")),
+fn shown_preset(alternate: Option<String>) -> String {
+	match alternate.as_deref() {
+		Some(NIGHT_INDEX_ICON) => NIGHT_INDEX.to_owned(),
+		Some(id) => preset(id)
+			.map_or(ORIGINAL, |preset| preset.id.as_str())
+			.to_owned(),
+		None => ORIGINAL.to_owned(),
 	}
+}
+
+fn alternate_icon_name(id: &str) -> Option<&str> {
+	if id == NIGHT_INDEX {
+		Some(NIGHT_INDEX_ICON)
+	} else {
+		preset(id).map(|preset| preset.id.as_str())
+	}
+}
+
+pub(super) async fn current(app: &AppHandle) -> Result<Icons, DisguiseError> {
+	let (answer, answered) = oneshot::channel();
+	on_main_thread(app, TAG, move |mtm| {
+		let application = UIApplication::sharedApplication(mtm);
+		let _ = answer.send(Icons {
+			supported: application.supportsAlternateIcons(),
+			current: shown_preset(
+				application.alternateIconName().map(|name| name.to_string()),
+			),
+		});
+	});
+	answered.await.map_err(|_| DisguiseError::new(UNANSWERED))
 }
 
 pub(super) async fn select(
 	app: &AppHandle,
 	id: &str,
 ) -> Result<(), DisguiseError> {
-	static SWITCH: Mutex<()> = Mutex::const_new(());
-	let _switch = SWITCH.lock().await;
-	extern "C" fn completed(context: *mut c_void, success: bool) {
-		let sender =
-			unsafe { Box::from_raw(context.cast::<oneshot::Sender<bool>>()) };
-		let _ = sender.send(success);
-	}
-	let alternate = id == INDEX;
-	let (sender, receiver) = oneshot::channel();
-	app.run_on_main_thread(move || {
-		let context = Box::into_raw(Box::new(sender)).cast::<c_void>();
-		unsafe { og_alternate_icon_select(alternate, context, completed) };
-	})?;
-	if matches!(receiver.await, Ok(true)) {
-		Ok(())
-	} else {
-		Err(DisguiseError::new("iOS could not change the app icon"))
-	}
+	let alternate = alternate_icon_name(id);
+	let (answer, answered) = oneshot::channel::<Result<(), String>>();
+	on_main_thread(app, TAG, move |mtm| {
+		let alternate = alternate.map(NSString::from_str);
+		let answer = Cell::new(Some(answer));
+		let changed = RcBlock::new(move |error: *mut NSError| {
+			let outcome = match unsafe { error.as_ref() } {
+				Some(error) => Err(error.localizedDescription().to_string()),
+				None => Ok(()),
+			};
+			if let Some(answer) = answer.take() {
+				let _ = answer.send(outcome);
+			}
+		});
+		UIApplication::sharedApplication(mtm)
+			.setAlternateIconName_completionHandler(
+				alternate.as_deref(),
+				Some(&changed),
+			);
+	});
+	answered
+		.await
+		.unwrap_or_else(|_| Err(UNANSWERED.to_owned()))
+		.map_err(DisguiseError::Failed)
 }

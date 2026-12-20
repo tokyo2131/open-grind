@@ -28,6 +28,7 @@ describe("previewFromMessage", () => {
 			text: "Nice photo!",
 			imageHash: "photo",
 			albumId: null,
+			senderId: 2,
 		});
 		expect(previewLabel(preview)).toBe("Nice photo!");
 		expect(quoteLabel(preview)).toBe("Nice photo!");
@@ -57,6 +58,7 @@ describe("previewFromMessage", () => {
 			text: "hello",
 			albumId: null,
 			imageHash: null,
+			senderId: 42,
 		});
 	});
 
@@ -83,7 +85,13 @@ describe("previewFromMessage", () => {
 				reactions: [],
 				dynamic: false,
 			}),
-		).toEqual({ type: "Album", text: null, albumId: 7, imageHash: null });
+		).toEqual({
+			type: "Album",
+			text: null,
+			albumId: 7,
+			imageHash: null,
+			senderId: 42,
+		});
 	});
 
 	it.each(["ExpiringAlbum", "ExpiringAlbumV2"] as const)(
@@ -116,6 +124,7 @@ describe("previewFromMessage", () => {
 				text: null,
 				albumId: 9,
 				imageHash: null,
+				senderId: 42,
 			});
 			expect(previewLabel(preview)).toBe("Album");
 		},
@@ -145,6 +154,7 @@ describe("previewFromMessage", () => {
 			text: null,
 			albumId: null,
 			imageHash: null,
+			senderId: 42,
 		});
 		expect(previewLabel(preview)).toBe("Expiring photo");
 	});

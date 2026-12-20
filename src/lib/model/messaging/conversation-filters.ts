@@ -5,6 +5,7 @@ export type ConversationFilterValues = {
 	unread: boolean;
 	online: boolean;
 	rightNow: boolean;
+	chemistry: boolean;
 	distanceMetres: number | null;
 	positions: FilterPositionId[];
 };
@@ -14,6 +15,7 @@ export const defaultConversationFilters: ConversationFilterValues = {
 	unread: false,
 	online: false,
 	rightNow: false,
+	chemistry: false,
 	distanceMetres: null,
 	positions: [],
 };

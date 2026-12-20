@@ -6,6 +6,7 @@
 	import type { VirtualElement } from "@floating-ui/dom";
 	import type { Attachment } from "svelte/attachments";
 
+	import DisplayName from "#lib/components/profile/DisplayName.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatClockTime } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -42,6 +43,7 @@
 
 	let {
 		message,
+		senderName = null,
 		rovingItem,
 		isOut,
 		isRead,
@@ -50,16 +52,19 @@
 		dayStart,
 		status,
 		sendFailurePhase,
+		outOfReach = false,
 		onReact,
 		onDelete,
 		onVisible,
 		onUnsend,
+		onRetry,
 		onCopyError,
 		onEditFailedText,
 		onReply,
 		onReport,
 	}: {
 		message: ApiResponseMessage;
+		senderName?: string | null;
 		rovingItem?: Attachment<HTMLElement>;
 		isOut: boolean;
 		isRead: boolean | null;
@@ -68,10 +73,12 @@
 		dayStart?: number;
 		status?: "sent" | "pending" | "error";
 		sendFailurePhase?: "preparation" | "submission";
+		outOfReach?: boolean;
 		onReact?: (reactionId: number) => void;
 		onDelete?: (handoff: { fromKeyboard: boolean }) => void;
 		onVisible?: () => void;
 		onUnsend?: () => void;
+		onRetry?: () => void;
 		onCopyError?: () => void;
 		onEditFailedText?: () => FailedTextEditResult;
 		onReply?: () => void;
@@ -104,7 +111,7 @@
 	});
 	const hasMenuActions = $derived(
 		textContent !== undefined ||
-			[onReply, onDelete, onUnsend, onCopyError, onReport].some(
+			[onReply, onDelete, onUnsend, onRetry, onCopyError, onReport].some(
 				(action) => action !== undefined,
 			),
 	);
@@ -130,6 +137,7 @@
 	const ACTIONS_GAP_PX = 4;
 
 	const uid = $props.id();
+	const senderId = `${uid}-sender`;
 	const contentId = `${uid}-content`;
 	const statusId = `${uid}-status`;
 
@@ -320,9 +328,13 @@
 		variant="secondary"
 		size="icon-sm"
 		aria-label={t("chat.message.a11y.actions")}
-		aria-describedby={lastInStack || status === "error"
-			? `${contentId} ${statusId}`
-			: contentId}
+		aria-describedby={[
+			senderId,
+			contentId,
+			(lastInStack || status === "error") && statusId,
+		]
+			.filter(Boolean)
+			.join(" ")}
 		aria-haspopup="menu"
 		aria-expanded={contextMenuOpen}
 		class="absolute size-8 -translate-y-1/2 transition-none not-focus-visible:sr-only"
@@ -480,6 +492,13 @@
 					? `translateX(${swipe.deltaX}px)`
 					: undefined}
 			>
+				<span id={senderId} class="sr-only select-none">
+					{#if isOut}
+						{t("chat.message.a11y.you")}
+					{:else}
+						<DisplayName name={senderName} />
+					{/if}
+				</span>
 				{#if hasMenuActions && isOut}
 					{@render actions()}
 				{/if}
@@ -505,11 +524,13 @@
 				{t("chat.message.status.sending")}
 			{:else if status === "error"}
 				<span class="text-destructive">
-					{t(
-						sendFailurePhase === "submission"
-							? "chat.message.status.deliveryUnconfirmed"
-							: "chat.message.status.notSent",
-					)}
+					{outOfReach
+						? t("chat.message.status.notSentOutOfReach")
+						: t(
+								sendFailurePhase === "submission"
+									? "chat.message.status.deliveryUnconfirmed"
+									: "chat.message.status.notSent",
+							)}
 				</span>
 				{#if sendFailurePhase === "preparation"}
 					<span class="block"
@@ -546,6 +567,7 @@
 		onDelete={onDelete &&
 			(() => onDelete({ fromKeyboard: openedByKeyboard }))}
 		{onUnsend}
+		{onRetry}
 		{onCopyError}
 		{onReply}
 		onReport={onReport &&

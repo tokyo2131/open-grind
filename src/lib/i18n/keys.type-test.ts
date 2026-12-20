@@ -108,6 +108,7 @@ expectTypeOf<{
 expectTypeOf<RichKeyWith<{ issueLink: "placeholder" }>>().toEqualTypeOf<
 	| "auth.passwordReset.unimplemented"
 	| "auth.signUp.unimplemented"
+	| "settings.account.unimplemented"
 	| "settings.app.discreetAppIcon.unimplemented"
 	| "settings.app.pin.unimplemented"
 >();

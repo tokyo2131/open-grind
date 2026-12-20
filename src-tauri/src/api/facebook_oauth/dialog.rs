@@ -163,8 +163,13 @@ mod tests {
 
 	#[test]
 	fn the_sign_in_form_explains_every_marker() {
-		let form = include_str!(
-			"../../../../src/routes/auth/sign-in/SignInForm.svelte"
+		let form = concat!(
+			include_str!(
+				"../../../../src/routes/auth/sign-in/SignInForm.svelte"
+			),
+			include_str!(
+				"../../../../src/routes/auth/sign-in/sign-in-form-oauth.ts"
+			),
 		);
 		for marker in [DIALOG_ERROR, HANDOFF_REFUSED, UNVERIFIED] {
 			assert!(

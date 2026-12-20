@@ -47,6 +47,7 @@
 	let uploading = $state<string[]>([]);
 	let adding = $state(false);
 	let sheetOpen = $state(false);
+	let takenOnGrindr = $state(false);
 	const operations = new Generation();
 	let owner = untrack(() => ourProfileId);
 	let available = $state(true);
@@ -226,7 +227,7 @@
 				return;
 			}
 			try {
-				const uploaded = await uploadProfilePhoto(media);
+				const uploaded = await uploadProfilePhoto(media, takenOnGrindr);
 				if (isCurrent()) medias = [...medias, uploaded];
 			} catch (error) {
 				if (!isCurrent()) continue;
@@ -254,6 +255,11 @@
 		}
 	}
 </script>
+
+<label class="mb-2 flex items-center gap-2 text-sm">
+	<input type="checkbox" bind:checked={takenOnGrindr} {disabled} />
+	{t("settings.profile.photos.takenOnGrindr")}
+</label>
 
 <MediaSlotGrid
 	{slots}

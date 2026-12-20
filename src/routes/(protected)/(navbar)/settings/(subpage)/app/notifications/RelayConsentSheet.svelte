@@ -13,6 +13,7 @@
 		dismissRelayConsent,
 	} from "#lib/push/delivery.svelte.ts";
 	import { notificationSettings } from "#lib/push/notification-state.svelte.ts";
+	import type { RelaySetupStage } from "#lib/push/types.ts";
 
 	let { onCloseAutoFocus }: { onCloseAutoFocus: (event: Event) => void } =
 		$props();
@@ -20,12 +21,29 @@
 	const LEARN_MORE_URL = "https://opengrind.org/guides/push-service";
 	const TOAST_GAP_PX = 12;
 
+	const progressKeys = {
+		"checking-server":
+			"settings.notifications.consent.progress.checkingServer",
+		"waiting-for-distributor":
+			"settings.notifications.consent.progress.waitingForDistributor",
+		"sending-proof": "settings.notifications.consent.progress.sendingProof",
+		"waiting-for-proof":
+			"settings.notifications.consent.progress.waitingForProof",
+		"waiting-for-token":
+			"settings.notifications.consent.progress.waitingForToken",
+	} as const satisfies Record<RelaySetupStage, PlainMessageKey>;
+
 	const busy = $derived(notificationSettings.enabling === "relay");
+	const stage = $derived(busy ? notificationSettings.relaySetupStage : null);
 	const host = $derived(notificationSettings.pushServer?.host ?? "");
 	const independent = $derived(
 		currentPlatform() === "ios" &&
 			host !== "" &&
 			host !== "push.opengrind.org",
+	);
+
+	const official = $derived(
+		notificationSettings.pushServer?.official !== false,
 	);
 
 	const bodyKey = $derived.by((): PlainMessageKey => {
@@ -81,47 +99,68 @@
 					{t("settings.notifications.consent.apple.independentBody", {
 						host,
 					})}
+				{:else if !official && currentPlatform() === "ios"}
+					{t("settings.notifications.consent.apple.selfHostedBody", {
+						host,
+					})}
+				{:else if !official}
+					{t("settings.notifications.consent.selfHostedBody", {
+						host,
+					})}
 				{:else}
 					{t(bodyKey)}
 				{/if}
 			</ResponsiveDialog.Description>
-			<p
-				data-slot="relay-consent-links"
-				class="text-sm text-muted-foreground"
-				{@attach anchorToastsToDrawer}
-			>
-				{#if !independent}
+			{#if official || notificationSettings.pushServer?.privacyPolicy}
+				<p
+					data-slot="relay-consent-links"
+					class="text-sm text-muted-foreground"
+					{@attach anchorToastsToDrawer}
+				>
+					{#if !independent}
+						<Link
+							href={LEARN_MORE_URL}
+							class="font-medium text-primary underline underline-offset-2"
+						>
+							{t("common.actions.learnMore")}
+						</Link>
+						<span aria-hidden="true">·</span>
+					{/if}
 					<Link
-						href={LEARN_MORE_URL}
+						href={notificationSettings.pushServer?.privacyPolicy}
 						class="font-medium text-primary underline underline-offset-2"
 					>
-						{t("common.actions.learnMore")}
+						{t("settings.notifications.consent.privacyPolicy")}
 					</Link>
-					<span aria-hidden="true">·</span>
-				{/if}
-				<Link
-					href={notificationSettings.pushServer?.privacyPolicy}
-					class="font-medium text-primary underline underline-offset-2"
-				>
-					{t("settings.notifications.consent.privacyPolicy")}
-				</Link>
-			</p>
+				</p>
+			{/if}
 		</ResponsiveDialog.Header>
 		<ResponsiveDialog.Footer drawerClass="flex-col-reverse">
 			<Button variant="outline" size="lg" onclick={dismissRelayConsent}>
 				{t("common.actions.cancel")}
 			</Button>
-			<Button
-				size="lg"
-				disabled={busy}
-				aria-busy={busy}
-				onclick={() => void agreeToRelay()}
-			>
-				{#if busy}
-					<Spinner aria-hidden="true" />
-				{/if}
-				{t("settings.notifications.consent.agree")}
-			</Button>
+			<div class="flex flex-col">
+				<Button
+					size="lg"
+					disabled={busy}
+					aria-busy={busy}
+					onclick={() => void agreeToRelay()}
+				>
+					{#if busy}
+						<Spinner aria-hidden="true" />
+					{/if}
+					{t("settings.notifications.consent.agree")}
+				</Button>
+				<p
+					data-slot="relay-consent-progress"
+					aria-live="polite"
+					class="w-0 min-w-full text-center text-sm text-muted-foreground"
+				>
+					{#if stage !== null}
+						<span class="block pt-2">{t(progressKeys[stage])}</span>
+					{/if}
+				</p>
+			</div>
 		</ResponsiveDialog.Footer>
 	</ResponsiveDialog.Content>
 </ResponsiveDialog.Root>

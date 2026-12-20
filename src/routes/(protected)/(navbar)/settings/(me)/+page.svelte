@@ -13,6 +13,7 @@
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
+	import SettingsSearch from "./SettingsSearch.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
 
@@ -66,17 +67,18 @@
 		{@attach scrollsToTopOnStatusBarTap}
 		{@attach scrollMemory("/settings")}
 	>
-		<div class="flex w-full p-4 pb-nav-clear">
+		<div class="flex w-full p-3 pb-nav-clear">
 			<div
 				class={[
 					"m-auto flex w-full max-w-120 flex-col",
-					{ "me-ios gap-0": ios, "gap-3": !ios },
+					{ "me-ios gap-0": ios, "gap-2": !ios },
 				]}
 				{@attach links.container}
 			>
 				{#if ios}<h1 class="px-3 pt-2 pb-3 text-2xl font-semibold">
 						{t("shell.navBar.a11y.me")}
 					</h1>{/if}
+				<SettingsSearch />
 				<ProfileLink
 					id={data.ourProfileId}
 					{@attach links.item("profile")}

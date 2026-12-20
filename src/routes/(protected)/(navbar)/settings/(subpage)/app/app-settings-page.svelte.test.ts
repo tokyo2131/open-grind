@@ -46,6 +46,7 @@ const SUBSCREENS = [
 	{ name: "Notifications", href: "/settings/app/notifications" },
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
+	{ name: "Media library", href: "/settings/app/media-library" },
 ];
 const UPDATES = { name: "Updates", href: "/settings/app/updates" };
 const ABOUT = [
@@ -54,11 +55,16 @@ const ABOUT = [
 ];
 
 const fake = updateApiFake();
-const { capabilityApi, linkOpener, helperApi } = vi.hoisted(() => ({
-	capabilityApi: { getUpdateCapability: vi.fn<() => Promise<Capability>>() },
-	linkOpener: { openExternalLink: vi.fn() },
-	helperApi: { helperState: vi.fn<() => Promise<string>>() },
-}));
+const { capabilityApi, linkOpener, helperApi, iosDelivery } = vi.hoisted(
+	() => ({
+		capabilityApi: {
+			getUpdateCapability: vi.fn<() => Promise<Capability>>(),
+		},
+		linkOpener: { openExternalLink: vi.fn() },
+		helperApi: { helperState: vi.fn<() => Promise<string>>() },
+		iosDelivery: { deliversDirectlyOnIos: vi.fn<() => boolean>() },
+	}),
+);
 
 vi.mock("#lib/updates/index.ts", async () => ({
 	...(await import("#lib/updates/types.ts")),
@@ -70,6 +76,12 @@ vi.mock("#lib/platform/link-opener.ts", () => linkOpener);
 vi.mock("#lib/push/helper.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/push/helper.ts")>()),
 	...helperApi,
+}));
+vi.mock("#lib/push/ios-delivery.svelte.ts", async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import("#lib/push/ios-delivery.svelte.ts")
+	>()),
+	...iosDelivery,
 }));
 
 let testing: typeof import("@testing-library/svelte");
@@ -143,6 +155,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	fake.reset();
 	helperApi.helperState.mockResolvedValue("notApplicable");
+	iosDelivery.deliversDirectlyOnIos.mockReturnValue(false);
 });
 
 afterEach(() => {
@@ -224,8 +237,10 @@ describe("the app settings menu", () => {
 
 	it("keeps the Language row in a release build that offers only English", async () => {
 		vi.stubEnv("DEV", false);
+		vi.doMock("#lib/i18n/shipped-files.ts", () => ({ shippedFiles: {} }));
 		const screen = await opened({ capability: FOREIGN_SIGNER });
 		const { locales } = await import("#lib/i18n/index.ts");
+		vi.doUnmock("#lib/i18n/shipped-files.ts");
 
 		expect(locales).toEqual(["en"]);
 		expect(
@@ -280,6 +295,8 @@ describe("the app settings menu", () => {
 				Notifications: notifications,
 				Privacy: "Online status, message reads, profile views",
 				Security: security,
+				"Media library":
+					"See cached photos and videos stored on this device, then clear them.",
 			};
 
 			expect(descriptions()).toEqual(expected);
@@ -305,6 +322,8 @@ describe("the app settings menu", () => {
 			Notifications: "Notification status",
 			Privacy: "Online status, message reads, profile views",
 			Security: "App icon, PIN",
+			"Media library":
+				"See cached photos and videos stored on this device, then clear them.",
 		});
 		expect(
 			screen.getByRole("link", {
@@ -336,6 +355,16 @@ describe("the app settings menu", () => {
 		expect(descriptions()).toMatchObject({ Notifications: "Fast Mode" });
 	}, 60_000);
 
+	it("shows the Notifications row on an iOS build that receives pushes itself", async () => {
+		iosDelivery.deliversDirectlyOnIos.mockReturnValue(true);
+		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
+
+		expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
+		expect(descriptions()).toMatchObject({
+			Notifications: "Push notifications, categories",
+		});
+	}, 60_000);
+
 	it("follows the active locale", async () => {
 		const screen = await opened({ capability: FDROID_BUILD });
 		const titles = screen
@@ -357,7 +386,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(4);
+		expect(described).toHaveLength(5);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

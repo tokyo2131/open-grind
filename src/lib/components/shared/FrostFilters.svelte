@@ -1,4 +1,6 @@
 <script lang="ts">
+	import BackdropBlurFilters from "./BackdropBlurFilters.svelte";
+
 	const PILL_DEVIATIONS = [24, 40];
 	const ROUND_FILTERS = [
 		{ deviation: 8, reach: 1 },
@@ -8,6 +10,7 @@
 	const TILE_REACHES = [...new Set(ROUND_FILTERS.map(({ reach }) => reach))];
 </script>
 
+<BackdropBlurFilters />
 <svg aria-hidden="true" class="pointer-events-none absolute size-0">
 	{#each PILL_DEVIATIONS as deviation (deviation)}
 		<filter

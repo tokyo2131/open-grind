@@ -33,7 +33,7 @@ describe("the onboarding gate on iOS", () => {
 		runningOn("ios");
 	});
 
-	it("opens onboarding on a first launch asking the backend only how pushes are delivered", async () => {
+	it("opens onboarding on a first launch asking the backend how pushes are delivered", async () => {
 		await expect(loadAt("/")).rejects.toMatchObject({
 			status: 303,
 			location: "/onboarding",

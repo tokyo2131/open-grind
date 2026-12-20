@@ -10,6 +10,7 @@ import {
 	setConversationPinned,
 } from "#lib/api/messaging/conversations.ts";
 import { onProfileEdit } from "#lib/api/users/profiles.ts";
+import { applyIncomingAutomation } from "#lib/automation/apply.ts";
 import { RememberedConversationFlags } from "#lib/chat/conversation-flags.ts";
 import { sortConversations } from "#lib/chat/conversation-order.ts";
 import { ConversationReadRequests } from "#lib/chat/conversation-read-requests.ts";
@@ -197,6 +198,11 @@ class ConversationsState {
 			return;
 		}
 		this.#seenMessages.mark(message.messageId);
+		if (isIncoming && !message.unsent)
+			void applyIncomingAutomation({
+				message,
+				ourProfileId: this.ourProfileId,
+			});
 
 		if (entry) {
 			if (counts) entry.data.unreadCount += 1;

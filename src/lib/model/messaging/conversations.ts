@@ -36,6 +36,7 @@ const conversationDataSchema = z.object({
 	preview: z
 		.object({
 			type: z.string(),
+			senderId: z.number().nullish(),
 			text: z.string().nullish(),
 			albumId: z.number().nullish(),
 			imageHash: mediaHashPublicSchema.nullish(),

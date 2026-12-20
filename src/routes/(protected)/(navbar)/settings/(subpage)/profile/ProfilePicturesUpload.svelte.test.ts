@@ -185,6 +185,7 @@ describe("profile pictures upload", () => {
 
 		expect(profiles.uploadProfilePhoto).toHaveBeenCalledExactlyOnceWith(
 			media[0],
+			false,
 		);
 		expect(cleanupMedia.discardStagedMedia).toHaveBeenCalledExactlyOnceWith(
 			media.slice(1),

@@ -1,4 +1,3 @@
-// Adapted from Open Grind Governance (MIT); see LICENSE.
 const BUTTON_HEIGHT_PX = 32;
 const BUTTON_LINE_PX = 20;
 const BUTTON_LINE_PAD_PX = 8;
@@ -18,10 +17,6 @@ function restHeightFor(textRemPx: number): number {
 export class RestRow {
 	height = $state(restHeightFor(DEFAULT_TEXT_REM_PX));
 
-	get buttonHeight(): number {
-		return this.height - REST_GAP_PX * 2;
-	}
-
 	#textRemPx = $state(DEFAULT_TEXT_REM_PX);
 
 	follow(open: () => boolean): void {
@@ -30,7 +25,7 @@ export class RestRow {
 			const gauge = document.createElement("div");
 			gauge.ariaHidden = "true";
 			gauge.style.cssText =
-				"position: fixed; visibility: hidden; pointer-events: none; width: 0; height: var(--text-rem, 1rem)";
+				"position: fixed; visibility: hidden; pointer-events: none; width: 0; height: var(--text-rem)";
 			document.body.append(gauge);
 			const observer = new ResizeObserver(() => {
 				this.#textRemPx = gauge.offsetHeight || DEFAULT_TEXT_REM_PX;

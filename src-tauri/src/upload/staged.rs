@@ -87,6 +87,27 @@ impl StagedMedia {
 	pub fn discard_all(&self) -> io::Result<()> {
 		ignore_missing(fs::remove_dir_all(&self.0))
 	}
+
+	pub fn stats(&self) -> io::Result<(usize, u64)> {
+		let mut items = 0;
+		let mut bytes = 0;
+		let entries = match fs::read_dir(&self.0) {
+			Ok(entries) => entries,
+			Err(error) if error.kind() == io::ErrorKind::NotFound => {
+				return Ok((0, 0));
+			}
+			Err(error) => return Err(error),
+		};
+		for entry in entries {
+			let entry = entry?;
+			let meta = entry.metadata()?;
+			if meta.is_file() {
+				items += 1;
+				bytes += meta.len();
+			}
+		}
+		Ok((items, bytes))
+	}
 }
 
 fn ignore_missing(removed: io::Result<()>) -> io::Result<()> {

@@ -41,6 +41,10 @@ const TITLES: Record<string, string> = {
 	"/app/discreet-icon": "Discreet App Icon",
 	"/app/updates": "Updates",
 	"/app/credits": "Credits & Licenses",
+	"/app/sexual-health": "Sexual health",
+	"/app/automation": "Automation rules",
+	"/app/backup": "Account backup",
+	"/app/media-library": "Media library",
 	"/profile": "Edit Profile",
 };
 

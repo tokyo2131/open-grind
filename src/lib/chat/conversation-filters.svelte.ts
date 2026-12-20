@@ -15,6 +15,7 @@ export function inboxFilterRequest(
 		favoritesOnly: values.favorites,
 		rightNowOnly: values.rightNow,
 		onlineNowOnly: values.online,
+		...(values.chemistry ? { chemistryOnly: true } : {}),
 		distanceMeters: values.distanceMetres,
 		positions: [...values.positions],
 	};

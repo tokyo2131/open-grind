@@ -28,6 +28,7 @@
 	},
 	"me": {
 		"brandName": "Nightgilt",
+		"search": "Search settings",
 		"projectCredits": "Project links and credits",
 		"profile": {
 			"viewProfile": "View your profile",
@@ -86,7 +87,8 @@
 			"errors": {
 				"failed": "Couldn’t delete account"
 			}
-		}
+		},
+		"unimplemented": "Account settings aren’t implemented yet. Follow the progress in {{issueLink}}."
 	},
 	"privacy": {
 		"showDistance": {
@@ -357,7 +359,7 @@
 				"macos": "The app’s name still shows in the menu bar, notifications and system settings. If the Dock keeps the old icon or name, Command-click it there.",
 				"windows": "The app’s name still shows in Task Manager.",
 				"linux": "The app’s name still shows in task managers.",
-				"ios": "iOS changes the icon only. The app name stays as it is."
+				"ios": "The app’s name still shows under the icon, in notifications and in the App Library."
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
@@ -372,6 +374,12 @@
 				"changeFailed": "Couldn’t change the app icon",
 				"nameTaken": "An app named {{appName}} is already in this folder",
 				"renameNeedsAdmin": "The icon changed, but renaming the app needs an administrator account"
+			},
+			"hideName": {
+				"title": "To hide the name:",
+				"dock": "Move the app to the Dock, which shows no names.",
+				"largeIcons": "On iOS 18 or later, turn on large app icons, which show no names: touch and hold the Home Screen, then tap Edit and Customize.",
+				"hideApp": "On iOS 18 or later, hide the app: touch and hold its icon, tap Require Face ID, then Hide and Require Face ID."
 			}
 		},
 		"pin": {
@@ -424,7 +432,78 @@
 				"enteredCount_other": "{{count}} PIN digits entered"
 			}
 		},
-		"privacyPolicy": "Privacy policy"
+		"privacyPolicy": "Privacy policy",
+		"blurPhotos": {
+			"title": "Blur photos",
+			"description": "Cover other people’s photos until you choose to show them."
+		},
+		"sexualHealth": {
+			"title": "Sexual health",
+			"summary": "Track PrEP doses, encounters, tests and appointments on this device. This is a personal log, not medical advice.",
+			"locked": "Unlock Nightgilt to open the sexual-health tracker.",
+			"scheme": "PrEP scheme",
+			"daily": "Daily",
+			"onDemand": "On demand (2-1-1)",
+			"category": "Entry type",
+			"dose": "Dose",
+			"encounter": "Encounter",
+			"test": "Test",
+			"appointment": "Appointment",
+			"doseRole": "Dose step",
+			"loading": "Loading dose",
+			"plus24": "24-hour follow-up",
+			"plus48": "48-hour follow-up",
+			"note": "Optional note",
+			"add": "Save entry",
+			"empty": "No entries yet.",
+			"remove": "Remove",
+			"exportIcs": "Export appointments",
+			"status": {
+				"protected": "Recent doses suggest you are in a covered window.",
+				"building": "Keep logging doses to complete this course.",
+				"unprotected": "No current covered window from the doses logged here.",
+				"unknown": "Log a dose to estimate a covered window."
+			}
+		},
+		"automation": {
+			"title": "Automation rules",
+			"summary": "Local rules can block, mute or tap back when an incoming message matches keywords. Nothing is sent to another server.",
+			"name": "Rule name",
+			"keywords": "Keywords, comma separated",
+			"action": "Action",
+			"block": "Block",
+			"mute": "Mute",
+			"tap": "Tap back",
+			"add": "Add rule",
+			"remove": "Remove",
+			"empty": "No automation rules yet.",
+			"any": "Any message"
+		},
+		"backup": {
+			"title": "Account backup",
+			"summary": "Export or restore a ZIP of local settings, saved places, phrases, sexual-health entries and automation rules.",
+			"export": "Export backup",
+			"import": "Import backup",
+			"exported": "Backup exported.",
+			"invalid": "That file isn’t a Nightgilt backup.",
+			"imported_one": "Restored {{count}} backup section.",
+			"imported_other": "Restored {{count}} backup sections."
+		},
+		"mediaLibrary": {
+			"title": "Media library",
+			"summary": "See cached photos and videos stored on this device, then clear them.",
+			"refresh": "Refresh",
+			"clear": "Clear media cache",
+			"loadFailed": "Couldn’t read media storage.",
+			"clearFailed": "Couldn’t clear media storage.",
+			"bytes": "{{size}} B",
+			"kilobytes": "{{size}} KB",
+			"megabytes": "{{size}} MB",
+			"cached_one": "{{count}} cached item",
+			"cached_other": "{{count}} cached items",
+			"staged_one": "{{count}} staged item",
+			"staged_other": "{{count}} staged items"
+		}
 	},
 	"notifications": {
 		"unsupported": "Notifications aren’t supported on this platform yet.",
@@ -465,6 +544,7 @@
 			"relay": {
 				"title": "{{host}} + UnifiedPush",
 				"description": "Free, secure, private service by Open Grind. Needs a UnifiedPush app, such as ntfy.",
+				"selfHostedDescription": "Needs a UnifiedPush app, such as ntfy.",
 				"apple": {
 					"description": "Free, secure, private service by Open Grind.",
 					"privateDescription": "Set up Nightgilt’s independent relay connection for messages and taps through Apple Push Notifications. Pairing does not confirm that alerts arrive.",
@@ -511,7 +591,16 @@
 			"agree": "Agree and continue",
 			"apple": {
 				"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent.",
-				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent."
+				"independentBody": "The relay at {{host}} processes your Grindr notifications in readable form before encrypting them for delivery through Apple. Notifications may reveal your sexual orientation. Apple processes delivery in the US. Only continue if you trust this relay operator. Turn off notifications anytime to withdraw consent.",
+				"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent."
+			},
+			"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation. Turn notifications off anytime to withdraw consent.",
+			"progress": {
+				"checkingServer": "Checking the server…",
+				"waitingForDistributor": "Waiting for your UnifiedPush app…",
+				"sendingProof": "Sending a test notification…",
+				"waitingForProof": "Waiting for the test notification…",
+				"waitingForToken": "Waiting for Google…"
 			}
 		},
 		"addon": {
@@ -569,8 +658,26 @@
 			"basics": "Basics",
 			"about": "About"
 		},
+		"travel": {
+			"title": "Travel plans",
+			"add": "Add travel plan",
+			"save": "Save travel plan",
+			"edit": "Edit",
+			"delete": "Delete",
+			"findPlace": "Find",
+			"placePlaceholder": "City or place",
+			"start": "Start",
+			"end": "End",
+			"showOnProfile": "Show on profile",
+			"loadFailed": "Couldn’t load travel plans",
+			"saveFailed": "Couldn’t save that travel plan",
+			"deleteFailed": "Couldn’t delete that travel plan",
+			"placeMissing": "No matching place found",
+			"incomplete": "Choose a place and both dates"
+		},
 		"photos": {
 			"add": "Add photos",
+			"takenOnGrindr": "Taken on Grindr",
 			"upload": "Upload photos",
 			"submit": "Add to profile",
 			"dropToAdd": "Drop to add photos",

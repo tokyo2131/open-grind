@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use tauri::Manager;
 use tokio::time::Instant;
 
+use crate::api::client::replacement_device;
 use crate::api::session_recovery::another_account_signed_in;
 use crate::error::AppError;
 use crate::media::MediaProxy;
@@ -180,6 +181,18 @@ pub async fn sign_in_with_facebook(
 }
 
 #[tauri::command]
+pub async fn sign_in_with_apple(
+	app: tauri::AppHandle,
+	state: tauri::State<'_, AppState>,
+	media: tauri::State<'_, MediaProxy>,
+) -> Result<SignInResult, AppError> {
+	let code = super::apple_oauth::fetch_apple_authorization_code(&app).await?;
+	let _one_at_a_time = end_existing_session(&app, &state, &media).await?;
+	let result = state.client()?.sign_in_with_apple(&code).await?;
+	Ok(SignInResult::from(result))
+}
+
+#[tauri::command]
 pub async fn refresh_session(
 	state: tauri::State<'_, AppState>,
 	geohash: Option<String>,
@@ -306,6 +319,7 @@ async fn forget_session<R: tauri::Runtime>(
 			tracing::warn!("[chat-archive] sign-out cleanup was incomplete");
 		}
 		super::facebook_oauth::forget_sign_in_profile(app).await;
+		super::apple_oauth::forget_sign_in_profile(app).await;
 		crate::upload::staged::discard_all(app);
 	}
 	result
@@ -332,7 +346,7 @@ pub(crate) async fn forget_account(
 	SigningKeyStorage::delete();
 	media.forget_everything().await;
 
-	let new_device = grindr::DeviceInfo::generate();
+	let new_device = replacement_device(client).await;
 	if let Err(e) = DeviceStorage::save(&new_device) {
 		tracing::error!(
 			"[auth] could not persist rotated device info on sign out: {e}"
@@ -466,7 +480,8 @@ mod tests {
 	#[test]
 	fn ending_a_session_forgets_the_account_and_moves_to_a_new_device() {
 		crate::storage::test_support::with_file_store(|_| {
-			let old_device = grindr::DeviceInfo::generate();
+			let mut old_device = grindr::DeviceInfo::generate();
+			old_device.set_language("fr", "FR");
 			let credentials = grindr::Credentials {
 				email: "user@example.com".to_owned(),
 				profile_id: Some("42".to_owned()),
@@ -514,6 +529,7 @@ mod tests {
 			assert!(SigningKeyStorage::load().unwrap().is_none());
 			let stored = DeviceStorage::load().unwrap().expect("a new device");
 			assert_ne!(stored.device_id, old_device.device_id);
+			assert_eq!(stored.accept_language, "fr-FR");
 			assert_eq!(
 				runtime.block_on(client.current_device()).device_id,
 				stored.device_id
