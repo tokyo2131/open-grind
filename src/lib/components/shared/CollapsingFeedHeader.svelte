@@ -122,12 +122,18 @@
 			anchor = top;
 		}
 		element.addEventListener("scroll", scroll, { passive: true });
-		element.addEventListener("touchstart", touchStart, { passive: true });
-		element.addEventListener("touchmove", touchMove, { passive: true });
+		element.addEventListener("touchstart", touchStart, {
+			passive: true,
+			capture: true,
+		});
+		element.addEventListener("touchmove", touchMove, {
+			passive: true,
+			capture: true,
+		});
 		return () => {
 			element.removeEventListener("scroll", scroll);
-			element.removeEventListener("touchstart", touchStart);
-			element.removeEventListener("touchmove", touchMove);
+			element.removeEventListener("touchstart", touchStart, true);
+			element.removeEventListener("touchmove", touchMove, true);
 		};
 	});
 </script>

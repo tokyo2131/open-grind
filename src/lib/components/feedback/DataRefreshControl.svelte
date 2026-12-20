@@ -398,7 +398,10 @@
 	<Button
 		size="sm"
 		class="min-w-25"
-		style="pointer-events: {pointerEvents};"
+		style="pointer-events: {pointerEvents}; height: {Math.max(
+			32,
+			restRow.height - 24,
+		)}px;"
 		tabindex={buttonShown ? undefined : -1}
 		aria-disabled={busy || undefined}
 		aria-busy={busy || undefined}

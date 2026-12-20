@@ -87,6 +87,7 @@
 </script>
 
 <PageTitle page={t(routed.label)} />
+<h1 class="sr-only">{t("common.sections.interest")}</h1>
 {@render children()}
 <Tabs.Root activationMode="manual" bind:value={() => routed.href, selectTab}>
 	{#snippet child({ props })}

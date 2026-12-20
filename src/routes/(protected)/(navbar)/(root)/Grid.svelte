@@ -125,6 +125,25 @@
 
 	if (revealedProfileId !== null) gridState.keyboardStop = revealedProfileId;
 
+	export function revealFocused(): void {
+		const focused = document.activeElement;
+		if (!(focused instanceof HTMLElement) || gridElement === null) return;
+		const cell = focused.closest('a[href^="/profile/"]');
+		if (!(cell instanceof HTMLElement) || !gridElement.contains(cell))
+			return;
+		const index = profileIds.findIndex(
+			(profileId) =>
+				cell.getAttribute("href") === `/profile/${profileId}`,
+		);
+		const scroller = nearestScrollableAncestor(gridElement);
+		if (index < 0 || !(scroller instanceof HTMLElement)) return;
+		scroller.scrollTop = revealedGridScrollTop({
+			scroller,
+			savedTop: scroller.scrollTop,
+			index,
+		});
+	}
+
 	const roving = new RovingFocusState({
 		keys: () => profileIds,
 		orientation: "grid",

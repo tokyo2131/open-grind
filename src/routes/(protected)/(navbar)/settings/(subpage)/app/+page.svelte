@@ -142,7 +142,7 @@
 	<Item.Media class="size-9 rounded-lg bg-secondary text-secondary-foreground"
 		><SettingsGlyph {kind} /></Item.Media
 	>
-	<Item.Content class="max-cramped:min-w-0">
+	<Item.Content class="min-w-0">
 		<Item.Title
 			id={id && `${id}-title`}
 			class="inline-block max-w-full min-w-0 truncate"

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate } from "$app/navigation";
-	import { tick, untrack } from "svelte";
+	import { flushSync, tick, untrack } from "svelte";
 
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
@@ -100,7 +100,13 @@
 		});
 		directionAnchor = next.anchor;
 		settleUntil = next.settleUntil;
-		if (headerHidden !== next.hidden) headerHidden = next.hidden;
+		if (headerHidden !== next.hidden) {
+			headerHidden = next.hidden;
+			if (!next.hidden) {
+				flushSync();
+				grid?.revealFocused();
+			}
+		}
 	}
 
 	function returnToTop() {

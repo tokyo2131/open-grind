@@ -40,6 +40,7 @@ export function installSystemTextSize(): () => void {
 			applied = percent;
 			root.style.setProperty("text-size-adjust", `${percent}%`);
 			root.style.setProperty("-webkit-text-size-adjust", `${percent}%`);
+			root.style.setProperty("--text-scale", String(percent / 100));
 			root.dataset.systemTextScale = String(percent / 100);
 			root.dataset.textScaleTier = textScaleTier(percent / 100);
 			remeasureScreenChrome();
@@ -62,6 +63,7 @@ export function installSystemTextSize(): () => void {
 		if (applied !== undefined) {
 			root.style.removeProperty("text-size-adjust");
 			root.style.removeProperty("-webkit-text-size-adjust");
+			root.style.removeProperty("--text-scale");
 			delete root.dataset.systemTextScale;
 			delete root.dataset.textScaleTier;
 		}

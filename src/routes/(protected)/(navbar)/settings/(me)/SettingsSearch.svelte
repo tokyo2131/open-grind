@@ -2,6 +2,13 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { searchSettings } from "#lib/settings/settings-search.ts";
 
+	let {
+		...attributes
+	}: Omit<
+		import("svelte/elements").HTMLAttributes<HTMLInputElement>,
+		"type"
+	> = $props();
+
 	let query = $state("");
 	const hits = $derived(searchSettings(query));
 </script>
@@ -13,6 +20,7 @@
 		aria-label={t("settings.me.search")}
 		placeholder={t("settings.me.search")}
 		class="min-h-9 w-full rounded-lg border border-border bg-secondary px-3"
+		{...attributes}
 	/>
 	{#if hits.length > 0}
 		<ul class="flex flex-col">
