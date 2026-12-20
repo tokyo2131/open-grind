@@ -154,7 +154,7 @@ test("selection mode takes the filters bar away and gives it back", async ({
 	await expect(star).toBeVisible();
 	expect(await unreachable()).toBe(false);
 	const restingPadding = await scrollerPaddingTop(page)();
-	expect(restingPadding).toBe("60px");
+	expect(restingPadding).toBe("68px");
 
 	await page.locator(CONVERSATION_LINK).first().click({ button: "right" });
 

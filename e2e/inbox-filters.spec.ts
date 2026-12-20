@@ -8,10 +8,10 @@ const CONVERSATION_LINK = 'a[href^="/chat/1"]';
 const HENRY = "/chat/100009:123456000";
 const THEO = "/chat/100006:123456000";
 const JAMES = "/chat/100001:123456000";
-const PABLO = "/chat/100777:123456000";
 const JACK = "/chat/100250:123456000";
 const NAMELESS = "/chat/100333:123456000";
 const BEAR = "/chat/100002:123456000";
+const PABLO = "/chat/100777:123456000";
 
 const EVERY_CONVERSATION = [HENRY, THEO, JAMES, PABLO, JACK, NAMELESS, BEAR];
 
@@ -236,7 +236,7 @@ test("the filter bar scrolls sideways without growing taller", async ({
 	await openInbox(page);
 
 	const scroller = page.locator('[data-slot="conversations-scroller"]');
-	await expect(scroller).toHaveCSS("padding-top", "60px");
+	await expect(scroller).toHaveCSS("padding-top", "68px");
 
 	const resting = await filterRow(page);
 	expect(resting, "the filter bar should overflow sideways").not.toBeNull();
@@ -249,5 +249,5 @@ test("the filter bar scrolls sideways without growing taller", async ({
 		.poll(() => rightEdgeOf(page, "Position"))
 		.toBeLessThanOrEqual(VIEWPORT_WIDTH);
 	expect(await filterRow(page)).toEqual(resting);
-	await expect(scroller).toHaveCSS("padding-top", "60px");
+	await expect(scroller).toHaveCSS("padding-top", "68px");
 });

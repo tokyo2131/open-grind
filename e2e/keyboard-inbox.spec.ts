@@ -23,6 +23,7 @@ const MAX_TAB_PRESSES = 30;
 const ME = 123456000;
 const CONVERSATIONS_MODULE_URL =
 	"/src/lib/chat/conversations-context.svelte.ts";
+const INBOX_REPLIED_MODULE_URL = "/src/lib/chat/inbox-replied.ts";
 const LATER_CONVERSATIONS = 12;
 
 function scroller(page: Page): Locator {
@@ -112,8 +113,9 @@ async function tabIntoList(page: Page): Promise<void> {
 
 async function addLaterConversations(page: Page): Promise<string> {
 	return page.evaluate(
-		async ({ module, me, count }) => {
+		async ({ module, repliedModule, me, count }) => {
 			const { getOrCreateConversationsState } = await import(module);
+			const { noteConversationReply } = await import(repliedModule);
 			const conversations = getOrCreateConversationsState(me);
 			const template = conversations.entries.at(-1);
 			let last = "";
@@ -123,12 +125,14 @@ async function addLaterConversations(page: Page): Promise<string> {
 				};
 				last = `${900000 + copy}:${me}`;
 				later.data.conversationId = last;
+				noteConversationReply(last);
 				conversations.entries.push(later);
 			}
 			return last;
 		},
 		{
 			module: CONVERSATIONS_MODULE_URL,
+			repliedModule: INBOX_REPLIED_MODULE_URL,
 			me: ME,
 			count: LATER_CONVERSATIONS,
 		},

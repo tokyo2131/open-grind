@@ -54,6 +54,7 @@ test("iPhone permission and relay enrolment remain separate after returning from
 				case "push_server":
 					return {
 						host: "relay.example.net",
+						official: false,
 						privacyPolicy: "https://relay.example.net/privacy",
 					};
 				case "push_relay_status":

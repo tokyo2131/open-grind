@@ -89,7 +89,7 @@ test.describe("in a Windows contrast theme", () => {
 		});
 		const tabs = page.getByRole("navigation", { name: "Main" });
 		expect(
-			await fill(tabs.getByRole("link", { name: /^Interest/ })),
+			await fill(tabs.getByRole("link", { name: /^Activity/ })),
 		).not.toBe(await fill(tabs.getByRole("link", { name: "Browse" })));
 	});
 

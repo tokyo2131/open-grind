@@ -304,7 +304,7 @@ test.describe("the quick filter bars", () => {
 	}) => {
 		await openInbox(page);
 		const toolbar = inboxFilters(page);
-		await expectVisibleArrowLoop({ page, toolbar, count: 6 });
+		await expectVisibleArrowLoop({ page, toolbar, count: 7 });
 		const online = toolbar.getByRole("button", { name: "Online" });
 		await online.focus();
 		await expectOneTabStop({ page, toolbar, stop: online });

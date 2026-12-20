@@ -61,7 +61,7 @@ test.describe("every screen has one main landmark", () => {
 
 test.describe("every screen has one main heading", () => {
 	for (const { path, name } of [
-		{ path: "/settings", name: "Me" },
+		{ path: "/settings", name: "You" },
 		{ path: "/settings/app", name: "App Settings" },
 		{ path: "/interest/taps", name: "Interest" },
 		{ path: "/chat", name: "Inbox" },

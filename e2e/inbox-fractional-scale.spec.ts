@@ -8,6 +8,7 @@ const WINDOW = { width: 420, height: 800 };
 const ME = 123456000;
 const CONVERSATIONS_MODULE_URL =
 	"/src/lib/chat/conversations-context.svelte.ts";
+const INBOX_REPLIED_MODULE_URL = "/src/lib/chat/inbox-replied.ts";
 const SCROLLER = '[data-slot="conversations-scroller"]';
 const PLACEHOLDER = '[data-slot="conversation-placeholder"]';
 const ROW = '[data-slot="conversation-row"]';
@@ -43,8 +44,16 @@ test("a conversation still waiting to mount takes up exactly the height of its r
 		.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 
 	const waiting = await page.evaluate(
-		async ({ module, me, count, placeholderSelector, rowSelector }) => {
+		async ({
+			module,
+			repliedModule,
+			me,
+			count,
+			placeholderSelector,
+			rowSelector,
+		}) => {
 			const { getOrCreateConversationsState } = await import(module);
+			const { noteConversationReply } = await import(repliedModule);
 			const conversations = getOrCreateConversationsState(me);
 			const placeholders = new Promise<
 				{ position: number; height: number }[]
@@ -75,12 +84,14 @@ test("a conversation still waiting to mount takes up exactly the height of its r
 					data: { conversationId: string };
 				};
 				later.data.conversationId = `${900000 + copy}:${me}`;
+				noteConversationReply(later.data.conversationId);
 				conversations.entries.push(later);
 			}
 			return placeholders;
 		},
 		{
 			module: CONVERSATIONS_MODULE_URL,
+			repliedModule: INBOX_REPLIED_MODULE_URL,
 			me: ME,
 			count: LATER_CONVERSATIONS,
 			placeholderSelector: PLACEHOLDER,

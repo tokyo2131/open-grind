@@ -14,7 +14,9 @@ const TOAST = "[data-sonner-toast]";
 test.describe.configure({ timeout: 180_000 });
 
 const subpageTitle = (page: Page) =>
-	page.getByRole("navigation", { name: "Page" }).locator("span");
+	page
+		.getByRole("navigation", { name: "Page" })
+		.getByRole("heading", { level: 1 });
 
 const subscreen = (row: string) =>
 	APP_SUBSCREENS.find((candidate) => candidate.row === row)!;
@@ -41,6 +43,7 @@ test("App Settings lists Language, the subscreens, the privacy policy and the cr
 			"Notifications Push notifications, categories",
 			"Privacy Online status, message reads, profile views",
 			"Security App icon & name, PIN",
+			"Media library See cached photos and videos stored on this device, then clear them.",
 			"Privacy policy",
 			"Credits & Licenses",
 		]);
@@ -90,11 +93,17 @@ test("Privacy holds the online status, read receipt, profile view and GIPHY swit
 	}
 });
 
-test("Security links to the PIN screen and explains the unavailable icon", async ({ page }) => {
+test("Security links to the PIN screen and explains the unavailable icon", async ({
+	page,
+}) => {
 	await openAppSubscreen(page, subscreen("Security"));
 	await expect(subpageTitle(page)).toHaveText("Security");
-	await page.getByRole("link", { name: "Discreet App Icon", exact: true }).click();
-	await expect(page.locator(TOAST).getByRole("link", { name: "#97" })).toBeVisible();
+	await page
+		.getByRole("link", { name: "Discreet App Icon", exact: true })
+		.click();
+	await expect(
+		page.locator(TOAST).getByRole("link", { name: "#97" }),
+	).toBeVisible();
 	expect(await pathname(page)).toBe(`${APP_SETTINGS}/security`);
 	await page.getByRole("link", { name: "PIN", exact: true }).click();
 	await expect(page).toHaveURL(/\/settings\/app\/pin$/);

@@ -571,10 +571,13 @@ test.describe("composer geometry", () => {
 					'[data-slot="message-composer"]',
 				)!;
 				const field = composer.querySelector("textarea")!;
+				const row = composer.querySelector(
+					'[data-slot="message-composer-field"]',
+				)!;
 				const fieldRect = field.getBoundingClientRect();
 				return {
 					field: fieldRect.height,
-					buttons: [...composer.querySelectorAll("button")].map(
+					buttons: [...row.querySelectorAll("button")].map(
 						(button) => {
 							const rect = button.getBoundingClientRect();
 							return {

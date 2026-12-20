@@ -58,7 +58,6 @@ const KBD = '[data-slot="kbd"]';
 const SUGGESTIONS_GROUP =
 	'[data-slot="command-group"][data-value="suggestions"]';
 const COMMAND_EMPTY = '[data-slot="command-empty"]';
-const COMPOSER_BUTTON = '[data-slot="message-composer"] button';
 const EMPTY_TITLE = '[data-slot="empty-title"]';
 const MAP_SEARCH = '[data-slot="map-controls"] input';
 const ACCOUNT_STATUS_MODULE_URL = "/src/lib/api/account-status-state.svelte.ts";
@@ -345,7 +344,10 @@ test("a GIF message, the GIPHY prompt and the GIFs and stickers sheet render onl
 	await page.keyboard.press("Escape");
 	await expect(prompt).toBeHidden();
 
-	await page.locator(COMPOSER_BUTTON).first().click();
+	await page
+		.locator('[data-slot="message-composer-field"] button')
+		.first()
+		.click();
 	const sheet = page.locator(DRAWER);
 	const consent = sheet.locator(GIPHY_CONSENT_NOTE);
 	await consent.waitFor();
