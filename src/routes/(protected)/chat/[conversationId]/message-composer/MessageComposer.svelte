@@ -266,17 +266,6 @@
 	{#if replyTo}
 		<ComposerReplyPreview message={replyTo} onCancel={onCancelReply} />
 	{/if}
-	{#if !recording}
-		<ComposerPhrases
-			{disabled}
-			onInsert={(text) => {
-				takeTypedText(
-					textContent.trim() ? `${textContent.trim()} ${text}` : text,
-				);
-				textInput?.focus({ preventScroll: true });
-			}}
-		/>
-	{/if}
 	<div
 		id={statusId}
 		role="status"
@@ -298,88 +287,103 @@
 			bind:ref={commandPanel}
 		/>
 	{/if}
-	<div
-		data-slot="message-composer-field"
-		class={[
-			"relative h-full w-full rounded-composer bg-popover bg-linear-to-r",
-			{
-				"from-input/50 to-input/50": !disabled,
-				"from-input/25 to-input/25": disabled,
-			},
-		]}
-	>
-		<div class={fadedWhileRecording} inert={recording}>
-			<ComposerStickersTrigger
-				bind:ref={stickersTrigger}
-				onClick={() =>
-					sheets.setOpen({
-						conversationId,
-						sheet: "stickers",
-						open: true,
-					})}
+	<div class="flex min-w-0 items-end gap-1.5">
+		<div class={["shrink-0", fadedWhileRecording]} inert={recording}>
+			<ComposerPhrases
+				disabled={disabled || recording}
+				onInsert={(text) => {
+					takeTypedText(
+						textContent.trim()
+							? `${textContent.trim()} ${text}`
+							: text,
+					);
+					textInput?.focus({ preventScroll: true });
+				}}
 			/>
 		</div>
-		<div class={fadedWhileRecording}>
-			<MessageTextInput
-				placeholder={t("common.chat.writeMessage")}
-				padding="pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(4.5)+var(--icon-unit)*5.5)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
-				filled={false}
-				tabindex={recording ? -1 : undefined}
-				aria-disabled={recording ? true : undefined}
-				aria-describedby={recording ? statusId : undefined}
-				aria-controls={availableCommands.length
-					? commandsId
-					: undefined}
-				onkeydown={(event) => {
-					if (
-						event.key !== "ArrowDown" ||
-						!availableCommands.length ||
-						event.defaultPrevented ||
-						event.isComposing ||
-						event.altKey ||
-						event.ctrlKey ||
-						event.metaKey ||
-						event.shiftKey
-					)
-						return;
-					event.preventDefault();
-					commandPanel?.querySelector("button")?.focus();
-				}}
-				{disabled}
-				bind:value={() => textContent, takeTypedText}
-				bind:ref={textInput}
-				onbeforeinput={(event: InputEvent) => {
-					if (recording) event.preventDefault();
-				}}
-				onEscape={voiceUnderway
-					? () => voiceMessage?.dismiss()
-					: availableCommands.length
-						? dismissCommands
-						: onCancelReply}
-			/>
-		</div>
-		<div class={fadedWhileRecording} inert={recording}>
-			{#if textContent === ""}
-				<ComposerAttachmentsTrigger
-					bind:ref={attachmentsTrigger}
+		<div
+			data-slot="message-composer-field"
+			class={[
+				"relative h-full min-w-0 flex-1 rounded-composer bg-popover bg-linear-to-r",
+				{
+					"from-input/50 to-input/50": !disabled,
+					"from-input/25 to-input/25": disabled,
+				},
+			]}
+		>
+			<div class={fadedWhileRecording} inert={recording}>
+				<ComposerStickersTrigger
+					bind:ref={stickersTrigger}
 					onClick={() =>
 						sheets.setOpen({
 							conversationId,
-							sheet: "attachments",
+							sheet: "stickers",
 							open: true,
 						})}
 				/>
-			{/if}
+			</div>
+			<div class={fadedWhileRecording}>
+				<MessageTextInput
+					placeholder={t("common.chat.writeMessage")}
+					padding="pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(4.5)+var(--icon-unit)*5.5)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
+					filled={false}
+					tabindex={recording ? -1 : undefined}
+					aria-disabled={recording ? true : undefined}
+					aria-describedby={recording ? statusId : undefined}
+					aria-controls={availableCommands.length
+						? commandsId
+						: undefined}
+					onkeydown={(event) => {
+						if (
+							event.key !== "ArrowDown" ||
+							!availableCommands.length ||
+							event.defaultPrevented ||
+							event.isComposing ||
+							event.altKey ||
+							event.ctrlKey ||
+							event.metaKey ||
+							event.shiftKey
+						)
+							return;
+						event.preventDefault();
+						commandPanel?.querySelector("button")?.focus();
+					}}
+					{disabled}
+					bind:value={() => textContent, takeTypedText}
+					bind:ref={textInput}
+					onbeforeinput={(event: InputEvent) => {
+						if (recording) event.preventDefault();
+					}}
+					onEscape={voiceUnderway
+						? () => voiceMessage?.dismiss()
+						: availableCommands.length
+							? dismissCommands
+							: onCancelReply}
+				/>
+			</div>
+			<div class={fadedWhileRecording} inert={recording}>
+				{#if textContent === ""}
+					<ComposerAttachmentsTrigger
+						bind:ref={attachmentsTrigger}
+						onClick={() =>
+							sheets.setOpen({
+								conversationId,
+								sheet: "attachments",
+								open: true,
+							})}
+					/>
+				{/if}
+			</div>
+			<ComposerVoiceMessage
+				bind:this={voiceMessage}
+				offered={textContent === ""}
+				{leaving}
+			>
+				{#snippet otherwise()}
+					<ComposerSubmitButton />
+				{/snippet}
+			</ComposerVoiceMessage>
 		</div>
-		<ComposerVoiceMessage
-			bind:this={voiceMessage}
-			offered={textContent === ""}
-			{leaving}
-		>
-			{#snippet otherwise()}
-				<ComposerSubmitButton />
-			{/snippet}
-		</ComposerVoiceMessage>
 	</div>
 	{#key conversationId}
 		<ComposerSendMedia />

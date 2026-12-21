@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChatTextIcon from "phosphor-svelte/lib/ChatTextIcon";
 	import { onMount } from "svelte";
 
 	import {
@@ -8,6 +9,7 @@
 		noteSavedPhraseUsed,
 		type SavedPhrase,
 	} from "#lib/api/messaging/phrases.ts";
+	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 
 	let {
@@ -19,6 +21,10 @@
 	let open = $state(false);
 	let draft = $state("");
 	let error = $state<string | null>(null);
+
+	$effect(() => {
+		if (disabled) open = false;
+	});
 
 	onMount(() => {
 		void getSavedPhrases()
@@ -59,17 +65,26 @@
 	}
 </script>
 
-<div class="relative flex">
-	<button
+<div class="relative flex items-end">
+	<Button
 		type="button"
-		class="rounded-full px-2 py-1 text-xs text-muted-foreground"
+		variant="ghost"
+		size="icon"
+		class={[
+			"focus-ring-overlay relative h-(--composer-line-height) w-11 cursor-pointer rounded-composer bg-popover bg-linear-to-r text-muted-foreground hover:text-foreground",
+			{
+				"from-input/50 to-input/50": !disabled,
+				"from-input/25 to-input/25": disabled,
+			},
+		]}
 		aria-expanded={open}
 		aria-label={t("chat.composer.phrases.open")}
+		title={t("chat.composer.phrases.open")}
 		{disabled}
 		onclick={() => (open = !open)}
 	>
-		{t("chat.composer.phrases.open")}
-	</button>
+		<ChatTextIcon class="size-5.5" aria-hidden="true" />
+	</Button>
 	{#if open}
 		<div
 			data-slot="composer-phrases"
