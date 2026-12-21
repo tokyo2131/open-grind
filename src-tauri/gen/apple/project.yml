@@ -98,7 +98,7 @@ targets:
         CFBundleDisplayName: Nightgilt
         NSFaceIDUsageDescription: Nightgilt uses Face ID to unlock the app.
         CFBundleShortVersionString: &shortVersion 0.5.4
-        CFBundleVersion: &bundleVersion "12027"
+        CFBundleVersion: &bundleVersion "12028"
     entitlements:
       path: open-grind_iOS/open-grind_iOS.entitlements
     scheme:

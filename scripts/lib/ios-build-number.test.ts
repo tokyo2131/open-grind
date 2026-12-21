@@ -50,7 +50,7 @@ describe("the checked-in iOS project", () => {
 		const { expected, sources } = collectSources((f) =>
 			readFileSync(path.join(root, f), "utf8"),
 		);
-		expect(expected).toBe("12027");
+		expect(expected).toBe("12028");
 		expect(buildNumberMismatches(expected, sources)).toEqual([]);
 	});
 });
