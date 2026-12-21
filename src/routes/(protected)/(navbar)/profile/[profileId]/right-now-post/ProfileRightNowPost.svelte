@@ -37,11 +37,18 @@
 	const titleId = $props.id();
 	const report = ownRightNowPostReportState();
 
+	let revealedUrl = $state<string | null>(null);
+
 	const text = $derived(post.activeText?.trim() || null);
 	const photo = $derived(
 		post.media.find((media) => media.state === "APPROVED") ?? null,
 	);
-	const blurred = $derived(photo !== null && !own && photo.shouldBlur);
+	const revealed = $derived(
+		photo !== null && revealedUrl === photo.fullImageUrl,
+	);
+	const blurred = $derived(
+		photo !== null && !own && photo.shouldBlur && !revealed,
+	);
 	const covered = $derived(!own && matureContentCovered());
 	const fullSrc = $derived(
 		photo === null || blurred ? null : proxyMediaUrl(photo.fullImageUrl),
@@ -178,8 +185,13 @@
 						{#if covered}
 							<MatureContentCover compact class="rounded-lg" />
 						{:else if blurred}
-							<p
-								class="absolute inset-0 grid place-items-center text-muted-foreground"
+							<button
+								type="button"
+								class="absolute inset-0 z-10 grid cursor-pointer place-items-center text-muted-foreground"
+								onclick={(event) => {
+									event.stopPropagation();
+									revealedUrl = photo.fullImageUrl;
+								}}
 							>
 								<EyeSlashIcon weight="fill" class="size-5" />
 								<span class="sr-only">
@@ -187,7 +199,7 @@
 										"browse.rightNow.photo.mayContainNudity",
 									)}
 								</span>
-							</p>
+							</button>
 						{/if}
 					</div>
 				{/if}
