@@ -71,7 +71,7 @@
 		variant="ghost"
 		size="icon"
 		class={[
-			"focus-ring-overlay relative h-(--composer-line-height) w-11 cursor-pointer rounded-composer bg-popover bg-linear-to-r text-muted-foreground hover:text-foreground",
+			"focus-ring-overlay relative h-(--composer-line-height) w-11 cursor-pointer rounded-full bg-popover bg-linear-to-r text-muted-foreground hover:text-foreground",
 			{
 				"from-input/50 to-input/50": !disabled,
 				"from-input/25 to-input/25": disabled,
