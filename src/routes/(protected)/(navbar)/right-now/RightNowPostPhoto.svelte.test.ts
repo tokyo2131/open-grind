@@ -126,6 +126,24 @@ describe("a Right Now post photo", () => {
 
 		expect(preloadFullImageMock).not.toHaveBeenCalled();
 	});
+
+	it("unblurs and attaches the lightbox when a blurred nudity photo is tapped", async () => {
+		const media = blurredPhoto();
+		render(RightNowPostPhoto, { props: { media, own: false } });
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "May contain nudity" }),
+		);
+
+		expect(screen.queryByText("May contain nudity")).toBeNull();
+		expect(openLink().getAttribute("href")).toBe(
+			proxyMediaUrl(media.data.fullImageUrl),
+		);
+		expect(attachGalleryLightboxMock).toHaveBeenCalledOnce();
+		expect(preloadFullImageMock).toHaveBeenCalledWith(
+			proxyMediaUrl(media.data.fullImageUrl),
+		);
+	});
 });
 
 describe("a Right Now post photo on Google Play", () => {

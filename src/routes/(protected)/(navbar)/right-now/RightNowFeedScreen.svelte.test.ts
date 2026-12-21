@@ -253,5 +253,12 @@ describe("the Right Now feed screen", () => {
 		expect(shelf?.classList.contains("flex-wrap")).toBe(false);
 		expect(shelf?.classList.contains("flex-nowrap")).toBe(true);
 		expect(shelf?.classList.contains("justify-between")).toBe(true);
+		expect(shelf?.classList.contains("border-t")).toBe(true);
+		expect(
+			container.querySelector('[data-slot="right-now-top-fade"]'),
+		).not.toBeNull();
+		expect(
+			container.querySelector('[data-slot="right-now-bottom-fade"]'),
+		).not.toBeNull();
 	});
 });

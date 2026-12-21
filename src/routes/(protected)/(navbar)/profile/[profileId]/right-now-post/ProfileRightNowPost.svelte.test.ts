@@ -403,4 +403,20 @@ describe("a profile's Right Now post", () => {
 			within(photoSlot()).getByText("May contain nudity"),
 		).toBeTruthy();
 	});
+
+	it("reveals a blurred photo when tapped so the viewer can open it full size", async () => {
+		const flagged = { ...media("APPROVED", 2), shouldBlur: true };
+		renderCard({ value: post({ media: [flagged] }) });
+
+		await fireEvent.click(
+			within(photoSlot()).getByRole("button", {
+				name: "May contain nudity",
+			}),
+		);
+
+		expect(screen.queryByText("May contain nudity")).toBeNull();
+		expect(preloadFullImageMock).toHaveBeenCalledWith(FULL_PHOTO);
+		const options = await tapCard();
+		expect(options.src).toBe(FULL_PHOTO);
+	});
 });

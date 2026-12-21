@@ -92,7 +92,12 @@
 	{:else}
 		{@render feedFilters()}
 	{/if}
-	<div class={{ "relative min-h-0 flex-1": ios, contents: !ios }}>
+	<div
+		class={{
+			"relative min-h-0 flex-1 overflow-hidden": ios,
+			contents: !ios,
+		}}
+	>
 		{#if !feed.loading && (feed.entries.length > 0 || !feed.error)}
 			<DataRefreshControl
 				{container}
@@ -118,7 +123,10 @@
 				data-refresh-content
 				class={[
 					"mx-auto min-h-overscrollable flex w-full max-w-160 flex-col px-4",
-					{ "pb-2": ios, "pt-header-clear-17 pb-nav-clear": !ios },
+					{
+						"pt-1 pb-6": ios,
+						"pt-header-clear-17 pb-nav-clear": !ios,
+					},
 				]}
 			>
 				<RightNowFeedList
@@ -135,11 +143,23 @@
 				/>
 			</div>
 		</div>
+		{#if ios}
+			<div
+				aria-hidden="true"
+				data-slot="right-now-top-fade"
+				class="pointer-events-none absolute inset-x-0 top-0 z-1 h-6 bg-linear-to-b from-background via-background/80 to-transparent"
+			></div>
+			<div
+				aria-hidden="true"
+				data-slot="right-now-bottom-fade"
+				class="pointer-events-none absolute inset-x-0 bottom-0 z-1 h-6 bg-linear-to-t from-background via-background/80 to-transparent"
+			></div>
+		{/if}
 	</div>
 	<div
 		data-slot="right-now-action-shelf"
 		class={{
-			"mx-auto flex min-h-12 w-full max-w-160 shrink-0 flex-nowrap items-center justify-between gap-2 px-3 py-0.5":
+			"mx-auto flex min-h-12 w-full max-w-160 shrink-0 flex-nowrap items-center justify-between gap-2 border-t border-border/40 px-3 pt-2 pb-1.5":
 				ios,
 			contents: !ios,
 		}}

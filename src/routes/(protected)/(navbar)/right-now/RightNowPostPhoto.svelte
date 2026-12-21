@@ -12,14 +12,17 @@
 	let { media, own }: { media: RightNowPostMediaItem; own: boolean } =
 		$props();
 
+	let revealedUrl = $state<string | null>(null);
+
 	const frameClass = cn(
 		"relative block aspect-video w-full max-w-3xs overflow-hidden rounded-lg bg-muted",
 	);
 
 	const src = $derived(proxyMediaUrl(media.data.thumbnailUrl));
 	const fullSrc = $derived(proxyMediaUrl(media.data.fullImageUrl));
+	const revealed = $derived(revealedUrl === media.data.fullImageUrl);
 	const blurred = $derived(
-		!own && media.data.isNsfw && media.data.shouldBlur,
+		!own && media.data.isNsfw && media.data.shouldBlur && !revealed,
 	);
 	const covered = $derived(!own && matureContentCovered());
 
@@ -48,15 +51,24 @@
 		<MatureContentCover class="rounded-xl" />
 	</div>
 {:else if blurred}
-	<div data-slot="right-now-post-photo" class={frameClass}>
+	<button
+		type="button"
+		data-slot="right-now-post-photo"
+		aria-label={t("browse.rightNow.photo.mayContainNudity")}
+		class={[frameClass, "cursor-pointer text-start"]}
+		onclick={() => {
+			revealedUrl = media.data.fullImageUrl;
+			void preloadFullImage(fullSrc);
+		}}
+	>
 		{@render photo()}
-		<p
+		<span
 			data-slot="right-now-post-photo-caption"
 			class="absolute inset-x-2 bottom-2 rounded-full bg-background/80 px-3 py-1 text-center text-xs text-muted-foreground"
 		>
 			{t("browse.rightNow.photo.mayContainNudity")}
-		</p>
-	</div>
+		</span>
+	</button>
 {:else}
 	<div
 		data-slot="right-now-post-photo"
