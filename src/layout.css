@@ -645,6 +645,22 @@ textarea,
 	color: var(--popover) !important;
 	border-radius: 1.25rem !important;
 	border: 1px solid var(--color-border) !important;
+	font-size: calc(13px * var(--text-scale, 1)) !important;
+	flex-wrap: wrap;
+}
+
+.toast[data-styled="true"] [data-content] {
+	flex-basis: 8em !important;
+}
+
+.toast[data-styled="true"] [data-button] {
+	height: auto !important;
+	min-height: calc(24px * var(--text-scale, 1));
+	font-size: calc(12px * var(--text-scale, 1)) !important;
+}
+
+.toast[data-styled="true"] [data-button] + [data-button] {
+	margin-inline-start: 0 !important;
 }
 
 .toast[data-styled="true"]:dir(rtl) {
@@ -664,7 +680,23 @@ textarea,
 }
 
 :root:not([data-hover-pointer]) .toast [data-close-button] {
-	display: none;
+	clip-path: inset(50%);
+}
+
+:root:not([data-hover-pointer]) .toast.toast-lasting [data-close-button] {
+	clip-path: none;
+}
+
+@media (forced-colors: active) {
+	[data-slot="slider-range"] {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
+
+	[data-slot="slider-thumb"] {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
 }
 
 .incoming-message-toast[data-sonner-toast] {

@@ -384,6 +384,17 @@ describe("ReportSheet", () => {
 		});
 	});
 
+	it("returns focus to Submit report when sending fails", async () => {
+		renderSheet();
+		submitButton().focus();
+
+		await failSubmit();
+
+		await vi.waitFor(() =>
+			expect(document.activeElement).toBe(submitButton()),
+		);
+	});
+
 	it.each(subjects)(
 		"words the $props.target.kind report form in the active locale",
 		async ({ props }) => {

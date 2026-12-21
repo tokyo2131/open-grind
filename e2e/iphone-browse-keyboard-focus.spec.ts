@@ -55,6 +55,18 @@ test("iPhone keyboard focus stays visible while Browse scrolls across virtual ro
 		const active = page.locator(ACTIVE_TILE);
 		await expect(active).toHaveCount(1);
 		const href = await active.getAttribute("href");
+		await expect
+			.poll(async () => {
+				const tileBox = await active.boundingBox();
+				const headBox = await header.boundingBox();
+				const frameBox = await scroller.boundingBox();
+				if (!tileBox || !headBox || !frameBox) return false;
+				return (
+					tileBox.y >=
+					Math.max(frameBox.y, headBox.y + headBox.height) - 1
+				);
+			})
+			.toBe(true);
 		const tile = (await active.boundingBox())!;
 		const frame = (await scroller.boundingBox())!;
 		const rail = (await dock.boundingBox())!;

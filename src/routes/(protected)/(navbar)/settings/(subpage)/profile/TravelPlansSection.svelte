@@ -108,7 +108,6 @@
 </script>
 
 <section class="flex flex-col gap-3" data-slot="travel-plans">
-	<h2 class="text-sm font-medium">{t("settings.profile.travel.title")}</h2>
 	{#if error}
 		<p class="text-sm text-destructive">{error}</p>
 	{/if}

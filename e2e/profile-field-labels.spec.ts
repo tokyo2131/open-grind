@@ -34,6 +34,7 @@ const SECTIONS = [
 	"Stats",
 	"Expectations",
 	"Health",
+	"Travel plans",
 	"Socials",
 ];
 const POSITION_SPECTRUM = [

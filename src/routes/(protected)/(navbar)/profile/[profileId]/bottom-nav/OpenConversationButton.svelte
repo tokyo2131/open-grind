@@ -17,11 +17,14 @@
 <Button
 	variant={inline ? "default" : "outline"}
 	size="lg"
-	class={["min-h-11 flex-1", { "justify-start bg-input/20!": !inline }]}
+	class={[
+		"min-h-11 min-w-0 flex-1",
+		{ "justify-start bg-input/20!": !inline },
+	]}
 	href="/chat/{conversationId}"
 >
 	{#if inline}{t("profile.bottomNav.messageAction")}{:else}
-		<span class="font-normal text-muted-foreground"
+		<span class="truncate font-normal text-muted-foreground"
 			>{t("common.chat.writeMessage")}</span
 		>
 	{/if}

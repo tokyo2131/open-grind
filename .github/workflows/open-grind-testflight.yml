@@ -205,7 +205,7 @@ jobs:
               exit 1
             fi
             upload=true
-          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12024 ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12027 ]]; then
             # Only auto-upload when this push introduces the candidate build number.
             # Source-only pushes at the same number must not re-upload it.
             previous="$(git show "$BEFORE_SHA:src-tauri/tauri.ios.conf.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["bundle"]["iOS"]["bundleVersion"])')"

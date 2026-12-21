@@ -112,6 +112,7 @@
 	const submitting = $derived(pending.has(`${accountEpoch()}:${targetKey}`));
 	let submitted = $state(false);
 	let doneButton = $state<HTMLElement | null>(null);
+	let submitButton = $state<HTMLElement | null>(null);
 
 	const copy = $derived(targetKeys[target.kind]);
 	const isInPersonIncident = $derived(
@@ -186,6 +187,11 @@
 			});
 		} finally {
 			pending.delete(requestKey);
+			if (isCurrent() && !submitted) {
+				queueMicrotask(() =>
+					submitButton?.focus({ preventScroll: true }),
+				);
+			}
 		}
 	}
 
@@ -349,6 +355,7 @@
 						</Link>
 					{:else}
 						<Button
+							bind:ref={submitButton}
 							disabled={submitting || reason === null}
 							aria-busy={submitting}
 							onclick={() => void submit()}

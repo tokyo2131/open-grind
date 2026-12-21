@@ -1,4 +1,5 @@
 import { getConversationMessages } from "#lib/api/messaging/messages.ts";
+import { noteConversationReply } from "#lib/chat/inbox-replied.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 
 type StackedMessage = Pick<ApiResponseMessage, "messageId" | "timestamp"> & {
@@ -86,6 +87,11 @@ export async function getConversation({
 }) {
 	return await getConversationMessages({ conversationId, pageKey }).then(
 		(res) => {
+			if (
+				new Set(res.messages.map((message) => message.senderId)).size >
+				1
+			)
+				noteConversationReply(conversationId);
 			return { ...res, pageKey: res.messages.at(-1)?.messageId ?? null };
 		},
 	);

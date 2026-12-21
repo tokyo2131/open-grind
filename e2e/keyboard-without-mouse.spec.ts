@@ -89,7 +89,7 @@ test.describe("a toast", () => {
 			path: "/chat",
 			ready: '[data-slot="conversation-row"]',
 		});
-		await page.getByRole("link", { name: "Me", exact: true }).click();
+		await page.getByRole("link", { name: "You", exact: true }).click();
 		const link = page.getByRole("link", { name: "App settings" });
 		await link.focus();
 		return link;

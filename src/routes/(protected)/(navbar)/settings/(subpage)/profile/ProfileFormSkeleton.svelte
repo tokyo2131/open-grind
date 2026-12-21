@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import FieldPair from "./fields/FieldPair.svelte";
 	import { maxProfilePhotos } from "./options";
 	import ProfileFormSection from "./ProfileFormSection.svelte";
@@ -60,6 +61,10 @@
 <div data-slot="profile-form-skeleton" class="flex grow flex-col gap-6">
 	<ProfileFormSection>
 		{@render heading()}
+		<label class="mb-2 flex items-center gap-2 text-sm text-transparent">
+			<input type="checkbox" disabled />
+			{t("settings.profile.photos.takenOnGrindr")}
+		</label>
 		<div
 			data-slot="profile-form-skeleton-photos"
 			class="grid grid-cols-3 gap-2"
@@ -118,6 +123,32 @@
 		{@render inputField()}
 		{@render field()}
 		{@render field()}
+	</ProfileFormSection>
+
+	<ProfileFormSection>
+		{@render heading()}
+		<section class="flex flex-col gap-3">
+			<ul class="flex flex-col gap-2"></ul>
+			<div class="flex flex-col gap-2">
+				<div class="flex gap-2">
+					<Skeleton class="min-h-11 flex-1 rounded-lg" />
+					<Skeleton class="min-h-11 w-16 rounded-lg" />
+				</div>
+				<div>
+					<Skeleton class="h-5 w-16" />
+					<Skeleton class="mt-1 min-h-11 w-full rounded-lg" />
+				</div>
+				<div>
+					<Skeleton class="h-5 w-16" />
+					<Skeleton class="mt-1 min-h-11 w-full rounded-lg" />
+				</div>
+				<div class="flex items-center gap-2">
+					<Skeleton class="size-4 rounded-sm" />
+					<Skeleton class="h-5 w-36" />
+				</div>
+				<Skeleton class="min-h-11 w-full rounded-lg" />
+			</div>
+		</section>
 	</ProfileFormSection>
 
 	<ProfileFormSection>

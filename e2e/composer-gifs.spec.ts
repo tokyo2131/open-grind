@@ -474,7 +474,7 @@ test.describe("GIF feed scrolling", () => {
 		await page.waitForTimeout(300);
 		const stuck = (await bar.boundingBox())!;
 		const handle = (await page
-			.locator('button:has([data-slot="drawer-handle"])')
+			.locator('[data-slot="sheet-panel"] [data-slot="drawer-handle"]')
 			.boundingBox())!;
 		expect(Math.abs(handle.y - full)).toBeLessThanOrEqual(1);
 		expect(

@@ -117,10 +117,14 @@ test("a failed iPhone voice upload preserves the text draft and its reply", asyn
 	await draft.fill("Keep this fictional draft");
 	await page.evaluate(() => window.__finishFailedVoiceUpload?.());
 
-	await restingToast({ page, label: "Couldn’t send voice message" });
 	await expect(
 		page.getByText("Record or attach it again to retry.", { exact: true }),
 	).toBeVisible();
+	await expect(
+		page.locator("[data-sonner-toast]", {
+			hasText: "Couldn’t send voice message",
+		}),
+	).toHaveCount(0);
 	await expect(
 		page.getByText("Delivery not confirmed", { exact: true }),
 	).toHaveCount(0);

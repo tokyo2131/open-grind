@@ -54,6 +54,7 @@ describe("iOS Dynamic Type", () => {
 		);
 		expect(adjust()).toBe("135%");
 		// jsdom drops the unprefixed text-size-adjust, so only the -webkit- copy is readable here.
+		expect(root.style.getPropertyValue("--text-scale")).toBe("1.35");
 		expect(root.dataset.systemTextScale).toBe("1.35");
 		expect(native.remeasure).toHaveBeenCalledOnce();
 	});
@@ -122,6 +123,7 @@ describe("iOS Dynamic Type", () => {
 		stop = undefined;
 
 		expect(adjust()).toBe("");
+		expect(root.style.getPropertyValue("--text-scale")).toBe("");
 		expect(root.dataset.systemTextScale).toBeUndefined();
 		window.dispatchEvent(new Event("focus"));
 		await flush();
@@ -151,12 +153,15 @@ describe("text scale tier", () => {
 		[1, "default"],
 		[1.35, "large"],
 		[2, "accessibility"],
-	])("marks a %s scale as the %s tier and clears it on stop", async (scale, tier) => {
-		native.invoke.mockResolvedValue(scale);
-		await install();
-		expect(root.dataset.textScaleTier).toBe(tier);
-		stop?.();
-		stop = undefined;
-		expect(root.dataset.textScaleTier).toBeUndefined();
-	});
+	])(
+		"marks a %s scale as the %s tier and clears it on stop",
+		async (scale, tier) => {
+			native.invoke.mockResolvedValue(scale);
+			await install();
+			expect(root.dataset.textScaleTier).toBe(tier);
+			stop?.();
+			stop = undefined;
+			expect(root.dataset.textScaleTier).toBeUndefined();
+		},
+	);
 });

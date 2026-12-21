@@ -55,10 +55,10 @@ pub(super) async fn select(
 	app: &AppHandle,
 	id: &str,
 ) -> Result<(), DisguiseError> {
-	let alternate = alternate_icon_name(id);
+	let alternate = alternate_icon_name(id).map(str::to_owned);
 	let (answer, answered) = oneshot::channel::<Result<(), String>>();
 	on_main_thread(app, TAG, move |mtm| {
-		let alternate = alternate.map(NSString::from_str);
+		let alternate = alternate.as_deref().map(NSString::from_str);
 		let answer = Cell::new(Some(answer));
 		let changed = RcBlock::new(move |error: *mut NSError| {
 			let outcome = match unsafe { error.as_ref() } {

@@ -12,6 +12,7 @@ import {
 	ConversationUnavailableError,
 	reactToMessage,
 } from "#lib/api/messaging/messages.ts";
+import { noteConversationReply } from "#lib/chat/inbox-replied.ts";
 import {
 	offerEntitlementBypass,
 	reportRefusedDespiteBypass,
@@ -419,6 +420,7 @@ export class ConversationState {
 					...this.messages,
 				]);
 				this.#updatePreview(message);
+				noteConversationReply(this.conversationId);
 				void this.#deliverMessage(this.#deliveries.track(delivery));
 			},
 		});

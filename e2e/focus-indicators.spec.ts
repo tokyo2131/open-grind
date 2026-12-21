@@ -109,6 +109,12 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 		open: (page) => page.goto("/chat"),
 		ready: (page) => page.locator("a[href^='/chat/']"),
 		composites: [
+			{
+				name: "the inbox tabs",
+				within: (page) =>
+					page.getByRole("tablist", { name: "Inbox view" }),
+				key: "ArrowRight",
+			},
 			INBOX_FILTERS,
 			{
 				name: "the conversations",
@@ -132,7 +138,7 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 					page.getByRole("button", { name: "Hidden conversations" }),
 			},
 		],
-		maxStops: 5,
+		maxStops: 6,
 	},
 	{
 		name: "a conversation",
@@ -163,10 +169,15 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 						exact: true,
 					}),
 			},
+			{
+				name: "Phrases",
+				at: (page) =>
+					page.getByRole("button", { name: "Phrases", exact: true }),
+			},
 		],
 		// Count both intentional history controls once, in order. No slack
 		// for extra stops from the header, the message list or the split pane.
-		maxStops: 13,
+		maxStops: 14,
 	},
 	{
 		name: "Taps",
@@ -207,6 +218,13 @@ const COMPOSITE_SCREENS: CompositeScreen[] = [
 				key: "ArrowDown",
 			},
 			NAV_BAR,
+		],
+		standalone: [
+			{
+				name: "Search settings",
+				at: (page) =>
+					page.getByRole("searchbox", { name: "Search settings" }),
+			},
 		],
 		maxStops: 3,
 	},
@@ -458,8 +476,16 @@ test.describe("keyboard focus stays visible and unclipped", () => {
 				.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 			await expectOneStopPerComposite({
 				page,
-				composites: [INBOX_FILTERS],
-				maxStops: 5,
+				composites: [
+					{
+						name: "the inbox tabs",
+						within: (page) =>
+							page.getByRole("tablist", { name: "Inbox view" }),
+						key: "ArrowRight",
+					},
+					INBOX_FILTERS,
+				],
+				maxStops: 6,
 			});
 		});
 

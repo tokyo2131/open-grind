@@ -46,6 +46,10 @@ describe("isInboxRequest", () => {
 		expect(isInboxRequest(conversation({ pinned: true }), 1)).toBe(false);
 	});
 
+	it("keeps a chat we have already answered in the main inbox", () => {
+		expect(isInboxRequest(conversation(), 1, true)).toBe(false);
+	});
+
 	it("does not hide a conversation whose preview has no sender", () => {
 		expect(
 			isInboxRequest(

@@ -164,6 +164,16 @@ const routes: readonly RouteCase[] = [
 		shows: `a[href="${APP}/credits"]`,
 	},
 	{
+		route: "/(protected)/(navbar)/settings/(subpage)/app/automation",
+		path: `${APP}/automation`,
+		shows: "main form input",
+	},
+	{
+		route: "/(protected)/(navbar)/settings/(subpage)/app/backup",
+		path: `${APP}/backup`,
+		shows: "main button",
+	},
+	{
 		route: "/(protected)/(navbar)/settings/(subpage)/app/credits",
 		path: `${APP}/credits`,
 		shows: 'a[href$="/issues/new"]',
@@ -184,6 +194,11 @@ const routes: readonly RouteCase[] = [
 		shows: '[data-slot="language-option"]',
 	},
 	{
+		route: "/(protected)/(navbar)/settings/(subpage)/app/media-library",
+		path: `${APP}/media-library`,
+		shows: "main p",
+	},
+	{
 		route: "/(protected)/(navbar)/settings/(subpage)/app/notifications",
 		path: `${APP}/notifications`,
 		shows: "main p",
@@ -197,6 +212,11 @@ const routes: readonly RouteCase[] = [
 		route: "/(protected)/(navbar)/settings/(subpage)/app/security",
 		path: `${APP}/security`,
 		shows: 'main a[href="#/"]',
+	},
+	{
+		route: "/(protected)/(navbar)/settings/(subpage)/app/sexual-health",
+		path: `${APP}/sexual-health`,
+		shows: "main p",
 	},
 	{
 		route: "/(protected)/(navbar)/settings/(subpage)/app/updates",

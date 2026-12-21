@@ -60,10 +60,16 @@
 
 <PageTitle page={t("shell.navBar.a11y.me")} />
 
-<main class="screen-nav-host">
+<main class="screen-nav-host flex flex-col">
+	{#if !ios}<h1 class="sr-only">{t("shell.navBar.a11y.me")}</h1>{/if}
+	<div class="flex w-full shrink-0 justify-center px-3 pt-3">
+		<div class="w-full max-w-120">
+			<SettingsSearch />
+		</div>
+	</div>
 	<div
 		data-slot="me-scroller"
-		class="h-full w-full scroll-pb-nav-clear overflow-y-auto overscroll-contain"
+		class="min-h-0 w-full flex-1 scroll-pb-nav-clear overflow-y-auto overscroll-contain"
 		{@attach scrollsToTopOnStatusBarTap}
 		{@attach scrollMemory("/settings")}
 	>
@@ -78,7 +84,6 @@
 				{#if ios}<h1 class="px-3 pt-2 pb-3 text-2xl font-semibold">
 						{t("shell.navBar.a11y.me")}
 					</h1>{/if}
-				<SettingsSearch />
 				<ProfileLink
 					id={data.ourProfileId}
 					{@attach links.item("profile")}

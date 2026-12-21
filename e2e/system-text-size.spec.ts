@@ -47,16 +47,16 @@ const whole = (...texts: string[]) =>
 	texts.map((text) => ({ text, cut: false }));
 
 for (const { percent, labels } of [
-	{ percent: 100, labels: ["Browse", "Right Now", "Interest", "Inbox"] },
-	{ percent: 130, labels: ["Browse", "Right Now", "Interest", "Inbox"] },
-	{ percent: 200, labels: ["Inbox"] },
+	{ percent: 100, labels: ["Browse", "Activity", "Inbox", "You"] },
+	{ percent: 130, labels: ["Browse", "Activity", "Inbox", "You"] },
+	{ percent: 200, labels: ["Browse", "Activity", "Inbox", "You"] },
 ]) {
 	test(`tabs show whole labels at ${percent}% text`, async ({ page }) => {
 		await openWithText(page, { path: "/chat", percent });
 
 		await expect.poll(() => shownLabels(page)).toEqual(whole(...labels));
 		const bar = page.getByRole("navigation", { name: "Main" });
-		for (const name of [/^Browse/, /^Right Now/, /^Interest/, /^Inbox/])
+		for (const name of [/^Browse/, /^Activity/, /^Inbox/, /^You/])
 			await expect(bar.getByRole("link", { name })).toHaveCount(1);
 	});
 }
@@ -114,9 +114,9 @@ const buttonsWithText = (page: Page) =>
 		);
 
 for (const { percent, height } of [
-	{ percent: 100, height: 36 },
-	{ percent: 130, height: 36 },
-	{ percent: 200, height: 48 },
+	{ percent: 100, height: 44 },
+	{ percent: 130, height: 44 },
+	{ percent: 200, height: 50 },
 ]) {
 	test(`inbox filters are ${height} px tall at ${percent}% text`, async ({
 		page,

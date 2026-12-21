@@ -59,7 +59,7 @@
 	}
 </script>
 
-<div class="relative">
+<div class="relative flex">
 	<button
 		type="button"
 		class="rounded-full px-2 py-1 text-xs text-muted-foreground"

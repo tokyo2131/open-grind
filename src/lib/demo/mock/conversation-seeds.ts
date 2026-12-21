@@ -158,6 +158,7 @@ export function demoConversationSeeds(): DemoConversation[] {
 				},
 				{ fromMe: false, text: "Lorem ipsum dolor sit amet." },
 				{ fromMe: false, text: "Lorem ipsum dolor sit." },
+				{ fromMe: true, text: "Thanks." },
 			],
 		},
 		{
