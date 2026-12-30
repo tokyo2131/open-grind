@@ -942,6 +942,17 @@ pub async fn shown_conversations() -> Vec<String> {
 		.collect()
 }
 
+pub async fn delivered_notification_count() -> usize {
+	delivered_threads()
+		.await
+		.unwrap_or_default()
+		.into_iter()
+		.filter(|(_, thread)| {
+			super::user_delivery::counts_as_user_delivery(thread)
+		})
+		.count()
+}
+
 pub fn dismiss_conversation(conversation_id: &str) {
 	let thread = format!("{CHAT_THREAD_PREFIX}{conversation_id}");
 	let threads = delivered_threads();

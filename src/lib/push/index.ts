@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import z from "zod";
 
 import { asAppError } from "#lib/api/methods.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
@@ -87,6 +88,14 @@ export async function shownPushConversations(): Promise<string[]> {
 		await invoke("push_shown_conversations"),
 	);
 	return tags.filter((tag) => !tag.startsWith(TAP_TAG_PREFIX));
+}
+
+export async function deliveredNotificationCount(): Promise<number> {
+	return z
+		.number()
+		.int()
+		.nonnegative()
+		.parse(await invoke("push_delivered_notification_count"));
 }
 
 export async function openNotificationSettings(): Promise<void> {
