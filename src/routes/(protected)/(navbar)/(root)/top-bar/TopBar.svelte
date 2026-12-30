@@ -42,6 +42,7 @@
 		</QuickFiltersBar>
 	</div>
 {:else}
+	<h1 class="sr-only">{t("browse.nearbyHeading")}</h1>
 	<QuickFiltersBar>
 		<LocationChange allowExplore />
 		<QuickFilters bind:openFilters />
