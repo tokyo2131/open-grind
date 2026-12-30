@@ -276,7 +276,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 14.02,Settings,Remove excessive borders around settings rows.,Done,"App and Account settings rows have no boxed side borders at 320px and 200% text, and at regular size. iphone-settings-layout.spec.ts passed."
 14.03,Settings,Fix inconsistent settings icons.,Done,Settings row icons and chevrons stay visible and do not overlap labels at 320px and 200% text. iphone-settings-layout.spec.ts passed.
 14.04,Settings,Fix inconsistent row heights.,Done,Settings rows stay at least 48px tall and inside the screen at 320px and 200% text. iphone-settings-layout.spec.ts passed.
-14.05,Settings,Fix inconsistent switch styling.,Not yet checked,Not checked in this pass.
+14.05,Settings,Fix inconsistent switch styling.,Done,"Privacy, Display, and Notification switches share one grouped row style and one switch size at 320px and 200% text. Nested Theme Studio and category switches use the same row. iphone-settings-layout.spec.ts and settings-subpage-layout.svelte.test.ts passed."
 14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Not yet checked,Not checked in this pass.
 14.07,Settings,Fix incorrect dock selection within settings.,Not yet checked,Not checked in this pass.
 14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
