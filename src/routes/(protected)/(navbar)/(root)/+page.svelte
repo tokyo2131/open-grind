@@ -215,6 +215,18 @@
 			if (gridContainer) gridContainer.scrollTop = 0;
 		}),
 	);
+
+	$effect(() => {
+		if (!__DEMO__) return;
+		const host = window as Window & {
+			__nightgiltBrowseRefresh?: () => Promise<void>;
+		};
+		host.__nightgiltBrowseRefresh = () =>
+			gridState.refresh({ automatic: true });
+		return () => {
+			delete host.__nightgiltBrowseRefresh;
+		};
+	});
 </script>
 
 <PageTitle page={t("shell.navBar.tabs.browse")} />
