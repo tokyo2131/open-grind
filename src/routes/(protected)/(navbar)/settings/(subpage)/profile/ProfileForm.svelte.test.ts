@@ -153,6 +153,18 @@ describe("ProfileForm editing", () => {
 		expect(profiles.updateOwnProfile).toHaveBeenCalledOnce();
 	});
 
+	it("refuses to save an about-me longer than the limit", async () => {
+		const { container } = renderForm();
+		const about = container.querySelector("textarea");
+		expect(about).not.toBeNull();
+		await fireEvent.input(about!, { target: { value: "x".repeat(256) } });
+		const button = saveButton();
+		expect(button).not.toBeNull();
+		expect(button?.disabled).toBe(true);
+		await fireEvent.click(button!);
+		expect(profiles.updateOwnProfile).not.toHaveBeenCalled();
+	});
+
 	it("offers no save until something changes", () => {
 		renderForm();
 
