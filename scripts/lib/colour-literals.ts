@@ -16,7 +16,6 @@ export const chromaticHexLiterals = (text: string): string[] =>
 // Files that already carry a chromatic literal; remove on fix, never add.
 export const COLOUR_LITERAL_BASELINE = [
 	"src/lib/components/location-chooser/GeoMap.svelte",
-	"src/routes/auth/password-reset/ForgotPasswordForm.svelte",
 	"src/routes/auth/sign-up/RegisterForm.svelte",
 ];
 
