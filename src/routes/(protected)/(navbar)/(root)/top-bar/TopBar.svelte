@@ -18,7 +18,7 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background px-safe-4 pt-2 pb-3" {@attach topChrome}>
+	<div class="min-w-0 bg-background pt-2 px-safe-4 pb-3" {@attach topChrome}>
 		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
 			<LocationChange registerChip={false} showLabel />
 			<Button
@@ -47,6 +47,7 @@
 		</h1>
 	</div>
 {:else}
+	<h1 class="sr-only">{t("browse.nearbyHeading")}</h1>
 	<QuickFiltersBar>
 		<LocationChange />
 		<QuickFilters bind:openFilters />
