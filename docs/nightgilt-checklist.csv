@@ -353,19 +353,19 @@ ID,Section,Acceptance requirement,Status,Evidence
 16.27,Notifications,Distinguish diagnostic push notifications from genuine application notifications.,Not yet checked,Not checked in this pass.
 16.28,Notifications,Protect notification contents and credentials.,Not yet checked,Not checked in this pass.
 16.29,Notifications,Do not claim working notifications based solely on packaging or configuration validation.,Not yet checked,Not checked in this pass.
-17.01,Account management,Verify account email settings.,Not yet checked,Not checked in this pass.
-17.02,Account management,Verify supported email changes.,Not yet checked,Not checked in this pass.
-17.03,Account management,Verify password management.,Not yet checked,Not checked in this pass.
-17.04,Account management,Verify supported password changes.,Not yet checked,Not checked in this pass.
-17.05,Account management,Verify email and password authentication.,Not yet checked,Not checked in this pass.
-17.06,Account management,Verify session persistence.,Not yet checked,Not checked in this pass.
-17.07,Account management,Verify authentication recovery.,Not yet checked,Not checked in this pass.
-17.08,Account management,Verify CAPTCHA handling through supported mechanisms.,Not yet checked,Not checked in this pass.
-17.09,Account management,Verify logout.,Not yet checked,Not checked in this pass.
-17.10,Account management,Verify account-session cleanup.,Not yet checked,Not checked in this pass.
-17.11,Account management,Verify accurate authentication errors.,Not yet checked,Not checked in this pass.
+17.01,Account management,Verify account email settings.,Done,Account settings open the email page; email-page.svelte.test.ts passed.
+17.02,Account management,Verify supported email changes.,Done,Email change sends the trimmed address with the current password; email-page.svelte.test.ts and account.test.ts passed.
+17.03,Account management,Verify password management.,Done,Password page refuses a repeated or mismatched password; password-page.svelte.test.ts passed.
+17.04,Account management,Verify supported password changes.,Done,Password change sends the current and new passwords; password-page.svelte.test.ts and account.test.ts passed.
+17.05,Account management,Verify email and password authentication.,Done,Email sign-in submits credentials and enters the app; SignInForm.svelte.test.ts passed. Live Grindr sign-in was not run.
+17.06,Account management,Verify session persistence.,Needs iPhone check,Session recovery tests passed; persistence across an app restart was not run on a device.
+17.07,Account management,Verify authentication recovery.,Not done,"Password reset screen still says unimplemented. The forgot-password request body is undocumented, so the client was not wired to a guessed payload."
+17.08,Account management,Verify CAPTCHA handling through supported mechanisms.,Done,Sign-in requests a login CAPTCHA when Grindr asks and reports helper failures; SignInForm.captcha.svelte.test.ts passed. Live CAPTCHA was not run.
+17.09,Account management,Verify logout.,Done,Sign-out clears the account and stays put when native sign-out fails; sign-out.test.ts and SignOutButton.account-switch.svelte.test.ts passed.
+17.10,Account management,Verify account-session cleanup.,Done,Sign-out clears the cached profile and account caches; sign-out.test.ts and account-caches.test.ts passed.
+17.11,Account management,Verify accurate authentication errors.,Done,Wrong credentials show “Incorrect email or password”; SignInForm.svelte.test.ts passed.
 17.12,Account management,Identify dependencies on original authentication services.,Not yet checked,Not checked in this pass.
-17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Not yet checked,Not checked in this pass.
+17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Needs owner or outside service,Independent Nightgilt authentication would replace the preserved Grindr sign-in path and needs an owner decision.
 17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Not yet checked,Not checked in this pass.
 18.01,Privacy and security,Verify PIN protection.,Not yet checked,Not checked in this pass.
 18.02,Privacy and security,Verify PIN creation.,Done,PIN setup requires the same digits twice; pin-page.svelte.test.ts passed.
