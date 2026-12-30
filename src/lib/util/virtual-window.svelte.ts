@@ -42,8 +42,10 @@ export function virtualWindow({
 			const view = scroller.getBoundingClientRect();
 			offsetPx = view.top - node.getBoundingClientRect().top;
 			viewportPx = view.height;
-			sampledScrollTop = scroller.scrollTop;
-			scrollerNode = scroller;
+			if (scroller instanceof HTMLElement) {
+				sampledScrollTop = scroller.scrollTop;
+				scrollerNode = scroller;
+			}
 		};
 		const remeasure = () => {
 			const metrics = measure(node);
