@@ -258,20 +258,20 @@ ID,Section,Acceptance requirement,Status,Evidence
 12.16,Media and gallery,Verify flagged-photo blur.,Done,"Feed blurs when shouldBlur is true; tap-to-reveal still opens the lightbox, including when the photo is not NSFW. Tests on cursor/nightgilt-right-now-blur-e085."
 12.17,Media and gallery,Verify media playback.,Not yet checked,Not checked in this pass.
 12.18,Media and gallery,Prevent unauthorised media access.,Not yet checked,Not checked in this pass.
-13.01,Private albums,Verify private album creation.,Not yet checked,Not checked in this pass.
-13.02,Private albums,Verify private album editing.,Not yet checked,Not checked in this pass.
-13.03,Private albums,Verify adding photographs.,Not yet checked,Not checked in this pass.
-13.04,Private albums,Verify removing photographs.,Not yet checked,Not checked in this pass.
-13.05,Private albums,Verify media reordering.,Not yet checked,Not checked in this pass.
-13.06,Private albums,Verify album sharing.,Not yet checked,Not checked in this pass.
-13.07,Private albums,Verify explicit album access grants.,Not yet checked,Not checked in this pass.
-13.08,Private albums,Verify album access revocation.,Not yet checked,Not checked in this pass.
-13.09,Private albums,Verify opening shared albums from profiles.,Not yet checked,Not checked in this pass.
-13.10,Private albums,Verify authorised media retrieval.,Not yet checked,Not checked in this pass.
-13.11,Private albums,Verify permission updates.,Not yet checked,Not checked in this pass.
-13.12,Private albums,Prevent locked media appearing in previews.,Not yet checked,Not checked in this pass.
-13.13,Private albums,Prevent unauthorised album access.,Not yet checked,Not checked in this pass.
-13.14,Private albums,Prevent private content leaking through the app switcher.,Not yet checked,Not checked in this pass.
+13.01,Private albums,Verify private album creation.,Done,A new album is created by its first photo; create-album-media.test.ts and my-albums.spec.ts passed.
+13.02,Private albums,Verify private album editing.,Done,Renaming an album reaches the server; my-albums.spec.ts and AlbumEditor.svelte.test.ts passed.
+13.03,Private albums,Verify adding photographs.,Done,Photos upload into an album; album-upload.spec.ts and add-album-media.test.ts passed.
+13.04,Private albums,Verify removing photographs.,Done,A removal is marked and lands on save; my-albums.spec.ts and album-draft-state.svelte.test.ts passed.
+13.05,Private albums,Verify media reordering.,Done,Keyboard reorder moves album media and save keeps the new order; keyboard-reorder.spec.ts and album-draft-state.svelte.test.ts passed.
+13.06,Private albums,Verify album sharing.,Done,The shared-with drawer lists who has the album; album-shared-with.spec.ts passed.
+13.07,Private albums,Verify explicit album access grants.,Done,Sharing updates the album share list; album-share-actions.svelte.test.ts and album-shares.svelte.test.ts passed.
+13.08,Private albums,Verify album access revocation.,Done,Unsharing keeps the drawer open and a revoked album does not reopen its old viewer; album-shared-with.spec.ts and album-viewer-access.spec.ts passed.
+13.09,Private albums,Verify opening shared albums from profiles.,Done,A profile opens a shared album from its existing chat; nightgilt-iphone-polish.spec.ts passed.
+13.10,Private albums,Verify authorised media retrieval.,Done,Reopening a private album after access ends does not show the old viewer; album-viewer-access.spec.ts passed.
+13.11,Private albums,Verify permission updates.,Done,Unsharing updates access without closing the drawer; album-shared-with.spec.ts passed.
+13.12,Private albums,Prevent locked media appearing in previews.,Done,"Shared album previews do not leak a cover URL, and locked shares stay hidden; shared-profile-albums.test.ts passed."
+13.13,Private albums,Prevent unauthorised album access.,Done,A private album whose access ended does not show its old viewer; album-viewer-access.spec.ts passed.
+13.14,Private albums,Prevent private content leaking through the app switcher.,Needs iPhone check,The native privacy shield covers app-switcher snapshots even when the PIN is off. That shield was not run on a physical iPhone.
 14.01,Settings,Fix inconsistent native iOS settings appearance.,Not yet checked,Not checked in this pass.
 14.02,Settings,Remove excessive borders around settings rows.,Not yet checked,Not checked in this pass.
 14.03,Settings,Fix inconsistent settings icons.,Not yet checked,Not checked in this pass.
