@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { claimNavOwnership, navOwnerClaims } from "./nav-owner.svelte.ts";
+import {
+	claimNavOwnership,
+	currentNavOwner,
+	navOwnerClaims,
+} from "./nav-owner.svelte.ts";
 
 describe("single navigation owner", () => {
 	it("gives ownership to the newest mounted dock only", () => {
 		const first = claimNavOwnership();
 		expect(first.owns).toBe(true);
+		expect(currentNavOwner()).toBe(first.id);
 		const second = claimNavOwnership();
 		expect(second.owns).toBe(true);
 		expect(first.owns).toBe(false);
+		expect(navOwnerClaims()).toBe(2);
 		second.release();
 		first.release();
 	});
