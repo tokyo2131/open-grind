@@ -56,4 +56,50 @@ test.describe("grid virtualization", () => {
 		expect(top.topLeftRadius).toBe(scrolled.topLeftRadius);
 		expect(top.radiusBottom).toBe("0px");
 	});
+
+	test("keeps the scroll offset after the virtual window catches up", async ({
+		page,
+	}) => {
+		await installTauriShim(page, { platform: "ios" });
+		await openGrid(page);
+		await page.locator(GRID_CELL).first().waitFor({ timeout: 60_000 });
+		await page.waitForTimeout(600);
+		const scroller = page.locator('[data-slot="grid-scroller"]');
+		await scroller.evaluate((element) => {
+			element.scrollTop = 240;
+		});
+		await page.waitForTimeout(400);
+		const landed = await scroller.evaluate(async (element) => {
+			element.scrollTop = 1400;
+			const href = [
+				...document.querySelectorAll<HTMLElement>(
+					'a[href^="/profile/"]',
+				),
+			]
+				.find(
+					(tile) =>
+						tile.getBoundingClientRect().bottom >
+						element.getBoundingClientRect().top + 4,
+				)
+				?.getAttribute("href");
+			await new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			);
+			await new Promise((resolve) => setTimeout(resolve, 80));
+			const afterHref = [
+				...document.querySelectorAll<HTMLElement>(
+					'a[href^="/profile/"]',
+				),
+			]
+				.find(
+					(tile) =>
+						tile.getBoundingClientRect().bottom >
+						element.getBoundingClientRect().top + 4,
+				)
+				?.getAttribute("href");
+			return { top: element.scrollTop, href, afterHref };
+		});
+		expect(landed.top).toBeGreaterThan(1380);
+		expect(landed.afterHref).toBe(landed.href);
+	});
 });
