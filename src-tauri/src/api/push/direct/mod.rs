@@ -3,6 +3,7 @@ mod flow;
 mod ios;
 #[cfg(test)]
 mod test_support;
+mod user_delivery;
 
 #[cfg(target_os = "ios")]
 pub(super) fn private_diagnostic_available() -> bool {
@@ -26,3 +27,6 @@ pub use ios::{
 	set_category, set_fast_source, set_mode, set_notifications_enabled,
 	shown_conversations, tapped,
 };
+
+#[cfg(target_os = "ios")]
+pub use ios::delivered_notification_count;

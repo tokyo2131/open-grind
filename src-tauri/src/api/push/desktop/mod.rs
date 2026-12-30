@@ -110,6 +110,12 @@ pub async fn shown_conversations(
 	})
 }
 
+pub async fn delivered_notification_count(
+	app: &AppHandle,
+) -> Result<usize, PushError> {
+	Ok(shown_conversations(app).await?.len())
+}
+
 pub async fn mode(_app: &AppHandle) -> Result<PushMode, PushError> {
 	Ok(PushMode::Slow)
 }
