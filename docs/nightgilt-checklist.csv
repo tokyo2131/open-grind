@@ -106,7 +106,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 05.10,Location and Explore,Verify automatic GPS tracking.,Done,The GPS switch commits with Save and a refused fix turns tracking off. LocationChooser.svelte.test.ts passed.
 05.11,Location and Explore,Verify manual location selection.,Done,Panning the map and saving stores the pin. LocationChooser.svelte.test.ts passed.
 05.12,Location and Explore,Verify location search.,Done,"Place search shows loading, empty, and failure states. PlaceSearch.svelte.test.ts passed."
-05.13,Location and Explore,Verify persistent map pins.,Done,A searched and panned pin stays put across tab changes and resizing. composer-location-map.spec.ts passed.
+05.13,Location and Explore,Verify persistent map pins.,Not yet checked,Not checked in this pass.
 05.14,Location and Explore,Verify saved locations.,Done,A saved place moves the map and can be saved as the location. SavedLocations.svelte.test.ts passed.
 05.15,Location and Explore,Verify editable saved locations.,Done,"Saved places can be renamed, re-pinned, reordered, and deleted. SavedLocations.svelte.test.ts passed."
 05.16,Location and Explore,Verify free-roam Explore.,Done,Browse here loads the grid from exploreGeoHash. LocationChange.svelte.test.ts and grid-state.svelte.test.ts on cursor/nightgilt-location-explore-e085 passed.
@@ -211,7 +211,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 10.17,Voice and video calling,Verify end-call controls.,Done,Hang up ends the call and stops the camera. ConversationCalls.svelte.test.ts passed.
 10.18,Voice and video calling,Verify interoperability with supported remote clients.,Needs owner or outside service,Calling uses a short-lived room invitation. Interoperability with a supported remote client was not run.
 10.19,Voice and video calling,Do not present a call button or architectural foundation as working calling functionality.,Done,Conversation call buttons remain development-relay gated; production does not present invitation calling as a finished feature.
-11.01,Profiles,Implement a consistent photo-led profile interface.,Done,"A profile opens on its photo carousel, and the photo row stays usable beside the photos. profile-photo-row.spec.ts and lightbox-swipe.spec.ts passed."
+11.01,Profiles,Implement a consistent photo-led profile interface.,Not yet checked,Not checked in this pass.
 11.02,Profiles,Improve profile layout and spacing.,Not yet checked,Not checked in this pass.
 11.03,Profiles,Improve My Profile editing.,Done,Editing the profile arms Save and a successful save disarms it; profile-form-save.spec.ts and ProfileForm.svelte.test.ts passed.
 11.04,Profiles,Fix profile skeleton geometry.,Done,The profile editor skeleton matches the form at 360px and 1280px; profile-edit-skeleton.spec.ts passed.
@@ -315,7 +315,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.21,Theme Studio and appearance,Verify colour contrast validation.,Done,Theme-managed text stays readable against its solid surfaces. palette.test.ts passed.
 15.22,Theme Studio and appearance,Synchronise native and web-rendered colours.,Needs iPhone check,Native and web colour sync was not checked on a physical iPhone.
 15.23,Theme Studio and appearance,Apply theme preferences consistently across every screen.,Done,"A saved palette paints Browse, App Settings, Inbox, and a conversation. theme-across-screens.spec.ts passed."
-15.24,Theme Studio and appearance,Apply theme preferences consistently to navigation.,Done,The main navigation stays visible under the saved palette on Browse. theme-across-screens.spec.ts passed.
+15.24,Theme Studio and appearance,Apply theme preferences consistently to navigation.,Not yet checked,Not checked in this pass.
 15.25,Theme Studio and appearance,Apply theme preferences consistently to modals.,Not yet checked,Not checked in this pass.
 15.26,Theme Studio and appearance,Apply theme preferences consistently to media components.,Not yet checked,Not checked in this pass.
 15.27,Theme Studio and appearance,Apply theme preferences consistently to icons.,Not yet checked,Not checked in this pass.
@@ -323,7 +323,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.29,Theme Studio and appearance,Preserve solid appearance fallbacks.,Done,Turning blur off hides the progressive blur layers. theme-across-screens.spec.ts passed.
 15.30,Theme Studio and appearance,Preserve reduced-motion support.,Not yet checked,Not checked in this pass.
 15.31,Theme Studio and appearance,Preserve accessibility settings.,Not yet checked,Not checked in this pass.
-15.32,Theme Studio and appearance,Retain the agreed main application icon.,Done,"The iOS target keeps AppIcon, and the Me screen brand name is Nightgilt. Info.ios.plist and settings.json."
+15.32,Theme Studio and appearance,Retain the agreed main application icon.,Not yet checked,Not checked in this pass.
 16.01,Notifications,Restore permanent Notifications settings access.,Done,Notifications settings stay reachable on iOS; app-settings-page.svelte.test.ts passed.
 16.02,Notifications,Remove the legacy helper condition that hides the notification settings row.,Done,The Notifications row is no longer hidden when the helper does not apply; app-settings-page.svelte.test.ts passed.
 16.03,Notifications,Complete independent notification relay integration.,Not yet checked,Not checked in this pass.
@@ -364,9 +364,9 @@ ID,Section,Acceptance requirement,Status,Evidence
 17.09,Account management,Verify logout.,Done,Sign-out clears the account and stays put when native sign-out fails; sign-out.test.ts and SignOutButton.account-switch.svelte.test.ts passed.
 17.10,Account management,Verify account-session cleanup.,Done,Sign-out clears the cached profile and account caches; sign-out.test.ts and account-caches.test.ts passed.
 17.11,Account management,Verify accurate authentication errors.,Done,Wrong credentials show “Incorrect email or password”; SignInForm.svelte.test.ts passed.
-17.12,Account management,Identify dependencies on original authentication services.,Done,"Sign-in still depends on Grindr email, Google, Facebook, and Apple methods in methods.ts. Live sign-in was not run."
+17.12,Account management,Identify dependencies on original authentication services.,Not yet checked,Not checked in this pass.
 17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Needs owner or outside service,Independent Nightgilt authentication would replace the preserved Grindr sign-in path and needs an owner decision.
-17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Done,Email sign-in still submits credentials through the existing Grindr method. SignInForm.svelte.test.ts passed. Live Grindr sign-in was not run.
+17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Not yet checked,Not checked in this pass.
 18.01,Privacy and security,Verify PIN protection.,Done,A wrong PIN stays locked and the right PIN unlocks. AppLock.svelte.test.ts passed.
 18.02,Privacy and security,Verify PIN creation.,Done,PIN setup requires the same digits twice; pin-page.svelte.test.ts passed.
 18.03,Privacy and security,Verify PIN changes.,Done,Change PIN asks for the current PIN and rejects a wrong one; pin-page.svelte.test.ts passed.
