@@ -130,3 +130,64 @@ test("switches Light, Dark, and System without rewriting the selected custom the
 		page.getByRole("button", { name: theme.name }),
 	).toHaveAttribute("aria-pressed", "true");
 });
+
+test("edits background and glass in the draft without changing the applied theme", async ({
+	page,
+}) => {
+	await installTauriShim(page, { platform: "ios" });
+	const theme = {
+		id: "saved-colour-theme",
+		name: "Colour theme",
+		accent: "#1c6ca3",
+		background: "#123456",
+		glass: "#ddeeaa",
+	};
+	const appearance = {
+		preset: "custom",
+		accent: theme.accent,
+		background: theme.background,
+		glass: theme.glass,
+		nativeGlass: true,
+		activeThemeId: theme.id,
+		savedThemes: [theme],
+	};
+	await seedPreferences(page, {
+		preferences: { appearance, appearanceMode: "palette" },
+	});
+	await page.goto("/settings/app/display");
+	const studio = page.locator('[data-slot="appearance"]');
+	const html = page.locator("html");
+	await expect(html).toHaveCSS("--background", theme.background);
+	await expect(html).toHaveCSS("--glass", theme.glass);
+	await studio.getByText("Customize colours", { exact: true }).click();
+	await studio.getByLabel("Background", { exact: true }).fill("#204060");
+	await studio.getByLabel("Glass", { exact: true }).fill("#abcdef");
+	await expect(studio.locator(".preview")).toHaveCSS(
+		"--background",
+		"#204060",
+	);
+	await expect(studio.locator(".preview")).toHaveCSS("--glass", "#abcdef");
+	await expect(html).toHaveCSS("--background", theme.background);
+	await expect(html).toHaveCSS("--glass", theme.glass);
+	await expect
+		.poll(() => storedPreferences(page))
+		.toMatchObject({ appearance });
+	await studio
+		.getByRole("button", { name: "Apply theme", exact: true })
+		.click();
+	await expect(
+		studio.getByText("Theme applied.", { exact: true }),
+	).toBeVisible();
+	await expect(html).toHaveCSS("--background", "#204060");
+	await expect(html).toHaveCSS("--glass", "#abcdef");
+	await expect
+		.poll(() => storedPreferences(page))
+		.toMatchObject({
+			appearance: {
+				background: "#204060",
+				glass: "#abcdef",
+				accent: theme.accent,
+				savedThemes: [theme],
+			},
+		});
+});
