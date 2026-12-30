@@ -118,7 +118,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 05.22,Location and Explore,Restrict precise shared coordinates to deliberately disclosed location information.,Done,An approximate share shows the coarsened point; a precise share shows five decimal places. LocationMessage.precision.svelte.test.ts passed.
 06.01,Activity,Fix Activity header and content overlapping.,Done,"Activity header clearance covers the safe area, Right Now row, and tab row; interest-layout.svelte.test.ts passed."
 06.02,Activity,Fix Activity action controls obstructing content.,Done,Activity lists clear the nav and the floating scroll-to-top chip; interest-layout.svelte.test.ts passed.
-06.03,Activity,Remove excessively heavy footer styling.,Not yet checked,Not checked in this pass.
+06.03,Activity,Remove excessively heavy footer styling.,Done,"Activity has no footer bar, and the last Views row stays above the dock. activity-footer.spec.ts passed."
 06.04,Activity,Fix inconsistent Activity navigation.,Done,Activity tabs switch in place and the pager updates the URL; interest-pager.spec.ts and keyboard-interest.spec.ts passed.
 06.05,Activity,Fix inconsistent Activity scrolling.,Done,A vertical drag scrolls the Activity list and a wheel still scrolls the tab being left; interest-pager.spec.ts passed.
 06.06,Activity,Redesign the Activity action shelf.,Not yet checked,Not checked in this pass.
@@ -143,9 +143,9 @@ ID,Section,Acceptance requirement,Status,Evidence
 07.11,Right Now,Verify reporting confirmation.,Done,Reporting the same anonymous post again says the report awaits moderation; report-right-now-post.spec.ts passed.
 07.12,Right Now,Verify feed pagination.,Done,End on the last rendered post brings the next page in; keyboard-right-now.spec.ts passed.
 07.13,Right Now,Verify feed refresh.,Done,"A failed feed load offers Retry, and Up on the first post offers Refresh; right-now-feed.spec.ts and keyboard-right-now.spec.ts passed."
-07.14,Right Now,Fix Right Now platform detection.,Not yet checked,Not checked in this pass.
+07.14,Right Now,Fix Right Now platform detection.,Done,iPhone Right Now uses the action shelf; desktop Right Now does not. right-now-platform-layout.spec.ts passed.
 07.15,Right Now,Fix inconsistent layout.,Done,"Only the Right Now feed scrolls, not the page around it; right-now-feed.spec.ts passed."
-07.16,Right Now,Fix header and dock clearance.,Not yet checked,Not checked in this pass.
+07.16,Right Now,Fix header and dock clearance.,Done,"The first Right Now post starts below the header, and the last post and action shelf stay above the dock. right-now-platform-layout.spec.ts and ios-feed-headers.spec.ts passed."
 07.17,Right Now,Preserve full Right Now functionality within the four-tab navigation structure.,Done,The four-tab rail keeps Activity on Right Now; nightgilt-iphone-polish.spec.ts passed.
 08.01,Inbox,Implement a genuine Inbox Requests tab when a legitimate data source becomes available.,Needs owner or outside service,Inbox has no provider request field; client split uses last-preview sender and local reply markers.
 08.02,Inbox,Fix inconsistent Inbox filter appearance.,Done,Inbox filter pills narrow the list and the bar stays one row; inbox-filters.spec.ts passed.
@@ -424,7 +424,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 20.11,Additional technical regressions,Correct localisation regressions.,Not yet checked,Not checked in this pass.
 20.12,Additional technical regressions,Correct hover-pointer state regressions.,Not yet checked,Not checked in this pass.
 20.13,Additional technical regressions,Correct touch interactions incorrectly activating hover styles.,Not yet checked,Not checked in this pass.
-20.14,Additional technical regressions,Correct Right Now platform detection.,Not yet checked,Not checked in this pass.
+20.14,Additional technical regressions,Correct Right Now platform detection.,Done,Right Now chooses the iPhone shelf only when the platform is iOS. right-now-platform-layout.spec.ts passed.
 20.15,Additional technical regressions,Correct navigation history regressions.,Not yet checked,Not checked in this pass.
 20.16,Additional technical regressions,Correct dynamic refresh control sizing.,Not yet checked,Not checked in this pass.
 20.17,Additional technical regressions,Correct overlay collision handling.,Not yet checked,Not checked in this pass.
