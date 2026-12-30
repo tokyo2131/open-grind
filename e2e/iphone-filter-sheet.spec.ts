@@ -17,6 +17,13 @@ test("the iPhone Filters sheet uses switches and a close control", async ({
 		sheet.getByRole("switch", { name: "Favorites", exact: true }),
 	).toBeVisible();
 	await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
+	const edges = await sheet
+		.getByRole("switch")
+		.evaluateAll((nodes) =>
+			nodes.map((node) => Math.round(node.getBoundingClientRect().right)),
+		);
+	expect(edges.length).toBeGreaterThan(4);
+	expect(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
 	await sheet.getByRole("button", { name: "Close" }).click();
 	await expect(sheet).toHaveCount(0);
 });

@@ -18,13 +18,13 @@
 
 <div class="inline-block w-full space-y-3">
 	<FilterField>
-		<Label for="filters-age-{uid}" class="min-w-0 flex-1"
-			>{t("common.filters.age.label")}</Label
-		>
+		<div class="min-w-0 flex-1">
+			<Label for="filters-age-{uid}"
+				>{t("common.filters.age.label")}</Label
+			>
+			<p class="truncate text-sm text-muted-foreground">{label}</p>
+		</div>
 		<Switch id="filters-age-{uid}" bind:checked />
-		<span class="ml-auto min-w-0 truncate">
-			{label}
-		</span>
 	</FilterField>
 	<div class="ps-7">
 		<AgeFilterSlider
