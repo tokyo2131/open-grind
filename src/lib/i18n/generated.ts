@@ -2,6 +2,8 @@ export interface Messages {
 	"auth.googleHandoff.errors.expired": undefined;
 	"auth.googleHandoff.switchAccount.description": undefined;
 	"auth.googleHandoff.switchAccount.title": undefined;
+	"auth.passwordReset.officialPage": undefined;
+	"auth.passwordReset.openOfficialPage": undefined;
 	"auth.passwordReset.signIn": undefined;
 	"auth.passwordReset.title": undefined;
 	"auth.passwordReset.unimplemented": { issueLink: string };
