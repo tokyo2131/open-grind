@@ -88,6 +88,13 @@ export function createPeerCall({
 				throw new Error("Expected call answer");
 			await peer.setRemoteDescription(answer);
 		},
+		async replaceVideoTrack(track: MediaStreamTrack) {
+			const sender = peer
+				.getSenders()
+				.find((candidate) => candidate.track?.kind === "video");
+			if (!sender) throw new Error("This call has no camera to switch");
+			await sender.replaceTrack(track);
+		},
 		close() {
 			peer.close();
 			for (const track of local.getTracks()) track.stop();

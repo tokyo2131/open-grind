@@ -30,6 +30,8 @@
 	let status = $state<CallStatus | null>(null);
 	let phase = $state<"idle" | "connecting" | "connected">("idle");
 	let muted = $state(false);
+	let speaker = $state(true);
+	let facing = $state<"user" | "environment">("user");
 	let sink: HTMLVideoElement | undefined = $state();
 	let active: ReturnType<typeof connectPeerCall> | undefined;
 	let local: MediaStream | undefined;
@@ -49,6 +51,8 @@
 		if (sink) sink.srcObject = null;
 		phase = "idle";
 		muted = false;
+		speaker = true;
+		facing = "user";
 		token = "";
 		status = message;
 	}
@@ -81,7 +85,7 @@
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({
 				audio: true,
-				video: mode === "video" ? { facingMode: "user" } : false,
+				video: mode === "video" ? { facingMode: facing } : false,
 			});
 			if (
 				generation !== current ||
@@ -106,6 +110,7 @@
 						.then(() => {
 							if (generation !== current || !sink) return;
 							sink.srcObject = incoming;
+							sink.muted = !speaker;
 							return sink.play();
 						})
 						.catch(() => {
@@ -186,6 +191,57 @@
 	function toggleMute() {
 		muted = !muted;
 		applyMute();
+	}
+
+	function toggleSpeaker() {
+		speaker = !speaker;
+		if (sink) sink.muted = !speaker;
+	}
+
+	async function flipCamera() {
+		if (
+			kind !== "video" ||
+			!local ||
+			!active ||
+			phase === "idle" ||
+			!navigator.mediaDevices?.getUserMedia
+		)
+			return;
+		const current = generation;
+		const nextFacing = facing === "user" ? "environment" : "user";
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({
+				audio: false,
+				video: { facingMode: nextFacing },
+			});
+			const next = stream.getVideoTracks()[0];
+			if (
+				!next ||
+				generation !== current ||
+				!local ||
+				!active ||
+				!isAccountEpochCurrent(owner)
+			) {
+				for (const track of stream.getTracks()) track.stop();
+				return;
+			}
+			await active.replaceVideoTrack(next);
+			if (generation !== current || !local) {
+				next.stop();
+				return;
+			}
+			for (const track of local.getVideoTracks()) {
+				local.removeTrack(track);
+				track.stop();
+			}
+			local.addTrack(next);
+			facing = nextFacing;
+		} catch {
+			if (generation === current)
+				status = {
+					key: "chat.conversation.calls.status.cameraSwitchFailed",
+				};
+		}
 	}
 
 	$effect(() => {
@@ -312,6 +368,25 @@
 								: "chat.conversation.calls.mute",
 						)}</button
 					>
+					<button
+						type="button"
+						class="min-h-11 rounded-lg border px-3"
+						aria-pressed={speaker}
+						onclick={toggleSpeaker}
+						>{t(
+							speaker
+								? "chat.conversation.calls.speakerOn"
+								: "chat.conversation.calls.speakerOff",
+						)}</button
+					>
+					{#if kind === "video"}
+						<button
+							type="button"
+							class="min-h-11 rounded-lg border px-3"
+							onclick={() => void flipCamera()}
+							>{t("chat.conversation.calls.flipCamera")}</button
+						>
+					{/if}
 					<button
 						type="button"
 						class="min-h-11 rounded-lg border border-red-600 px-3"

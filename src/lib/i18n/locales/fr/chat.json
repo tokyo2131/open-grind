@@ -109,6 +109,9 @@
 			"media": "Call media",
 			"mute": "Mute",
 			"unmute": "Unmute",
+			"speakerOn": "Haut-parleur activé",
+			"speakerOff": "Haut-parleur désactivé",
+			"flipCamera": "Retourner la caméra",
 			"hangUp": "Hang up",
 			"status": {
 				"unavailable": "Camera or microphone access is unavailable on this device.",
@@ -122,6 +125,7 @@
 				"allowMicrophone": "Allow microphone access to make a voice call.",
 				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
 				"startFailed": "Couldn’t start the call.",
+				"cameraSwitchFailed": "Impossible de changer de caméra.",
 				"backgrounded": "Call ended when the app went into the background."
 			}
 		}
