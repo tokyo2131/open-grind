@@ -123,6 +123,15 @@ test("a setup failure ends the call with an error instead of hanging", async () 
 	expect(peer.closed).toBe(true);
 });
 
+test("switching cameras replaces the outgoing video track", async () => {
+	const { call, peer } = dial("caller");
+	const next = new FakeTrack("video");
+	await call.replaceVideoTrack(next as unknown as MediaStreamTrack);
+	const sender = peer.senders.find((item) => item.track?.kind === "video");
+	expect(sender?.replaceTrack).toHaveBeenCalledWith(next);
+	expect(sender?.track).toBe(next);
+});
+
 test("hanging up tells the other side, closes everything and ends exactly once", () => {
 	const { call, socket, peer, local, onEnd } = dial("caller");
 	socket.open();

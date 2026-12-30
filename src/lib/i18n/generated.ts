@@ -363,6 +363,7 @@ export interface Messages {
 	"chat.conversation.calls.connect": undefined;
 	"chat.conversation.calls.decline": undefined;
 	"chat.conversation.calls.description": undefined;
+	"chat.conversation.calls.flipCamera": undefined;
 	"chat.conversation.calls.hangUp": undefined;
 	"chat.conversation.calls.incoming": undefined;
 	"chat.conversation.calls.invitationCode": undefined;
@@ -371,10 +372,13 @@ export interface Messages {
 	"chat.conversation.calls.mute": undefined;
 	"chat.conversation.calls.peer": undefined;
 	"chat.conversation.calls.role": undefined;
+	"chat.conversation.calls.speakerOff": undefined;
+	"chat.conversation.calls.speakerOn": undefined;
 	"chat.conversation.calls.start": undefined;
 	"chat.conversation.calls.status.allowCameraAndMicrophone": undefined;
 	"chat.conversation.calls.status.allowMicrophone": undefined;
 	"chat.conversation.calls.status.backgrounded": undefined;
+	"chat.conversation.calls.status.cameraSwitchFailed": undefined;
 	"chat.conversation.calls.status.connected": undefined;
 	"chat.conversation.calls.status.connectionLost": undefined;
 	"chat.conversation.calls.status.ended": undefined;

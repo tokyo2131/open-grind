@@ -186,3 +186,82 @@ it("keeps the microphone muted when capture finishes after pressing Mute", async
 	await fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
 	expect(track.enabled).toBe(true);
 });
+
+it("turns the speaker off and switches the camera on a video call", async () => {
+	const front = { kind: "video", stop: vi.fn() };
+	const back = { kind: "video", stop: vi.fn() };
+	const audio = { kind: "audio", enabled: true, stop: vi.fn() };
+	const videoTracks = [front];
+	const stream = {
+		getAudioTracks: () => [audio],
+		getVideoTracks: () => videoTracks,
+		getTracks: () => [audio, ...videoTracks],
+		addTrack: (track: typeof front) => {
+			videoTracks.push(track);
+		},
+		removeTrack: (track: typeof front) => {
+			const index = videoTracks.indexOf(track);
+			if (index >= 0) videoTracks.splice(index, 1);
+		},
+	};
+	const rear = { getVideoTracks: () => [back], getTracks: () => [back] };
+	const getUserMedia = vi
+		.fn()
+		.mockResolvedValueOnce(stream)
+		.mockResolvedValueOnce(rear);
+	Object.defineProperty(navigator, "mediaDevices", {
+		configurable: true,
+		value: { getUserMedia },
+	});
+	const replaceVideoTrack = vi.fn().mockResolvedValue(undefined);
+	connection.connect.mockReturnValue({
+		state: "connected",
+		hangup: connection.hangup,
+		replaceVideoTrack,
+	});
+
+	await requestVideo();
+	await vi.waitFor(() => expect(connection.connect).toHaveBeenCalledOnce());
+
+	const media = screen.getByLabelText<HTMLVideoElement>("Call media");
+	await fireEvent.click(screen.getByRole("button", { name: "Speaker on" }));
+	expect(media.muted).toBe(true);
+	expect(screen.getByRole("button", { name: "Speaker off" })).toBeTruthy();
+
+	await fireEvent.click(screen.getByRole("button", { name: "Flip camera" }));
+	await vi.waitFor(() =>
+		expect(replaceVideoTrack).toHaveBeenCalledWith(back),
+	);
+	expect(getUserMedia).toHaveBeenLastCalledWith({
+		audio: false,
+		video: { facingMode: "environment" },
+	});
+	expect(front.stop).toHaveBeenCalledOnce();
+	expect(videoTracks).toEqual([back]);
+});
+
+it("hangs up from the call controls and stops the camera", async () => {
+	const stop = vi.fn();
+	const stream = {
+		getAudioTracks: () => [{ enabled: true, stop }],
+		getVideoTracks: () => [],
+		getTracks: () => [{ stop }],
+	};
+	Object.defineProperty(navigator, "mediaDevices", {
+		configurable: true,
+		value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+	});
+	connection.connect.mockReturnValue({
+		state: "connected",
+		hangup: connection.hangup,
+		replaceVideoTrack: vi.fn(),
+	});
+
+	await requestVideo();
+	await vi.waitFor(() => expect(connection.connect).toHaveBeenCalledOnce());
+	await fireEvent.click(screen.getByRole("button", { name: "Hang up" }));
+
+	expect(connection.hangup).toHaveBeenCalledOnce();
+	expect(stop).toHaveBeenCalled();
+	expect(screen.getByRole("status").textContent).toBe("Call ended.");
+});
