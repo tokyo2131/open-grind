@@ -243,21 +243,21 @@ ID,Section,Acceptance requirement,Status,Evidence
 12.01,Media and gallery,Fix inconsistent media picker design.,Not yet checked,Not checked in this pass.
 12.02,Media and gallery,Fix inconsistent Liquid Glass treatment.,Not yet checked,Not checked in this pass.
 12.03,Media and gallery,Implement consistent native media picker presentation.,Not yet checked,Not checked in this pass.
-12.04,Media and gallery,Implement consistent camera and photo-library selection.,Not yet checked,Not checked in this pass.
-12.05,Media and gallery,Verify taking photographs directly.,Not yet checked,Not checked in this pass.
-12.06,Media and gallery,Verify selecting existing photographs.,Not yet checked,Not checked in this pass.
-12.07,Media and gallery,Verify video selection.,Not yet checked,Not checked in this pass.
-12.08,Media and gallery,Verify full-screen media viewing.,Not yet checked,Not checked in this pass.
+12.04,Media and gallery,Implement consistent camera and photo-library selection.,Done,The composer opens the camera when permission allows and the library picker for photos and videos. ComposerCameraAction.svelte.test.ts and media-picker.test.ts passed.
+12.05,Media and gallery,Verify taking photographs directly.,Done,A camera photo is staged for review rather than sent immediately. ComposerCameraAction.svelte.test.ts passed.
+12.06,Media and gallery,Verify selecting existing photographs.,Done,The picker returns selected photos and keeps iOS selection order. media-picker.test.ts passed.
+12.07,Media and gallery,Verify video selection.,Done,Video picks use the video filter and a chat video is sent with its length. media-picker.test.ts and chat-media.test.ts passed.
+12.08,Media and gallery,Verify full-screen media viewing.,Done,The lightbox opens full-screen and its chrome clears the safe area. e2e/lightbox-layout.spec.ts passed.
 12.09,Media and gallery,Verify swiping between media.,Not yet checked,Not checked in this pass.
 12.10,Media and gallery,Verify pinch-to-zoom.,Needs iPhone check,PhotoSwipe pinch remains; keyboard zoom added. Physical pinch not run.
 12.11,Media and gallery,Verify zoom reset behaviour.,Done,Keyboard 0 restores fitted size; unit and browser tests on cursor/nightgilt-keyboard-zoom-e085.
-12.12,Media and gallery,Verify reliable viewer dismissal.,Not yet checked,Not checked in this pass.
-12.13,Media and gallery,Verify replying directly to media.,Not yet checked,Not checked in this pass.
-12.14,Media and gallery,Verify media-linked replies.,Not yet checked,Not checked in this pass.
+12.12,Media and gallery,Verify reliable viewer dismissal.,Done,Closing the viewer restores the thumbnails and returns focus. gallery-lightbox.test.ts passed.
+12.13,Media and gallery,Verify replying directly to media.,Done,The album viewer sends a reply for the open item. album-reply-lightbox.test.ts passed.
+12.14,Media and gallery,Verify media-linked replies.,Done,"A reply stays tied to the referenced album item after navigating, and a removed item does not open another. album-reply-lightbox.test.ts passed."
 12.15,Media and gallery,Verify gallery selection.,Not yet checked,Not checked in this pass.
 12.16,Media and gallery,Verify flagged-photo blur.,Done,"Feed blurs when shouldBlur is true; tap-to-reveal still opens the lightbox, including when the photo is not NSFW. Tests on cursor/nightgilt-right-now-blur-e085."
-12.17,Media and gallery,Verify media playback.,Not yet checked,Not checked in this pass.
-12.18,Media and gallery,Prevent unauthorised media access.,Not yet checked,Not checked in this pass.
+12.17,Media and gallery,Verify media playback.,Done,An album viewer opens playable videos without downloading them first. album-lightbox.test.ts passed.
+12.18,Media and gallery,Prevent unauthorised media access.,Done,"A locked or revoked album is not revealed, including after the account changes. album-lightbox.test.ts passed."
 13.01,Private albums,Verify private album creation.,Done,A new album is created by its first photo; create-album-media.test.ts and my-albums.spec.ts passed.
 13.02,Private albums,Verify private album editing.,Done,Renaming an album reaches the server; my-albums.spec.ts and AlbumEditor.svelte.test.ts passed.
 13.03,Private albums,Verify adding photographs.,Done,Photos upload into an album; album-upload.spec.ts and add-album-media.test.ts passed.
