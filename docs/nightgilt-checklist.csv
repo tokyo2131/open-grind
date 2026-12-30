@@ -116,37 +116,37 @@ ID,Section,Acceptance requirement,Status,Evidence
 05.20,Location and Explore,Verify deliberately shared location coordinate display.,Not yet checked,Not checked in this pass.
 05.21,Location and Explore,Preserve location privacy.,Not yet checked,Not checked in this pass.
 05.22,Location and Explore,Restrict precise shared coordinates to deliberately disclosed location information.,Not yet checked,Not checked in this pass.
-06.01,Activity,Fix Activity header and content overlapping.,Not yet checked,Not checked in this pass.
-06.02,Activity,Fix Activity action controls obstructing content.,Not yet checked,Not checked in this pass.
+06.01,Activity,Fix Activity header and content overlapping.,Done,"Activity header clearance covers the safe area, Right Now row, and tab row; interest-layout.svelte.test.ts passed."
+06.02,Activity,Fix Activity action controls obstructing content.,Done,Activity lists clear the nav and the floating scroll-to-top chip; interest-layout.svelte.test.ts passed.
 06.03,Activity,Remove excessively heavy footer styling.,Not yet checked,Not checked in this pass.
-06.04,Activity,Fix inconsistent Activity navigation.,Not yet checked,Not checked in this pass.
-06.05,Activity,Fix inconsistent Activity scrolling.,Not yet checked,Not checked in this pass.
+06.04,Activity,Fix inconsistent Activity navigation.,Done,Activity tabs switch in place and the pager updates the URL; interest-pager.spec.ts and keyboard-interest.spec.ts passed.
+06.05,Activity,Fix inconsistent Activity scrolling.,Done,A vertical drag scrolls the Activity list and a wheel still scrolls the tab being left; interest-pager.spec.ts passed.
 06.06,Activity,Redesign the Activity action shelf.,Not yet checked,Not checked in this pass.
-06.07,Activity,Implement consistent Activity header layout.,Not yet checked,Not checked in this pass.
-06.08,Activity,Implement accurate unread activity indicators.,Not yet checked,Not checked in this pass.
-06.09,Activity,Implement reliable live activity updates.,Not yet checked,Not checked in this pass.
-06.10,Activity,Synchronise notification badges with actual activity.,Not yet checked,Not checked in this pass.
-06.11,Activity,Verify received taps.,Not yet checked,Not checked in this pass.
-06.12,Activity,Verify profile views.,Not yet checked,Not checked in this pass.
-06.13,Activity,Verify activity refresh behaviour.,Not yet checked,Not checked in this pass.
-06.14,Activity,Verify profile-view privacy preferences.,Not yet checked,Not checked in this pass.
-07.01,Right Now,Verify reliable access from Activity.,Not yet checked,Not checked in this pass.
-07.02,Right Now,Verify Right Now discovery feed.,Not yet checked,Not checked in this pass.
-07.03,Right Now,Verify location selection.,Not yet checked,Not checked in this pass.
-07.04,Right Now,Verify filtering.,Not yet checked,Not checked in this pass.
-07.05,Right Now,Verify persistent filter preferences.,Not yet checked,Not checked in this pass.
-07.06,Right Now,Verify posting.,Not yet checked,Not checked in this pass.
-07.07,Right Now,Verify joining.,Not yet checked,Not checked in this pass.
-07.08,Right Now,Verify participation confirmation.,Not yet checked,Not checked in this pass.
-07.09,Right Now,Verify post expiration.,Not yet checked,Not checked in this pass.
-07.10,Right Now,Verify reporting.,Not yet checked,Not checked in this pass.
-07.11,Right Now,Verify reporting confirmation.,Not yet checked,Not checked in this pass.
-07.12,Right Now,Verify feed pagination.,Not yet checked,Not checked in this pass.
-07.13,Right Now,Verify feed refresh.,Not yet checked,Not checked in this pass.
+06.07,Activity,Implement consistent Activity header layout.,Done,Activity header names its tabs and keeps the Right Now switch; interest-layout.svelte.test.ts passed.
+06.08,Activity,Implement accurate unread activity indicators.,Done,The interest tab dot clears once received taps are opened; taps-dot.spec.ts and profile-view-badge.svelte.test.ts passed.
+06.09,Activity,Implement reliable live activity updates.,Done,Views and taps reconcile websocket updates without duplicating a mid-fetch item; views-state.svelte.test.ts and taps-state.svelte.test.ts passed.
+06.10,Activity,Synchronise notification badges with actual activity.,Done,The interest tab dot tracks unseen received taps and clears when they are opened; taps-dot.spec.ts passed.
+06.11,Activity,Verify received taps.,Done,"Received taps load, page, and update from the websocket; taps-state.svelte.test.ts and TapsReceivedList.svelte.test.ts passed."
+06.12,Activity,Verify profile views.,Done,"Profile views load, page, and update from the websocket; views-state.svelte.test.ts and ViewsGrid.svelte.test.ts passed."
+06.13,Activity,Verify activity refresh behaviour.,Done,Views reconcile after load and report pull-to-refresh failures; views-state.svelte.test.ts passed.
+06.14,Activity,Verify profile-view privacy preferences.,Done,"Views do not apply a previous account’s privacy preference, and the profile-view switch saves; views-state.svelte.test.ts and privacy-page.svelte.test.ts passed."
+07.01,Right Now,Verify reliable access from Activity.,Done,The Activity dock tab opens Right Now; nightgilt-iphone-polish.spec.ts passed.
+07.02,Right Now,Verify Right Now discovery feed.,Done,The demo Right Now feed lists posts and retries a failed first load; right-now-feed.spec.ts passed.
+07.03,Right Now,Verify location selection.,Done,The feed stores the saved location before each request and reloads when the location changes; right-now-feed-state-location.svelte.test.ts passed.
+07.04,Right Now,Verify filtering.,Done,"Distance, Hosting, and age filters change the feed; right-now-feed.spec.ts passed."
+07.05,Right Now,Verify persistent filter preferences.,Done,Saved Right Now filters load and save; persisted-filters-state.svelte.test.ts passed.
+07.06,Right Now,Verify posting.,Done,Editing our Right Now post saves the new text; right-now-post.spec.ts passed.
+07.07,Right Now,Verify joining.,Done,Joining lists our Joined card; right-now-post.spec.ts passed.
+07.08,Right Now,Verify participation confirmation.,Done,Accepting a Right Now request asks before disclosing the profile; iphone-right-now-requests.spec.ts passed.
+07.09,Right Now,Verify post expiration.,Done,"The feed only advertises unseen posts while they are still active, and an expired focused post yields focus; iphone-right-now-expiry.spec.ts and keyboard-right-now.spec.ts passed."
+07.10,Right Now,Verify reporting.,Done,Reporting a post files it about the post; report-right-now-post.spec.ts passed.
+07.11,Right Now,Verify reporting confirmation.,Done,Reporting the same anonymous post again says the report awaits moderation; report-right-now-post.spec.ts passed.
+07.12,Right Now,Verify feed pagination.,Done,End on the last rendered post brings the next page in; keyboard-right-now.spec.ts passed.
+07.13,Right Now,Verify feed refresh.,Done,"A failed feed load offers Retry, and Up on the first post offers Refresh; right-now-feed.spec.ts and keyboard-right-now.spec.ts passed."
 07.14,Right Now,Fix Right Now platform detection.,Not yet checked,Not checked in this pass.
-07.15,Right Now,Fix inconsistent layout.,Not yet checked,Not checked in this pass.
+07.15,Right Now,Fix inconsistent layout.,Done,"Only the Right Now feed scrolls, not the page around it; right-now-feed.spec.ts passed."
 07.16,Right Now,Fix header and dock clearance.,Not yet checked,Not checked in this pass.
-07.17,Right Now,Preserve full Right Now functionality within the four-tab navigation structure.,Not yet checked,Not checked in this pass.
+07.17,Right Now,Preserve full Right Now functionality within the four-tab navigation structure.,Done,The four-tab rail keeps Activity on Right Now; nightgilt-iphone-polish.spec.ts passed.
 08.01,Inbox,Implement a genuine Inbox Requests tab when a legitimate data source becomes available.,Needs owner or outside service,Inbox has no provider request field; client split uses last-preview sender and local reply markers.
 08.02,Inbox,Fix inconsistent Inbox filter appearance.,Not yet checked,Not checked in this pass.
 08.03,Inbox,Fix incorrect selected-filter colours.,Not yet checked,Not checked in this pass.
