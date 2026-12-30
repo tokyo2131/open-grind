@@ -359,7 +359,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 17.04,Account management,Verify supported password changes.,Done,Password change sends the current and new passwords; password-page.svelte.test.ts and account.test.ts passed.
 17.05,Account management,Verify email and password authentication.,Done,Email sign-in submits credentials and enters the app; SignInForm.svelte.test.ts passed. Live Grindr sign-in was not run.
 17.06,Account management,Verify session persistence.,Needs iPhone check,Session recovery tests passed; persistence across an app restart was not run on a device.
-17.07,Account management,Verify authentication recovery.,Not done,"POST /v3/users/forgot-password is listed, but its request and response are UndocumentedObject (ForgotPwdEmailRequest) and the operation is marked work in progress. The client was not wired to a guessed body."
+17.07,Account management,Verify authentication recovery.,Not done,"POST /v3/users/forgot-password stays undocumented and work in progress, so the client does not guess its body. The reset screen opens https://web.grindr.com/forgot-password. ForgotPasswordForm.svelte.test.ts passed. Recovery itself was not completed."
 17.08,Account management,Verify CAPTCHA handling through supported mechanisms.,Done,Sign-in requests a login CAPTCHA when Grindr asks and reports helper failures; SignInForm.captcha.svelte.test.ts passed. Live CAPTCHA was not run.
 17.09,Account management,Verify logout.,Done,Sign-out clears the account and stays put when native sign-out fails; sign-out.test.ts and SignOutButton.account-switch.svelte.test.ts passed.
 17.10,Account management,Verify account-session cleanup.,Done,Sign-out clears the cached profile and account caches; sign-out.test.ts and account-caches.test.ts passed.
