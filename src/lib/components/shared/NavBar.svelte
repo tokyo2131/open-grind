@@ -5,7 +5,7 @@
 	import LightningIcon from "phosphor-svelte/lib/LightningIcon";
 	import SquaresFourIcon from "phosphor-svelte/lib/SquaresFourIcon";
 	import UserIcon from "phosphor-svelte/lib/UserIcon";
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
@@ -21,7 +21,10 @@
 		type DockTab,
 		dockTabForRoute,
 	} from "#lib/components/shared/dock-section.ts";
-	import { claimNavOwnership } from "#lib/components/shared/nav-owner.svelte.ts";
+	import {
+		claimNavOwnership,
+		currentNavOwner,
+	} from "#lib/components/shared/nav-owner.svelte.ts";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import {
 		recordTabVisit,
@@ -65,9 +68,10 @@
 		!softKeyboardShrinksPage();
 	// Only one mounted dock drives the native glass at a time (nav-owner).
 	const ownership = claimNavOwnership();
-	$effect(() => ownership.release);
+	const ownsDock = $derived(currentNavOwner() === ownership.id);
+	onDestroy(() => ownership.release());
 	$effect(() => {
-		if (!ios || !dock || !ownership.owns || !nativeEnabled()) return;
+		if (!ios || !dock || !ownsDock || !nativeEnabled()) return;
 		return startNativeGlassDock(
 			dock,
 			() => {
