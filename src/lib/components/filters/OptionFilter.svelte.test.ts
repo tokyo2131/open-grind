@@ -28,14 +28,14 @@ describe("OptionFilter", () => {
 				value: [],
 			},
 		});
-		const field = screen.getByRole("checkbox", { name: "Body Type" });
+		const field = screen.getByRole("switch", { name: "Body Type" });
 		const notSpecified = screen.getByRole("button", {
 			name: "Not Specified",
 		});
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(notSpecified.textContent).toMatch(PSEUDO_MESSAGE);

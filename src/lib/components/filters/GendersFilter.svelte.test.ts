@@ -124,7 +124,7 @@ describe("GendersFilter", () => {
 		renderFilter([]);
 		const more = await screen.findByRole("button", { name: "More" });
 
-		expect(screen.getByRole("checkbox", { name: "Gender" })).toBeTruthy();
+		expect(screen.getByRole("switch", { name: "Gender" })).toBeTruthy();
 		expect(
 			screen.getByRole("button", { name: "Not Specified" }),
 		).toBeTruthy();
@@ -139,14 +139,14 @@ describe("GendersFilter", () => {
 	it("words the field, the unspecified chip and the toggle in the active locale", async () => {
 		renderFilter([]);
 		const toggle = await screen.findByRole("button", { name: "More" });
-		const field = screen.getByRole("checkbox", { name: "Gender" });
+		const field = screen.getByRole("switch", { name: "Gender" });
 		const notSpecified = screen.getByRole("button", {
 			name: "Not Specified",
 		});
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(notSpecified.textContent).toMatch(PSEUDO_MESSAGE);

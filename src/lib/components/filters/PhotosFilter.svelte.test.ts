@@ -17,14 +17,14 @@ afterEach(async () => {
 describe("PhotosFilter", () => {
 	it("words the field and each photo choice in the active locale", async () => {
 		render(PhotosFilter, { props: { checked: false, value: [] } });
-		const field = screen.getByRole("checkbox", { name: "Photos" });
+		const field = screen.getByRole("switch", { name: "Photos" });
 		const choices = CHOICES.map((name) =>
 			screen.getByRole("button", { name }),
 		);
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(screen.getAllByRole("button", { name: PSEUDO_MESSAGE })).toEqual(

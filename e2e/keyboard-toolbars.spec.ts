@@ -416,7 +416,7 @@ test.describe("the filter chip groups", () => {
 		page,
 	}) => {
 		await allFilters(page)
-			.getByRole("checkbox", { name: "Body Type" })
+			.getByRole("switch", { name: "Body Type" })
 			.click();
 		const group = allFilters(page).getByRole("group", {
 			name: "Body Type",
@@ -428,7 +428,7 @@ test.describe("the filter chip groups", () => {
 	test("the tag chips are one Tab stop walked by the arrow keys", async ({
 		page,
 	}) => {
-		await allFilters(page).getByRole("checkbox", { name: "Tags" }).click();
+		await allFilters(page).getByRole("switch", { name: "Tags" }).click();
 		const group = allFilters(page).getByRole("group", { name: "Tags" });
 		await group.locator("[data-slot=toggle-group-item]").first().waitFor();
 		await expectOneArrowWalkedStop({ page, group });
@@ -465,7 +465,7 @@ test.describe("the filter chip groups", () => {
 	});
 
 	test("the tag chips follow a search", async ({ page }) => {
-		await allFilters(page).getByRole("checkbox", { name: "Tags" }).click();
+		await allFilters(page).getByRole("switch", { name: "Tags" }).click();
 		const tags = allFilters(page).getByRole("group", { name: "Tags" });
 		const firstTag = tags.locator("[data-slot=toggle-group-item]").first();
 		await firstTag.waitFor();

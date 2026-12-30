@@ -38,7 +38,7 @@ test("the Their Tribes filter offers Trans while the session has no gender filte
 	await openBrowse(page, { platform: "macos" });
 	await page.getByRole("button", { name: "All filters" }).click();
 	const filters = page.getByRole("dialog");
-	await filters.getByRole("checkbox", { name: "Their Tribes" }).click();
+	await filters.getByRole("switch", { name: "Their Tribes" }).click();
 
 	await expect(
 		filters.getByRole("button", { name: "Bear", exact: true }),
@@ -55,9 +55,7 @@ test("the Tribes They're Into filter asks the grid for the tribes picked in it",
 	await openBrowse(page, { platform: "macos" });
 	await page.getByRole("button", { name: "All filters" }).click();
 	const filters = page.getByRole("dialog");
-	await filters
-		.getByRole("checkbox", { name: "Tribes They’re Into" })
-		.click();
+	await filters.getByRole("switch", { name: "Tribes They’re Into" }).click();
 	await filters.getByRole("button", { name: "Otter", exact: true }).click();
 	await filters.getByRole("button", { name: "Apply" }).click();
 

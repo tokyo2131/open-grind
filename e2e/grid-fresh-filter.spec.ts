@@ -25,7 +25,7 @@ test("Fresh in the filter sheet narrows the grid and stays in step with the top 
 
 	const allFilters = page.getByRole("button", { name: "All filters" });
 	const apply = page.getByRole("button", { name: "Apply" });
-	const freshRow = page.getByRole("checkbox", { name: "Fresh", exact: true });
+	const freshRow = page.getByRole("switch", { name: "Fresh", exact: true });
 	const freshToggle = page.getByRole("button", {
 		name: "Fresh",
 		exact: true,
