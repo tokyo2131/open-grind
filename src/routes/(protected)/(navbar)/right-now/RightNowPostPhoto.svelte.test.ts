@@ -160,6 +160,32 @@ describe("a Right Now post photo", () => {
 			proxyMediaUrl(media.data.fullImageUrl),
 		);
 	});
+
+	it("unblurs and attaches the lightbox when a shouldBlur photo that is not NSFW is tapped", async () => {
+		const media = photo(1);
+		const flagged = {
+			...media,
+			data: { ...media.data, isNsfw: false, shouldBlur: true },
+		};
+		render(RightNowPostPhoto, { props: { media: flagged, own: false } });
+
+		expect(screen.queryByRole("link", { name: "Open photo" })).toBeNull();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "May contain nudity" }),
+		);
+
+		expect(screen.queryByText("May contain nudity")).toBeNull();
+		expect(openLink().getAttribute("href")).toBe(
+			proxyMediaUrl(flagged.data.fullImageUrl),
+		);
+		expect(attachGalleryLightboxMock).toHaveBeenCalledOnce();
+		expect(preloadFullImageMock).toHaveBeenCalledWith(
+			proxyMediaUrl(flagged.data.fullImageUrl),
+		);
+		expect(
+			screen.getByRole("img", { name: "Post photo" }).classList,
+		).not.toContain("blur-xl");
+	});
 });
 
 describe("a Right Now post photo on Google Play", () => {
