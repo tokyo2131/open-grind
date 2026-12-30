@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { t } from "#lib/i18n/index.ts";
-import { relayReconnectFailure, relayReconnectKey } from "./relay-reconnect";
+import {
+	relayConnectionKey,
+	relayReconnectFailure,
+	relayReconnectKey,
+} from "./relay-reconnect";
 import type { PushErrorReason } from "./types";
 
 const pushError = (reason: PushErrorReason, detail: string | null = null) => ({
@@ -39,6 +43,27 @@ describe("relay reconnect failures", () => {
 		expect(auth).toMatch(/sign-in/);
 		expect(offline).toMatch(/Can’t reach the relay/);
 		expect(auth).not.toBe(offline);
+	});
+
+	it("names the relay connection separately from enrolment", () => {
+		expect(
+			t(
+				relayConnectionKey({
+					paired: true,
+					broken: null,
+					stopped: null,
+				}),
+			),
+		).toMatch(/Relay connection is registered/);
+		expect(
+			t(
+				relayConnectionKey({
+					paired: false,
+					broken: null,
+					stopped: null,
+				}),
+			),
+		).toMatch(/not set up/);
 	});
 
 	it("never repeats the error detail, which can carry credentials", () => {

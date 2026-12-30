@@ -541,6 +541,14 @@
 						"apns": "Apple Push Notifications didn’t register this iPhone. Check notification permission, then reconnect.",
 						"unknown": "Couldn’t reconnect the relay. Try again."
 					},
+					"connection": {
+						"connected": "Relay connection is registered.",
+						"notConnected": "Relay connection is not set up.",
+						"authenticationRejected": "Relay connection was refused.",
+						"broken": "Relay connection is broken.",
+						"stopped": "Relay connection is stopped.",
+						"unknown": "Couldn’t read the relay connection."
+					},
 					"enrolment": {
 						"enrolled": "Enrolled with the relay. This shows registration, not that a notification arrived.",
 						"notEnrolled": "Not enrolled with the relay yet.",
