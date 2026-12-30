@@ -377,10 +377,10 @@ ID,Section,Acceptance requirement,Status,Evidence
 18.08,Privacy and security,Verify credential removal during logout.,Not yet checked,Not checked in this pass.
 18.09,Privacy and security,Verify background privacy protection.,Not yet checked,Not checked in this pass.
 18.10,Privacy and security,Verify app-switcher privacy.,Not yet checked,Not checked in this pass.
-18.11,Privacy and security,Verify online-status controls.,Not yet checked,Not checked in this pass.
-18.12,Privacy and security,Verify read-receipt controls.,Not yet checked,Not checked in this pass.
-18.13,Privacy and security,Verify profile-view controls.,Not yet checked,Not checked in this pass.
-18.14,Privacy and security,Verify supported privacy settings.,Not yet checked,Not checked in this pass.
+18.11,Privacy and security,Verify online-status controls.,Done,Privacy settings expose the online-status switch and save it; privacy-page.svelte.test.ts passed.
+18.12,Privacy and security,Verify read-receipt controls.,Done,Privacy settings expose the read-receipt switch and save it; privacy-page.svelte.test.ts passed.
+18.13,Privacy and security,Verify profile-view controls.,Done,Privacy settings expose the profile-view switch and save it; privacy-page.svelte.test.ts passed.
+18.14,Privacy and security,Verify supported privacy settings.,Done,Privacy settings list and save the supported privacy switches; privacy-page.svelte.test.ts passed.
 18.15,Privacy and security,Verify actual server-side behaviour of privacy controls.,Not yet checked,Not checked in this pass.
 18.16,Privacy and security,Verify relay credential protection.,Not yet checked,Not checked in this pass.
 18.17,Privacy and security,Verify notification data protection.,Not yet checked,Not checked in this pass.
