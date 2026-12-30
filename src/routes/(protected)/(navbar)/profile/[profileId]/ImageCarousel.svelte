@@ -15,8 +15,10 @@
 		applyPhotoSwipeErrorUi,
 		applyPhotoSwipeLabels,
 		applyPhotoSwipeOpenTracking,
+		applyPhotoSwipePanKeys,
 		applyPhotoSwipeThumbDimensions,
 		applyPhotoSwipeViewportSync,
+		applyPhotoSwipeZoomKeys,
 		CLOSE_SVG,
 		ZOOM_SVG,
 	} from "#lib/util/photoswipe/index.ts";
@@ -90,6 +92,8 @@
 				});
 				applyPhotoSwipeErrorUi(lightbox);
 				applyPhotoSwipeLabels(lightbox);
+				applyPhotoSwipePanKeys(lightbox);
+				applyPhotoSwipeZoomKeys(lightbox);
 				applyPhotoSwipeThumbDimensions(lightbox);
 				applyPhotoSwipeViewportSync(lightbox);
 				applyPhotoSwipeBackGesture(lightbox);
