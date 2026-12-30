@@ -297,9 +297,9 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.03,Theme Studio and appearance,Verify Dark mode.,Done,Theme Studio switches to Dark without rewriting the custom theme; theme-studio.spec.ts passed.
 15.04,Theme Studio and appearance,Verify System mode.,Done,Theme Studio switches to System without rewriting the custom theme; theme-studio.spec.ts passed.
 15.05,Theme Studio and appearance,Verify named theme presets.,Done,"Named themes save, edit, and restore without losing the library. appearance.test.ts passed."
-15.06,Theme Studio and appearance,Verify editable background colours.,Not yet checked,Not checked in this pass.
+15.06,Theme Studio and appearance,Verify editable background colours.,Done,Theme Studio edits the background colour in the draft and applies it. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
 15.07,Theme Studio and appearance,Verify editable accent colours.,Done,Theme Studio edits the accent colour and applies it after save. theme-studio.spec.ts passed.
-15.08,Theme Studio and appearance,Complete editable glass tint.,Not yet checked,Not checked in this pass.
+15.08,Theme Studio and appearance,Complete editable glass tint.,Done,Theme Studio edits the glass tint in the draft and applies it. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
 15.09,Theme Studio and appearance,Verify live theme preview.,Done,Theme Studio previews a custom palette; theme-studio.spec.ts passed.
 15.10,Theme Studio and appearance,Verify creating themes.,Done,Theme Studio saves a custom palette; theme-studio.spec.ts passed.
 15.11,Theme Studio and appearance,Verify editing themes.,Done,Update-and-apply covered by AppearanceSetting unit tests and theme-studio browser test.
@@ -311,7 +311,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.17,Theme Studio and appearance,Verify theme persistence after restarting.,Done,A saved custom palette reloads with the other preferences unchanged; theme-studio.spec.ts passed.
 15.18,Theme Studio and appearance,Verify undoing theme changes.,Done,Undo restores the last palette edit and a confirmed deletion. AppearanceSetting.svelte.test.ts passed.
 15.19,Theme Studio and appearance,Verify cancelling unsaved changes.,Done,Discard restores the saved palette; unit and browser tests.
-15.20,Theme Studio and appearance,Verify draft theme isolation.,Not yet checked,Not checked in this pass.
+15.20,Theme Studio and appearance,Verify draft theme isolation.,Done,"Background, glass, and accent drafts stay off the applied theme until Apply. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed."
 15.21,Theme Studio and appearance,Verify colour contrast validation.,Done,Theme-managed text stays readable against its solid surfaces. palette.test.ts passed.
 15.22,Theme Studio and appearance,Synchronise native and web-rendered colours.,Not yet checked,Not checked in this pass.
 15.23,Theme Studio and appearance,Apply theme preferences consistently across every screen.,Not yet checked,Not checked in this pass.
