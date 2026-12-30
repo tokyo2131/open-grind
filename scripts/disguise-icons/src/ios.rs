@@ -1,8 +1,8 @@
 use std::fs;
 use std::io::ErrorKind;
 
-use resvg::tiny_skia::{Color, Pixmap, PremultipliedColorU8, Transform};
-use resvg::usvg::Tree;
+use resvg::tiny_skia::{Color, Pixmap, Transform};
+use resvg::usvg::{Options, Tree};
 
 use crate::vector::TILE;
 use crate::{art, parse, repo, write, Preset};
@@ -50,34 +50,58 @@ pub fn palette(id: &str) -> Option<([u8; 3], [u8; 3])> {
 	}
 }
 
-fn recolor(pixmap: &mut Pixmap, background: [u8; 3], foreground: [u8; 3]) {
-	for pixel in pixmap.pixels_mut() {
-		let color = pixel.demultiply();
-		let (red, green, blue, alpha) =
-			(color.red(), color.green(), color.blue(), color.alpha());
-		if alpha < 16 {
-			continue;
-		}
-		let next = if red < 36 && green < 36 && blue < 36 {
-			Some(background)
-		} else if red > 190 && green > 100 && blue < 80 {
-			Some(foreground)
-		} else {
-			None
-		};
-		if let Some([next_red, next_green, next_blue]) = next {
-			if let Some(painted) = PremultipliedColorU8::from_rgba(
-				next_red, next_green, next_blue, alpha,
-			) {
-				*pixel = painted;
-			}
-		}
-	}
+fn hex([red, green, blue]: [u8; 3]) -> String {
+	format!("#{red:02X}{green:02X}{blue:02X}")
 }
 
-fn icon(tree: &Tree, size: u32, id: &str) -> Vec<u8> {
+fn replace_paint(svg: &str, from: &str, to: &str) -> String {
+	let mut out = svg.to_owned();
+	for attr in ["fill", "stroke", "stop-color"] {
+		out = out.replace(
+			&format!("{attr}=\"{from}\""),
+			&format!("{attr}=\"{to}\""),
+		);
+	}
+	out
+}
+
+fn recolor_svg(
+	svg: &str,
+	id: &str,
+	background: [u8; 3],
+	foreground: [u8; 3],
+) -> String {
+	let bg = hex(background);
+	let fg = hex(foreground);
+	let amber_target = if id == "greener" { &bg } else { &fg };
+	let mut out = replace_paint(svg, "#0A0A0A", &bg);
+	out = replace_paint(&out, "black", &bg);
+	for amber in ["#FDB002", "#FFB100", "#F4BC4D", "#FFCC4A"] {
+		out = replace_paint(&out, amber, amber_target);
+	}
+	if id == "twinkies" {
+		if let Some(start) = out.find("<g id=\"Twinkies_2\">") {
+			let wordmark = replace_paint(&out[start..], "white", &fg);
+			out.replace_range(start.., &wordmark);
+		}
+	}
+	out
+}
+
+fn parse_icon(path: &std::path::Path, id: &str) -> Result<Tree, String> {
+	let Some((background, foreground)) = palette(id) else {
+		return parse(path);
+	};
+	let svg = fs::read_to_string(path)
+		.map_err(|error| format!("{}: {error}", path.display()))?;
+	let recolored = recolor_svg(&svg, id, background, foreground);
+	Tree::from_data(recolored.as_bytes(), &Options::default())
+		.map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn icon(tree: &Tree, size: u32, backdrop: [u8; 3]) -> Vec<u8> {
 	let mut pixmap = Pixmap::new(size, size).expect("a non-empty canvas");
-	let [red, green, blue] = BACKDROP;
+	let [red, green, blue] = backdrop;
 	pixmap.fill(Color::from_rgba8(red, green, blue, 255));
 	let scale = size as f32 / TILE;
 	resvg::render(
@@ -85,9 +109,6 @@ fn icon(tree: &Tree, size: u32, id: &str) -> Vec<u8> {
 		Transform::from_scale(scale, scale),
 		&mut pixmap.as_mut(),
 	);
-	if let Some((background, foreground)) = palette(id) {
-		recolor(&mut pixmap, background, foreground);
-	}
 	pixmap.encode_png().expect("an in-memory PNG")
 }
 
@@ -129,11 +150,14 @@ pub fn alternate_icons(presets: &[Preset]) -> Result<(), String> {
 	}
 	let color = art().join("color");
 	for preset in presets {
-		let tree = parse(&color.join(format!("{}.svg", preset.id)))?;
+		let tree =
+			parse_icon(&color.join(format!("{}.svg", preset.id)), &preset.id)?;
+		let backdrop =
+			palette(&preset.id).map_or(BACKDROP, |(background, _)| background);
 		for scale in SCALES {
 			write(
 				dir.join(format!("{}@{scale}x.png", icon_file(preset))),
-				icon(&tree, ICON_POINTS * scale, &preset.id),
+				icon(&tree, ICON_POINTS * scale, backdrop),
 			)?;
 		}
 	}
@@ -161,6 +185,34 @@ mod tests {
 				assert_ne!(bg, BACKDROP, "{}", preset.id);
 				assert_ne!(bg, fg, "{}", preset.id);
 			}
+		}
+	}
+
+	#[test]
+	fn recolored_svgs_drop_raw_backdrop_and_amber_tokens() {
+		let presets = crate::read_presets().expect("presets.json");
+		let color = art().join("color");
+		for preset in &presets {
+			let Some((bg, fg)) = palette(&preset.id) else {
+				continue;
+			};
+			let path = color.join(format!("{}.svg", preset.id));
+			let svg = fs::read_to_string(&path).expect("svg");
+			let recolored = recolor_svg(&svg, &preset.id, bg, fg);
+			for forbidden in [
+				"\"#0A0A0A\"",
+				"\"#FDB002\"",
+				"\"#FFB100\"",
+				"\"#F4BC4D\"",
+				"\"#FFCC4A\"",
+			] {
+				assert!(
+					!recolored.contains(forbidden),
+					"{} still contains {forbidden}",
+					preset.id
+				);
+			}
+			parse_icon(&path, &preset.id).expect("recolored svg parses");
 		}
 	}
 
