@@ -14,11 +14,14 @@ import {
 	applyPhotoSwipeViewportSync,
 } from "./sizing";
 import { applyPhotoSwipeVideo, type VideoSlide } from "./video";
+import { applyPhotoSwipeZoomKeys } from "./zoom-keys";
 import "photoswipe/style.css";
 
 import "./photoswipe.css";
 
 export { applyPhotoSwipeComponent } from "./component";
+export { applyPhotoSwipePanKeys } from "./pan-keys";
+export { applyPhotoSwipeZoomKeys } from "./zoom-keys";
 export { applyPhotoSwipeErrorUi } from "./error-ui";
 export { applyPhotoSwipeLabels } from "./labels";
 export {
@@ -108,6 +111,7 @@ export async function openLightbox({
 		applyPhotoSwipeErrorUi(lightbox);
 		applyPhotoSwipeLabels(lightbox);
 		applyPhotoSwipePanKeys(lightbox);
+		applyPhotoSwipeZoomKeys(lightbox);
 		applyPhotoSwipeViewportSync(lightbox);
 		lightbox.addFilter("numItems", () => items.length);
 		lightbox.addFilter("itemData", (itemData, index) => {
