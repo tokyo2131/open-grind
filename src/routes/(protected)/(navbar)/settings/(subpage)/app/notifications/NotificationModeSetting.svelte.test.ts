@@ -375,6 +375,58 @@ describe("reconnecting an independent iOS relay", () => {
 		);
 	});
 
+	it("shows the relay connection the native layer reports, separate from enrolment", async () => {
+		relayStatus.mockResolvedValue({
+			paired: true,
+			broken: null,
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-connection"]')
+					?.textContent,
+			).toMatch(/Relay connection is registered/),
+		);
+		expect(
+			container.querySelector('[data-slot="relay-enrolment"]')
+				?.textContent,
+		).toMatch(/Enrolled with the relay/);
+	});
+
+	it("says the relay connection is not set up when the native layer reports unpaired", async () => {
+		relayStatus.mockResolvedValue({
+			paired: false,
+			broken: null,
+			stopped: null,
+		});
+		const { container } = render(NotificationModeSetting);
+
+		await vi.waitFor(() =>
+			expect(
+				container.querySelector('[data-slot="relay-connection"]')
+					?.textContent,
+			).toMatch(/Relay connection is not set up/),
+		);
+	});
+
+	it("says the relay can’t be reached when reconnecting hits a network error", async () => {
+		registerRelay.mockRejectedValueOnce({
+			kind: "Push",
+			message: { reason: "relayServerUnavailable", detail: null },
+		});
+		render(NotificationModeSetting);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: /Reconnect private relay/ }),
+		);
+
+		expect((await screen.findByRole("status")).textContent).toMatch(
+			/Can’t reach the relay/,
+		);
+	});
+
 	it("updates existing relay status and errors when the language changes", async () => {
 		relayStatus.mockResolvedValue({
 			paired: true,

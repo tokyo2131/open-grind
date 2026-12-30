@@ -1565,6 +1565,12 @@ export interface Messages {
 	"settings.notifications.mode.addon.description": undefined;
 	"settings.notifications.mode.addon.title": undefined;
 	"settings.notifications.mode.recommended": undefined;
+	"settings.notifications.mode.relay.apple.connection.authenticationRejected": undefined;
+	"settings.notifications.mode.relay.apple.connection.broken": undefined;
+	"settings.notifications.mode.relay.apple.connection.connected": undefined;
+	"settings.notifications.mode.relay.apple.connection.notConnected": undefined;
+	"settings.notifications.mode.relay.apple.connection.stopped": undefined;
+	"settings.notifications.mode.relay.apple.connection.unknown": undefined;
 	"settings.notifications.mode.relay.apple.description": undefined;
 	"settings.notifications.mode.relay.apple.enrolment.authenticationRejected": undefined;
 	"settings.notifications.mode.relay.apple.enrolment.broken": undefined;
