@@ -1,6 +1,5 @@
 <script lang="ts">
 	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
-	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
 	import { commandCenterState } from "#lib/components/command-center/command-center-state.svelte.ts";
 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
@@ -18,33 +17,29 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background pt-2 px-safe-4 pb-3" {@attach topChrome}>
-		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
-			<LocationChange registerChip={false} showLabel allowExplore />
-			<Button
-				variant="outline"
-				size="icon-lg"
-				class="size-11 shrink-0 rounded-lg bg-card"
-				aria-label={t("browse.quickFilters.a11y.allFilters")}
-				aria-haspopup="dialog"
-				aria-expanded={openFilters.all}
-				onclick={() => (openFilters.all = true)}
+	<div class="min-w-0 bg-background pt-2 pb-3" {@attach topChrome}>
+		<div class="px-safe-4">
+			<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
+				<LocationChange registerChip={false} showLabel allowExplore />
+				<Button
+					variant="outline"
+					size="icon-lg"
+					class="size-11 shrink-0 rounded-lg bg-card"
+					aria-label={t("common.commandDialog.a11y.title")}
+					onclick={() => (commandCenterState.open = true)}
+				>
+					<MagnifyingGlassIcon class="size-5!" aria-hidden="true" />
+				</Button>
+			</div>
+			<h1
+				class="text-ios-large-title leading-tight font-bold tracking-tight"
 			>
-				<SlidersHorizontalIcon class="size-5!" aria-hidden="true" />
-			</Button>
-			<Button
-				variant="outline"
-				size="icon-lg"
-				class="size-11 shrink-0 rounded-lg bg-card"
-				aria-label={t("common.commandDialog.a11y.title")}
-				onclick={() => (commandCenterState.open = true)}
-			>
-				<MagnifyingGlassIcon class="size-5!" aria-hidden="true" />
-			</Button>
+				{t("browse.nearbyHeading")}
+			</h1>
 		</div>
-		<h1 class="text-ios-large-title leading-tight font-bold tracking-tight">
-			{t("browse.nearbyHeading")}
-		</h1>
+		<QuickFiltersBar inline contentClass="w-full px-safe-4">
+			<QuickFilters bind:openFilters ios />
+		</QuickFiltersBar>
 	</div>
 {:else}
 	<QuickFiltersBar>

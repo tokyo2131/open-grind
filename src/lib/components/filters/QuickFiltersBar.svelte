@@ -2,6 +2,7 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
+	import { cn } from "#lib/util/utils.ts";
 	import {
 		QuickFilterChips,
 		setQuickFilterChips,
@@ -28,14 +29,15 @@
 		role="toolbar"
 		aria-label={t("browse.quickFilters.a11y.toolbar")}
 		data-scroll-intent="x"
-		class={[
+		class={cn(
 			"flex gap-1.5",
 			{
-				"inline-filter-strip min-w-0 flex-nowrap items-center overflow-x-auto overscroll-x-contain px-4 py-2": inline,
+				"inline-filter-strip min-w-0 flex-nowrap items-center overflow-x-auto overscroll-x-contain px-4 py-2":
+					inline,
 				"scrollbar-thin -mt-1 overflow-x-auto p-4 pt-1": !inline,
 			},
 			contentClass,
-		]}
+		)}
 		{@attach chips.container}
 	>
 		{@render children()}
