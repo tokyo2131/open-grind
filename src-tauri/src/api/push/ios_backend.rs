@@ -88,6 +88,19 @@ pub async fn shown_conversations(
 	}
 }
 
+pub async fn delivered_notification_count(
+	app: &AppHandle,
+) -> Result<usize, PushError> {
+	match this_build() {
+		Some(IosDelivery::Direct) => {
+			Ok(direct::delivered_notification_count().await)
+		}
+		Some(IosDelivery::Helper) | None => {
+			Ok(unsupported::shown_conversations(app).await?.len())
+		}
+	}
+}
+
 pub async fn mode(app: &AppHandle) -> Result<PushMode, PushError> {
 	match this_build() {
 		Some(IosDelivery::Direct) => Ok(direct::mode(app)),

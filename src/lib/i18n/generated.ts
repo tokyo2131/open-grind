@@ -1536,6 +1536,11 @@ export interface Messages {
 	"settings.notifications.consent.progress.waitingForToken": undefined;
 	"settings.notifications.consent.selfHostedBody": { host: string };
 	"settings.notifications.consent.title": undefined;
+	"settings.notifications.delivery.none": undefined;
+	"settings.notifications.delivery.retry": undefined;
+	"settings.notifications.delivery.shown": undefined;
+	"settings.notifications.delivery.title": undefined;
+	"settings.notifications.delivery.unknown": undefined;
 	"settings.notifications.enable": undefined;
 	"settings.notifications.helper.actions.pairAgain": undefined;
 	"settings.notifications.helper.actions.turnOff": undefined;

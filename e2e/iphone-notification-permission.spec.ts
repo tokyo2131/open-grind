@@ -47,6 +47,10 @@ test("iPhone permission and relay enrolment remain separate after returning from
 						granted: state.__permissionGranted,
 						state: state.__permissionGranted ? "granted" : "denied",
 					};
+				case "push_shown_conversations":
+					return [];
+				case "push_delivered_notification_count":
+					return 0;
 				case "push_mode":
 					return "fast";
 				case "push_fast_source":
@@ -69,6 +73,11 @@ test("iPhone permission and relay enrolment remain separate after returning from
 	await expect(page.getByText("Allowed in iPhone Settings.")).toBeVisible();
 	await expect(
 		page.getByText("This does not confirm that messages arrive."),
+	).toBeVisible();
+	await expect(
+		page.getByText(
+			"No notification is showing on this iPhone, so delivery is not confirmed.",
+		),
 	).toBeVisible();
 	await expect(
 		page.getByText(
@@ -132,6 +141,8 @@ test("a rejected iPhone delivery probe can be retried without enabling notificat
 					return "direct";
 				case "push_notification_permission":
 					return { granted: false, state: "prompt" };
+				case "push_delivered_notification_count":
+					return 0;
 				case "push_mode":
 					return "slow";
 				default:
@@ -225,6 +236,8 @@ test("stalled iPhone permission reads do not block recovery or imply opt-in", as
 							resolve({ granted: false, state: "denied" }),
 						);
 					});
+				case "push_delivered_notification_count":
+					return 0;
 				default:
 					return invoke(command, args, options);
 			}

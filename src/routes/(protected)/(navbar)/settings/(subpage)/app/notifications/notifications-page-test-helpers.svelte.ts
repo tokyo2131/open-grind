@@ -69,6 +69,9 @@ export const push = {
 	setMode: vi.fn(settled),
 	setNotificationsEnabled: vi.fn(settled),
 	setPushCategory: vi.fn(settled),
+	deliveredNotificationCount:
+		vi.fn<typeof PushApi.deliveredNotificationCount>(),
+	shownPushConversations: vi.fn<typeof PushApi.shownPushConversations>(),
 	unregisterRelay: vi.fn(settled),
 };
 
@@ -174,6 +177,8 @@ export async function resetNotificationsPage(): Promise<void> {
 	push.relayStatus.mockResolvedValue(UNPAIRED);
 	push.maintainRelay.mockResolvedValue(UNPAIRED);
 	push.fcmServiceInstalled.mockResolvedValue(true);
+	push.deliveredNotificationCount.mockResolvedValue(0);
+	push.shownPushConversations.mockResolvedValue([]);
 	push.notificationPermission.mockResolvedValue({
 		granted: true,
 		state: "granted",

@@ -614,6 +614,13 @@
 			"open": "Open notification settings",
 			"openFailed": "Couldn’t open notification settings. Open Settings and find Nightgilt."
 		},
+		"delivery": {
+			"title": "Notification delivery",
+			"shown": "A notification is showing on this iPhone. That is the last delivery this device can confirm.",
+			"none": "No notification is showing on this iPhone, so delivery is not confirmed.",
+			"unknown": "Couldn’t read whether a notification is showing on this iPhone.",
+			"retry": "Retry delivery status"
+		},
 		"privateTest": {
 			"label": "Private Apple push test",
 			"title": "Apple push diagnostic",

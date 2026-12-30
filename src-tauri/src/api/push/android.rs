@@ -168,6 +168,12 @@ pub async fn shown_conversations(
 		.map(|response| response.conversation_ids)
 }
 
+pub async fn delivered_notification_count(
+	app: &AppHandle,
+) -> Result<usize, PushError> {
+	Ok(shown_conversations(app).await?.len())
+}
+
 pub async fn mode(app: &AppHandle) -> Result<PushMode, PushError> {
 	call::<ModePayload>(app, "mode", ())
 		.await

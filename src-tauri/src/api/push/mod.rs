@@ -284,6 +284,13 @@ pub async fn push_shown_conversations(
 }
 
 #[tauri::command]
+pub async fn push_delivered_notification_count(
+	app: AppHandle,
+) -> Result<usize, AppError> {
+	Ok(backend::delivered_notification_count(&app).await?)
+}
+
+#[tauri::command]
 pub async fn push_open_notification_settings(
 	app: AppHandle,
 ) -> Result<(), AppError> {
