@@ -329,7 +329,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 16.03,Notifications,Complete independent notification relay integration.,Not yet checked,Not checked in this pass.
 16.04,Notifications,Complete Apple Push Notification service delivery.,Not yet checked,Not checked in this pass.
 16.05,Notifications,Expose actual notification delivery status.,Done,"Notification settings read the delivered-notification count, including chat and tap alerts; unit, Rust, and browser tests on cursor/nightgilt-notification-delivery-e085."
-16.06,Notifications,Expose relay connection status.,Not yet checked,Not checked in this pass.
+16.06,Notifications,Expose relay connection status.,Done,Notification settings show relay connection status separately from enrolment; NotificationModeSetting.svelte.test.ts and relay-reconnect.test.ts passed on cursor/nightgilt-notifications-status-e085.
 16.07,Notifications,Expose enrolment status.,Done,Notification settings show relay enrolment separately from delivery; NotificationModeSetting.svelte.test.ts passed.
 16.08,Notifications,Expose authentication errors.,Done,Reconnect shows an authentication error when the relay refuses sign-in; NotificationModeSetting.svelte.test.ts passed.
 16.09,Notifications,Implement meaningful notification error recovery.,Not yet checked,Not checked in this pass.
