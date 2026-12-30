@@ -104,6 +104,10 @@
 			"mute": "Mute",
 			"unmute": "Unmute",
 			"hangUp": "Hang up",
+			"incoming": "Incoming call",
+			"peer": "Nightgilt",
+			"answer": "Answer",
+			"decline": "Decline",
 			"status": {
 				"unavailable": "Camera or microphone access is unavailable on this device.",
 				"waiting": "Waiting for the other person…",

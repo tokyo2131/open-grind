@@ -354,13 +354,17 @@ export interface Messages {
 	"chat.composer.voiceMessage.slideToCancel": undefined;
 	"chat.conversation.bypassReason.expiringPhotoLimit": undefined;
 	"chat.conversation.bypassReason.unsend": undefined;
+	"chat.conversation.calls.answer": undefined;
 	"chat.conversation.calls.connect": undefined;
+	"chat.conversation.calls.decline": undefined;
 	"chat.conversation.calls.description": undefined;
 	"chat.conversation.calls.hangUp": undefined;
+	"chat.conversation.calls.incoming": undefined;
 	"chat.conversation.calls.invitationCode": undefined;
 	"chat.conversation.calls.join": undefined;
 	"chat.conversation.calls.media": undefined;
 	"chat.conversation.calls.mute": undefined;
+	"chat.conversation.calls.peer": undefined;
 	"chat.conversation.calls.role": undefined;
 	"chat.conversation.calls.start": undefined;
 	"chat.conversation.calls.status.allowCameraAndMicrophone": undefined;

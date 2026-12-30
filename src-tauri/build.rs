@@ -63,16 +63,19 @@ fn main() {
 		println!("cargo:rerun-if-changed=native/glass_dock.m");
 		println!("cargo:rerun-if-changed=native/relay_access.m");
 		println!("cargo:rerun-if-changed=native/alternate_icon.m");
+		println!("cargo:rerun-if-changed=native/callkit.m");
 		cc::Build::new()
 			.file("native/glass_dock.m")
 			.file("native/relay_access.m")
 			.file("native/alternate_icon.m")
+			.file("native/callkit.m")
 			.flag("-fobjc-arc")
 			.compile("og_glass_dock");
 		println!("cargo:rustc-link-lib=framework=CoreGraphics");
 		println!("cargo:rustc-link-lib=framework=UIKit");
 		println!("cargo:rustc-link-lib=framework=WebKit");
 		println!("cargo:rustc-link-lib=framework=Security");
+		println!("cargo:rustc-link-lib=framework=CallKit");
 	}
 	declare_bundle_identifier(&target_os, custom_push);
 	tauri_build::build()

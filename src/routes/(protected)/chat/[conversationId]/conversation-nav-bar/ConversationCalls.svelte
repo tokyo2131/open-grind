@@ -11,6 +11,10 @@
 	import { type CallWatch, watchCall } from "#lib/calling/call-watch.ts";
 	import { connectPeerCall } from "#lib/calling/connect-peer-call.ts";
 	import { callInvitation } from "#lib/calling/invitation.ts";
+	import {
+		endNativeCall,
+		startNativeOutgoingCall,
+	} from "#lib/calling/native-call.ts";
 	import * as Dialog from "#lib/components/ui/dialog/index.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import type { CallKind } from "#lib/calling/peer-call.ts";
@@ -51,6 +55,7 @@
 		muted = false;
 		token = "";
 		status = message;
+		void endNativeCall();
 	}
 
 	function choose(next: CallKind) {
@@ -76,6 +81,11 @@
 		const current = ++generation;
 		const { token: roomToken, endpoint } = invitation;
 		const mode = kind;
+		void startNativeOutgoingCall({
+			id: crypto.randomUUID(),
+			handle: t("chat.conversation.calls.peer"),
+			video: mode === "video",
+		});
 		phase = "connecting";
 		status = { key: "chat.conversation.calls.status.waiting" };
 		try {

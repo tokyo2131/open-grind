@@ -126,5 +126,21 @@
 	"updates.transfers.channel": {
 		"reason": "Only the name of the Android notification channel for downloads and uploads, which the system notification settings show, so no page screenshot shows it.",
 		"explanation": "Name of the notification category for downloads and uploads that Android lists in the app’s notification settings; the system draws those settings, so no screenshot shows it."
+	},
+	"chat.conversation.calls.incoming": {
+		"reason": "Only shown while an incoming Nightgilt call is ringing, which needs a live call invitation, so the screenshot scenes do not open it.",
+		"explanation": "Title of the incoming call banner while a Nightgilt call is ringing."
+	},
+	"chat.conversation.calls.answer": {
+		"reason": "Only shown while an incoming Nightgilt call is ringing, which needs a live call invitation, so the screenshot scenes do not open it.",
+		"explanation": "Answer button on the incoming call banner."
+	},
+	"chat.conversation.calls.decline": {
+		"reason": "Only shown while an incoming Nightgilt call is ringing, which needs a live call invitation, so the screenshot scenes do not open it.",
+		"explanation": "Decline button on the incoming call banner."
+	},
+	"chat.conversation.calls.peer": {
+		"reason": "Only sent to CallKit as the remote handle for a Nightgilt call, which the system draws outside the page, so no page screenshot shows it.",
+		"explanation": "Remote caller name Nightgilt reports to CallKit for an in-app call."
 	}
 }
