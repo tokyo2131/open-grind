@@ -25,6 +25,8 @@ export function virtualWindow({
 	let gapPx = $state(initialMetrics.gapPx);
 	let offsetPx = $state(0);
 	let viewportPx = $state(0);
+	let sampledScrollTop = 0;
+	let scrollerNode: HTMLElement | null = null;
 
 	$effect(() => {
 		const node = element();
@@ -40,6 +42,8 @@ export function virtualWindow({
 			const view = scroller.getBoundingClientRect();
 			offsetPx = view.top - node.getBoundingClientRect().top;
 			viewportPx = view.height;
+			sampledScrollTop = scroller.scrollTop;
+			scrollerNode = scroller;
 		};
 		const remeasure = () => {
 			const metrics = measure(node);
@@ -70,6 +74,17 @@ export function virtualWindow({
 			overscanPx: OVERSCAN_PX,
 		}),
 	);
+	// WebKit moves scrollTop when the window swaps off-screen rows for
+	// padding. Put back the offset the window was measured at, unless the
+	// user has already scrolled somewhere else.
+	$effect(() => {
+		void view.paddingTopPx;
+		void view.paddingBottomPx;
+		const scroller = scrollerNode;
+		if (!scroller) return;
+		if (Math.abs(scroller.scrollTop - sampledScrollTop) > 1)
+			scroller.scrollTop = sampledScrollTop;
+	});
 	return perFieldWindow(() => view);
 }
 
