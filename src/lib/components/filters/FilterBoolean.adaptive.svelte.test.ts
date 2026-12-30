@@ -48,8 +48,13 @@ describe("§19 adaptive filter controls", () => {
 		expect(field().dataset.layout).toBe("stacked");
 		expect(field().classList).toContain("flex-wrap");
 		expect(end().classList).not.toContain("truncate");
-		expect(end().classList).toContain("basis-full");
+		expect(end().classList).toContain("whitespace-normal");
 		expect(end().textContent).toContain("18 – 99+ years");
+		expect(
+			end().compareDocumentPosition(
+				field().querySelector('[data-slot="switch"]')!,
+			) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("follows a text size change while open", async () => {

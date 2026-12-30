@@ -21,22 +21,24 @@
 </script>
 
 <FilterField>
-	<Label for="filters-{id}-{uid}" class="min-h-5 min-w-0 flex-1 leading-snug"
-		>{@render children?.()}</Label
-	>
-	<Switch id="filters-{id}-{uid}" bind:checked />
-	{#if endAdornment}
-		<span
-			data-slot="filter-end-adornment"
-			class={[
-				"min-w-0",
-				{
-					"basis-full ps-7 break-words whitespace-normal": stacked,
-					"ml-auto truncate": !stacked,
-				},
-			]}
+	<div class="min-w-0 flex-1">
+		<Label for="filters-{id}-{uid}" class="min-h-5 leading-snug"
+			>{@render children?.()}</Label
 		>
-			{@render endAdornment()}
-		</span>
-	{/if}
+		{#if endAdornment}
+			<span
+				data-slot="filter-end-adornment"
+				class={[
+					"block min-w-0 text-sm text-muted-foreground",
+					{
+						"break-words whitespace-normal": stacked,
+						truncate: !stacked,
+					},
+				]}
+			>
+				{@render endAdornment()}
+			</span>
+		{/if}
+	</div>
+	<Switch id="filters-{id}-{uid}" bind:checked />
 </FilterField>
