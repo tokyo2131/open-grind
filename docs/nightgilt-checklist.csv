@@ -94,28 +94,28 @@ ID,Section,Acceptance requirement,Status,Evidence
 04.16,Browse and discovery,Verify private profile notes.,Not yet checked,Owned by the other agent; left unchecked here.
 04.17,Browse and discovery,Verify reliable access to distant profiles.,Not yet checked,Owned by the other agent; left unchecked here.
 04.18,Browse and discovery,Verify account-scoped synchronisation where supported.,Not yet checked,Owned by the other agent; left unchecked here.
-05.01,Location and Explore,Fix GPS-triggered grid resets.,Not yet checked,Not checked in this pass.
+05.01,Location and Explore,Fix GPS-triggered grid resets.,Done,GPS cell moves keep loaded pages and do not start the grid over. grid-state-live-location.svelte.test.ts passed.
 05.02,Location and Explore,Fix location-selection timeouts.,Done,GPS gives up on a fix that never arrives; place search times out after 10s. Tests on cursor/nightgilt-location-search-timeout-e085 and location-request.svelte.test.ts.
 05.03,Location and Explore,Fix inconsistent map interactions.,Not yet checked,Not checked in this pass.
 05.04,Location and Explore,Fix map overlays obstructing controls.,Not yet checked,Not checked in this pass.
 05.05,Location and Explore,Modernise the map interface.,Not yet checked,Not checked in this pass.
-05.06,Location and Explore,Implement a compact map layout.,Not yet checked,Not checked in this pass.
+05.06,Location and Explore,Implement a compact map layout.,Done,Phone chooser uses the compact height-capped map. LocationChooser.layout.svelte.test.ts passed.
 05.07,Location and Explore,Improve map controls.,Not yet checked,Not checked in this pass.
-05.08,Location and Explore,Implement reliable GPS foreground resampling.,Not yet checked,Not checked in this pass.
-05.09,Location and Explore,Reconcile location updates without replacing the entire grid.,Not yet checked,Not checked in this pass.
-05.10,Location and Explore,Verify automatic GPS tracking.,Not yet checked,Not checked in this pass.
-05.11,Location and Explore,Verify manual location selection.,Not yet checked,Not checked in this pass.
-05.12,Location and Explore,Verify location search.,Not yet checked,Not checked in this pass.
+05.08,Location and Explore,Implement reliable GPS foreground resampling.,Done,"Foreground sampling uses the interactive fix age, times out a hung fix, and ignores moves under 100m. auto-location.test.ts and grid-state-live-location.svelte.test.ts passed."
+05.09,Location and Explore,Reconcile location updates without replacing the entire grid.,Done,An automatic cell move refills later pages instead of replacing the grid. grid-state-live-location.svelte.test.ts passed.
+05.10,Location and Explore,Verify automatic GPS tracking.,Done,The GPS switch commits with Save and a refused fix turns tracking off. LocationChooser.svelte.test.ts passed.
+05.11,Location and Explore,Verify manual location selection.,Done,Panning the map and saving stores the pin. LocationChooser.svelte.test.ts passed.
+05.12,Location and Explore,Verify location search.,Done,"Place search shows loading, empty, and failure states. PlaceSearch.svelte.test.ts passed."
 05.13,Location and Explore,Verify persistent map pins.,Not yet checked,Not checked in this pass.
-05.14,Location and Explore,Verify saved locations.,Not yet checked,Not checked in this pass.
-05.15,Location and Explore,Verify editable saved locations.,Not yet checked,Not checked in this pass.
-05.16,Location and Explore,Verify free-roam Explore.,Not yet checked,Not checked in this pass.
-05.17,Location and Explore,Verify browsing elsewhere without relocating your own profile.,Not yet checked,Not checked in this pass.
-05.18,Location and Explore,Verify independent browsing-location and published-location state.,Not yet checked,Not checked in this pass.
-05.19,Location and Explore,Verify location persistence after restarting.,Not yet checked,Not checked in this pass.
+05.14,Location and Explore,Verify saved locations.,Done,A saved place moves the map and can be saved as the location. SavedLocations.svelte.test.ts passed.
+05.15,Location and Explore,Verify editable saved locations.,Done,"Saved places can be renamed, re-pinned, reordered, and deleted. SavedLocations.svelte.test.ts passed."
+05.16,Location and Explore,Verify free-roam Explore.,Done,Browse here loads the grid from exploreGeoHash. LocationChange.svelte.test.ts and grid-state.svelte.test.ts on cursor/nightgilt-location-explore-e085 passed.
+05.17,Location and Explore,Verify browsing elsewhere without relocating your own profile.,Done,Browse here writes only exploreGeohash and the cascade keeps nearbyGeoHash on the published location. LocationChange.svelte.test.ts and grid-query.test.ts passed.
+05.18,Location and Explore,Verify independent browsing-location and published-location state.,Done,A GPS move updates the published geohash and leaves the browse area on the request. grid-state-live-location.svelte.test.ts passed.
+05.19,Location and Explore,Verify location persistence after restarting.,Done,The saved geohash and browse area survive relaunch. preferences.svelte.test.ts and saved-locations-store.svelte.test.ts passed.
 05.20,Location and Explore,Verify deliberately shared location coordinate display.,Not yet checked,Not checked in this pass.
-05.21,Location and Explore,Preserve location privacy.,Not yet checked,Not checked in this pass.
-05.22,Location and Explore,Restrict precise shared coordinates to deliberately disclosed location information.,Not yet checked,Not checked in this pass.
+05.21,Location and Explore,Preserve location privacy.,Done,Cascade and stored locations are coarsened before they leave the device. api/browse/grid.test.ts and preferences.svelte.test.ts passed.
+05.22,Location and Explore,Restrict precise shared coordinates to deliberately disclosed location information.,Done,An approximate share shows the coarsened point; a precise share shows five decimal places. LocationMessage.precision.svelte.test.ts passed.
 06.01,Activity,Fix Activity header and content overlapping.,Done,"Activity header clearance covers the safe area, Right Now row, and tab row; interest-layout.svelte.test.ts passed."
 06.02,Activity,Fix Activity action controls obstructing content.,Done,Activity lists clear the nav and the floating scroll-to-top chip; interest-layout.svelte.test.ts passed.
 06.03,Activity,Remove excessively heavy footer styling.,Not yet checked,Not checked in this pass.
