@@ -106,6 +106,22 @@ describe("a Right Now post photo", () => {
 		expect(detachMock).toHaveBeenCalledOnce();
 	});
 
+	it("blurs a photo the server asks to blur even when it is not marked NSFW", () => {
+		const media = photo(1);
+		render(RightNowPostPhoto, {
+			props: {
+				media: {
+					...media,
+					data: { ...media.data, isNsfw: false, shouldBlur: true },
+				},
+				own: false,
+			},
+		});
+
+		expect(screen.queryByRole("link", { name: "Open photo" })).toBeNull();
+		expect(screen.getByText("May contain nudity")).toBeTruthy();
+	});
+
 	it("keeps a blurred photo closed behind its nudity caption", () => {
 		render(RightNowPostPhoto, {
 			props: { media: blurredPhoto(), own: false },
