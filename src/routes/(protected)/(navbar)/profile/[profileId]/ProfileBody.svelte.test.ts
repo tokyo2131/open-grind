@@ -73,6 +73,27 @@ describe("ProfileBody", () => {
 		expect(badges).toEqual(["Hosting", "New"]);
 	});
 
+	it("shows online status and distance in the status row", () => {
+		const container = renderBody({
+			onlineUntil: Date.now() + 60_000,
+			distance: 245,
+		});
+		const row = container.querySelector("[data-slot=profile-status-row]");
+		expect(row?.textContent).toContain("Online now");
+		expect(row?.textContent).toContain("245");
+	});
+
+	it("hides distance when the profile does not share it", () => {
+		const container = renderBody({
+			onlineUntil: null,
+			seen: null,
+			distance: null,
+		});
+		const row = container.querySelector("[data-slot=profile-status-row]");
+		expect(row?.textContent).toContain("Offline");
+		expect(row?.querySelector("svg.rotate-y-180")).toBeNull();
+	});
+
 	it("marks a visiting profile with an airplane in the status row", () => {
 		const container = renderBody({ isVisiting: true });
 
