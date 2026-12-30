@@ -30,7 +30,8 @@ export function virtualWindow({
 
 	$effect(() => {
 		const node = element();
-		const scroller = node && nearestScrollableAncestor(node);
+		const found = node && nearestScrollableAncestor(node);
+		const scroller = found instanceof HTMLElement ? found : null;
 		if (!node || !scroller) {
 			columns = 0;
 			cellPx = 0;
