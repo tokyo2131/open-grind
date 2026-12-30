@@ -10,6 +10,7 @@ const {
 	resolveGeohashMock: vi.fn(),
 	setPreferencesMock: vi.fn(),
 	storedPreferences: {
+		exploreGeohash: null as string | null,
 		geohash: null as string | null,
 		loaded: true,
 		stayOnline: true,
@@ -61,6 +62,7 @@ async function settle() {
 }
 
 beforeEach(async () => {
+	storedPreferences.exploreGeohash = null;
 	storedPreferences.geohash = null;
 	gridState.viewActive = false;
 	resolveGeohashMock.mockReset();
@@ -434,6 +436,24 @@ describe("live location", () => {
 		expect(resolveGeohashMock).not.toHaveBeenCalled();
 		expect(getGridMock.mock.calls[0]?.[0]).toMatchObject({
 			nearbyGeoHash: HOME,
+		});
+	});
+
+	it("keeps browsing the explore area when GPS moves the published location", async () => {
+		const explore = coarsenGeohash(
+			encodeGeohash({ lat: 48.8566, lon: 2.3522 }),
+		);
+		storedPreferences.exploreGeohash = explore;
+		resolveGeohashMock.mockResolvedValue(NEXT);
+
+		await gridState.refresh();
+
+		expect(getGridMock.mock.calls[0]?.[0]).toMatchObject({
+			nearbyGeoHash: STORED,
+			exploreGeoHash: explore,
+		});
+		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
+			geohash: STORED,
 		});
 	});
 

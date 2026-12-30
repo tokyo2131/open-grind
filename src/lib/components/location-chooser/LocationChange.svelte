@@ -19,10 +19,12 @@
 		class: className,
 		registerChip = true,
 		showLabel = false,
+		allowExplore = false,
 	}: {
 		class?: import("svelte/elements").ClassValue;
 		registerChip?: boolean;
 		showLabel?: boolean;
+		allowExplore?: boolean;
 	} = $props();
 
 	const chips = insideQuickFilterBar() ? quickFilterChips() : undefined;
@@ -36,7 +38,19 @@
 		autoUpdateLocation: boolean;
 	}) {
 		try {
-			await setPreferences(submission);
+			await setPreferences({ ...submission, exploreGeohash: null });
+		} catch (error) {
+			console.error(error);
+			showErrorToast({
+				label: t("common.location.errors.saveFailed"),
+				error,
+			});
+		}
+	}
+
+	async function onExplore(exploreGeohash: string | null) {
+		try {
+			await setPreferences({ exploreGeohash });
 		} catch (error) {
 			console.error(error);
 			showErrorToast({
@@ -47,13 +61,20 @@
 	}
 
 	function openPicker() {
-		const geohash = preferencesSnapshot().geohash;
+		const preferences = preferencesSnapshot();
+		const geohash =
+			allowExplore && preferences.exploreGeohash
+				? preferences.exploreGeohash
+				: preferences.geohash;
 		pinPos = geohash ? decodeGeohash(geohash) : undefined;
 		geoMapPickerOpen = true;
 	}
 
 	const autoUpdateLocation = $derived(
 		preferencesSnapshot().autoUpdateLocation,
+	);
+	const exploring = $derived(
+		allowExplore && (preferencesSnapshot().exploreGeohash ?? null) !== null,
 	);
 </script>
 
@@ -75,7 +96,9 @@
 			},
 			className,
 		]}
-		aria-label={t("browse.locationChange.a11y.change")}
+		aria-label={exploring
+			? t("browse.locationChange.a11y.exploring")
+			: t("browse.locationChange.a11y.change")}
 		aria-haspopup="dialog"
 		aria-expanded={geoMapPickerOpen}
 		aria-describedby={autoUpdateLocation ? autoUpdatingId : undefined}
@@ -84,7 +107,9 @@
 	>
 		<MapPinIcon aria-hidden="true" weight="fill" />
 		{#if showLabel}<span class="truncate"
-				>{t("browse.locationChange.a11y.change")}</span
+				>{exploring
+					? t("browse.locationChange.a11y.exploring")
+					: t("browse.locationChange.a11y.change")}</span
 			>{/if}
 	</Button>
 	{#if autoUpdateLocation}
@@ -98,4 +123,10 @@
 		</span>
 	{/if}
 </div>
-<LocationChooser {onSubmit} bind:open={geoMapPickerOpen} bind:pinPos />
+<LocationChooser
+	{onSubmit}
+	{onExplore}
+	{allowExplore}
+	bind:open={geoMapPickerOpen}
+	bind:pinPos
+/>

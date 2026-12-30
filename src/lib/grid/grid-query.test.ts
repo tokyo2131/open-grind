@@ -8,6 +8,7 @@ import {
 	WEIGHT_KG_MAX,
 	WEIGHT_KG_MIN,
 } from "#lib/model/browse/grid/filters.ts";
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { Tribe } from "#lib/model/users/profiles.ts";
 import { buildCascadeQuery, sentFilterKeys } from "./grid-query";
 
@@ -138,6 +139,30 @@ describe("buildCascadeQuery", () => {
 		expect(
 			Object.entries(query).filter(([, value]) => value !== undefined),
 		).toEqual([["nearbyGeoHash", geohash]]);
+	});
+
+	it("browses another area without moving the published location", () => {
+		const explore = "u09tvw0gcf6v";
+		const query = buildCascadeQuery({
+			geohash,
+			exploreGeohash: explore,
+			genderFilterFlag: false,
+			filters: null,
+		});
+
+		expect(query.nearbyGeoHash).toBe(geohash);
+		expect(query.exploreGeoHash).toBe(coarsenGeohash(explore));
+	});
+
+	it("omits explore when the browse area is the published location", () => {
+		const query = buildCascadeQuery({
+			geohash,
+			exploreGeohash: geohash,
+			genderFilterFlag: false,
+			filters: null,
+		});
+
+		expect(query.exploreGeoHash).toBeUndefined();
 	});
 });
 
