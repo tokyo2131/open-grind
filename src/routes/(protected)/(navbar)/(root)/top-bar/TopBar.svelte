@@ -17,27 +17,29 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background pt-2 px-safe-4 pb-3" {@attach topChrome}>
-		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
-			<LocationChange registerChip={false} showLabel />
-			<Button
-				variant="outline"
-				size="icon-lg"
-				class="size-11 shrink-0 rounded-lg bg-card"
-				aria-label={t("common.commandDialog.a11y.title")}
-				onclick={() => (commandCenterState.open = true)}
+	<div class="min-w-0 bg-background pt-2 pb-3" {@attach topChrome}>
+		<div class="px-safe-4">
+			<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
+				<LocationChange registerChip={false} showLabel />
+				<Button
+					variant="outline"
+					size="icon-lg"
+					class="size-11 shrink-0 rounded-lg bg-card"
+					aria-label={t("common.commandDialog.a11y.title")}
+					onclick={() => (commandCenterState.open = true)}
+				>
+					<MagnifyingGlassIcon class="size-5!" aria-hidden="true" />
+				</Button>
+			</div>
+			<h1
+				class="text-ios-large-title leading-tight font-bold tracking-tight"
 			>
-				<MagnifyingGlassIcon class="size-5!" aria-hidden="true" />
-			</Button>
+				{t("browse.nearbyHeading")}
+			</h1>
 		</div>
-		<h1 class="text-ios-large-title leading-tight font-bold tracking-tight">
-			{t("browse.nearbyHeading")}
-		</h1>
-		<div class="min-w-0">
-			<QuickFiltersBar inline contentClass="w-full max-w-full px-0">
-				<QuickFilters bind:openFilters ios />
-			</QuickFiltersBar>
-		</div>
+		<QuickFiltersBar inline contentClass="w-full px-safe-4">
+			<QuickFilters bind:openFilters ios />
+		</QuickFiltersBar>
 	</div>
 {:else}
 	<QuickFiltersBar>
