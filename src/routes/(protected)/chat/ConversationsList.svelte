@@ -8,6 +8,7 @@
 		accountEpoch,
 		registerAccountCache,
 	} from "#lib/api/account-caches.ts";
+	import { matchesConversationSearch } from "#lib/chat/conversation-search.ts";
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
 	import { LocalHiddenInbox } from "#lib/chat/local-hidden-inbox.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
@@ -443,6 +444,13 @@
 						{#each visibleEntries as conversation, i (conversation.data.conversationId)}
 							{@const conversationId =
 								conversation.data.conversationId}
+							{@const savedMessage =
+								searchText !== "" &&
+								list.savedHits.has(conversationId) &&
+								!matchesConversationSearch(
+									conversation.data,
+									searchText,
+								)}
 							<div
 								data-slot="conversation-row"
 								data-conversation-id={conversationId}
@@ -450,6 +458,7 @@
 							>
 								<LazyConversation
 									{conversation}
+									{savedMessage}
 									eager={i < EAGER_COUNT}
 									queue={mountQueue}
 									selection={selecting ? selection : null}

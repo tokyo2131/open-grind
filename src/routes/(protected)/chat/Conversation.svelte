@@ -38,12 +38,14 @@
 
 	let {
 		conversation,
+		savedMessage = false,
 		selection = null,
 		onEnterSelection,
 		onRequestHide,
 		onRequestDelete,
 	}: {
 		conversation: Conversation;
+		savedMessage?: boolean;
 		selection?: SelectionSet<string> | null;
 		onEnterSelection?: () => void;
 		onRequestHide?: () => void;
@@ -206,6 +208,14 @@
 						class="font-normal tracking-tight text-muted-foreground italic"
 					>
 						{t("chat.conversations.row.previewUnavailable")}
+					</span>
+				{/if}
+				{#if savedMessage}
+					<span
+						data-slot="saved-message-label"
+						class="mt-0.5 block text-xs text-muted-foreground"
+					>
+						{t("chat.conversations.row.savedMessage")}
 					</span>
 				{/if}
 			</Item.Description>
