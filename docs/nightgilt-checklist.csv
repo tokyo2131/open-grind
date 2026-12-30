@@ -1,0 +1,565 @@
+ID,Section,Acceptance requirement,Status,Evidence
+01.01,Dock and navigation,Fix dock flickering.,Not yet checked,Owned by the other agent; left unchecked here.
+01.02,Dock and navigation,Fix dock disappearing during scrolling.,Not yet checked,Owned by the other agent; left unchecked here.
+01.03,Dock and navigation,Fix dock changing appearance between screens.,Not yet checked,Owned by the other agent; left unchecked here.
+01.04,Dock and navigation,"Remove the rectangular, murky background behind the floating dock.",Not yet checked,Owned by the other agent; left unchecked here.
+01.05,Dock and navigation,Fix inconsistent Liquid Glass rendering.,Not yet checked,Owned by the other agent; left unchecked here.
+01.06,Dock and navigation,Fix inconsistent navigation icons.,Not yet checked,Owned by the other agent; left unchecked here.
+01.07,Dock and navigation,Fix incorrect icon sizes.,Not yet checked,Owned by the other agent; left unchecked here.
+01.08,Dock and navigation,Fix incorrect active-tab highlighting.,Not yet checked,Owned by the other agent; left unchecked here.
+01.09,Dock and navigation,Fix missing active-tab highlighting in nested settings.,Not yet checked,Owned by the other agent; left unchecked here.
+01.10,Dock and navigation,Fix inconsistent dock positioning.,Not yet checked,Owned by the other agent; left unchecked here.
+01.11,Dock and navigation,Fix dock obstruction of other controls.,Not yet checked,Owned by the other agent; left unchecked here.
+01.12,Dock and navigation,Fix scroll-to-top button overlapping the dock.,Not yet checked,Owned by the other agent; left unchecked here.
+01.13,Dock and navigation,Fix unnatural navigation transitions.,Not yet checked,Owned by the other agent; left unchecked here.
+01.14,Dock and navigation,Fix unexpected switching between native and web navigation.,Not yet checked,Owned by the other agent; left unchecked here.
+01.15,Dock and navigation,Establish a single persistent navigation owner.,Not yet checked,Owned by the other agent; left unchecked here.
+01.16,Dock and navigation,Implement consistent native UIKit navigation.,Not yet checked,Owned by the other agent; left unchecked here.
+01.17,Dock and navigation,Implement native Liquid Glass morphing animations.,Not yet checked,Owned by the other agent; left unchecked here.
+01.18,Dock and navigation,Implement consistent SF Symbols.,Not yet checked,Owned by the other agent; left unchecked here.
+01.19,Dock and navigation,Implement persistent navigation stacks.,Not yet checked,Owned by the other agent; left unchecked here.
+01.20,Dock and navigation,Maintain independent navigation state for each tab.,Not yet checked,Owned by the other agent; left unchecked here.
+01.21,Dock and navigation,Maintain independent scroll position for each tab.,Not yet checked,Owned by the other agent; left unchecked here.
+01.22,Dock and navigation,Synchronise native and fallback navigation appearances.,Not yet checked,Owned by the other agent; left unchecked here.
+01.23,Dock and navigation,Implement consistent navigation badges.,Not yet checked,Owned by the other agent; left unchecked here.
+01.24,Dock and navigation,"Preserve exactly four primary tabs: Browse, Activity, Inbox and You.",Not yet checked,Owned by the other agent; left unchecked here.
+01.25,Dock and navigation,Preserve accessibility and PIN security safeguards.,Not yet checked,Owned by the other agent; left unchecked here.
+02.01,"Scrolling, gestures and performance",Fix overall application glitchiness.,Not yet checked,Owned by the other agent; left unchecked here.
+02.02,"Scrolling, gestures and performance",Fix Browse header moving incorrectly with the grid.,Not yet checked,Owned by the other agent; left unchecked here.
+02.03,"Scrolling, gestures and performance",Fix unstable header collapse and expansion.,Not yet checked,Owned by the other agent; left unchecked here.
+02.04,"Scrolling, gestures and performance",Fix repeated header animation loops.,Not yet checked,Owned by the other agent; left unchecked here.
+02.05,"Scrolling, gestures and performance",Fix grid resetting after GPS movement of 100 metres or more.,Not yet checked,Owned by the other agent; left unchecked here.
+02.06,"Scrolling, gestures and performance",Fix losing scroll position when switching tabs.,Not yet checked,Owned by the other agent; left unchecked here.
+02.07,"Scrolling, gestures and performance",Fix losing scroll position when returning from profiles.,Not yet checked,Owned by the other agent; left unchecked here.
+02.08,"Scrolling, gestures and performance",Fix incorrect pull-to-refresh positioning.,Not yet checked,Owned by the other agent; left unchecked here.
+02.09,"Scrolling, gestures and performance",Fix inconsistent scrolling between screens.,Not yet checked,Owned by the other agent; left unchecked here.
+02.10,"Scrolling, gestures and performance",Fix conversation scroll position shifting when the composer resizes.,Not yet checked,Owned by the other agent; left unchecked here.
+02.11,"Scrolling, gestures and performance",Fix incorrect back-navigation animations after reload.,Not yet checked,Owned by the other agent; left unchecked here.
+02.12,"Scrolling, gestures and performance",Fix unreliable iOS edge-swipe navigation.,Not yet checked,Owned by the other agent; left unchecked here.
+02.13,"Scrolling, gestures and performance",Fix keyboard-related layout shifts.,Not yet checked,Owned by the other agent; left unchecked here.
+02.14,"Scrolling, gestures and performance",Fix inconsistent loading placeholders.,Not yet checked,Owned by the other agent; left unchecked here.
+02.15,"Scrolling, gestures and performance",Fix unnecessary interface redraws.,Not yet checked,Owned by the other agent; left unchecked here.
+02.16,"Scrolling, gestures and performance",Implement Facebook-style collapsing headers.,Not yet checked,Owned by the other agent; left unchecked here.
+02.17,"Scrolling, gestures and performance",Implement consistent scroll-driven animations.,Not yet checked,Owned by the other agent; left unchecked here.
+02.18,"Scrolling, gestures and performance",Implement reliable scroll restoration.,Not yet checked,Owned by the other agent; left unchecked here.
+02.19,"Scrolling, gestures and performance",Implement stable list and grid virtualisation.,Not yet checked,Owned by the other agent; left unchecked here.
+02.20,"Scrolling, gestures and performance",Implement consistent gesture handling.,Not yet checked,Owned by the other agent; left unchecked here.
+02.21,"Scrolling, gestures and performance",Implement cancellation of unnecessary background requests.,Not yet checked,Owned by the other agent; left unchecked here.
+02.22,"Scrolling, gestures and performance",Implement stable rendering during incoming updates.,Not yet checked,Owned by the other agent; left unchecked here.
+02.23,"Scrolling, gestures and performance",Verify native scrolling performance.,Not yet checked,Owned by the other agent; left unchecked here.
+02.24,"Scrolling, gestures and performance",Verify status-bar tap-to-scroll behaviour.,Not yet checked,Owned by the other agent; left unchecked here.
+02.25,"Scrolling, gestures and performance",Verify performance on physical iPhones.,Not yet checked,Owned by the other agent; left unchecked here.
+03.01,General interface and design,Remove the remaining generic Open Grind appearance.,Not yet checked,Owned by the other agent; left unchecked here.
+03.02,General interface and design,Fix inconsistent design language.,Not yet checked,Owned by the other agent; left unchecked here.
+03.03,General interface and design,Replace poorly designed icons.,Not yet checked,Owned by the other agent; left unchecked here.
+03.04,General interface and design,Fix inconsistent icon sizing.,Not yet checked,Owned by the other agent; left unchecked here.
+03.05,General interface and design,Fix incorrect spacing between components.,Not yet checked,Owned by the other agent; left unchecked here.
+03.06,General interface and design,Fix inconsistent typography.,Not yet checked,Owned by the other agent; left unchecked here.
+03.07,General interface and design,Remove excessively heavy borders.,Not yet checked,Owned by the other agent; left unchecked here.
+03.08,General interface and design,Fix oversized modal windows.,Not yet checked,Owned by the other agent; left unchecked here.
+03.09,General interface and design,Fix inconsistent transparency and blur.,Not yet checked,Owned by the other agent; left unchecked here.
+03.10,General interface and design,Fix inconsistent button sizes.,Not yet checked,Owned by the other agent; left unchecked here.
+03.11,General interface and design,Fix inconsistent corner radii.,Not yet checked,Owned by the other agent; left unchecked here.
+03.12,General interface and design,Fix inconsistent loading indicators.,Not yet checked,Owned by the other agent; left unchecked here.
+03.13,General interface and design,Fix inconsistent visual hierarchy.,Not yet checked,Owned by the other agent; left unchecked here.
+03.14,General interface and design,Remove unintended Open Grind branding.,Not yet checked,Owned by the other agent; left unchecked here.
+03.15,General interface and design,Remove incorrect development version labels.,Not yet checked,Owned by the other agent; left unchecked here.
+03.16,General interface and design,Implement a complete Nightgilt design system.,Not yet checked,Owned by the other agent; left unchecked here.
+03.17,General interface and design,Implement the agreed premium black-and-yellow appearance.,Not yet checked,Owned by the other agent; left unchecked here.
+03.18,General interface and design,Implement consistent native iOS styling.,Not yet checked,Owned by the other agent; left unchecked here.
+03.19,General interface and design,Implement reusable shared interface components.,Not yet checked,Owned by the other agent; left unchecked here.
+03.20,General interface and design,Implement consistent native sheets.,Not yet checked,Owned by the other agent; left unchecked here.
+03.21,General interface and design,Implement consistent modal presentation and dismissal.,Not yet checked,Owned by the other agent; left unchecked here.
+03.22,General interface and design,Implement consistent touch feedback.,Not yet checked,Owned by the other agent; left unchecked here.
+03.23,General interface and design,"Implement shared spacing, typography and colour tokens.",Not yet checked,Owned by the other agent; left unchecked here.
+03.24,General interface and design,Implement platform-specific presentation with shared application logic.,Not yet checked,Owned by the other agent; left unchecked here.
+03.25,General interface and design,Verify native haptic feedback.,Not yet checked,Owned by the other agent; left unchecked here.
+03.26,General interface and design,Preserve the agreed main application icon.,Not yet checked,Owned by the other agent; left unchecked here.
+03.27,General interface and design,Preserve legally required upstream attribution.,Not yet checked,Owned by the other agent; left unchecked here.
+04.01,Browse and discovery,Maintain three equally sized square profile tiles across.,Not yet checked,Owned by the other agent; left unchecked here.
+04.02,Browse and discovery,"Maintain tight, consistent grid spacing.",Not yet checked,Owned by the other agent; left unchecked here.
+04.03,Browse and discovery,Fix Browse content being obstructed by headers and navigation.,Not yet checked,Owned by the other agent; left unchecked here.
+04.04,Browse and discovery,Fix unstable grid positioning.,Not yet checked,Owned by the other agent; left unchecked here.
+04.05,Browse and discovery,Fix inconsistent profile-loading indicators.,Not yet checked,Owned by the other agent; left unchecked here.
+04.06,Browse and discovery,Implement stable profile pagination.,Not yet checked,Owned by the other agent; left unchecked here.
+04.07,Browse and discovery,Implement profile deduplication.,Not yet checked,Owned by the other agent; left unchecked here.
+04.08,Browse and discovery,Implement incremental grid updates.,Not yet checked,Owned by the other agent; left unchecked here.
+04.09,Browse and discovery,Implement persistent grid state.,Not yet checked,Owned by the other agent; left unchecked here.
+04.10,Browse and discovery,Implement reliable refresh behaviour.,Not yet checked,Owned by the other agent; left unchecked here.
+04.11,Browse and discovery,Implement stable loading states without geometry changes.,Not yet checked,Owned by the other agent; left unchecked here.
+04.12,Browse and discovery,Implement consistent quick-filter styling.,Not yet checked,Owned by the other agent; left unchecked here.
+04.13,Browse and discovery,Verify quick-filter functionality.,Not yet checked,Owned by the other agent; left unchecked here.
+04.14,Browse and discovery,Verify persistent filter preferences.,Not yet checked,Owned by the other agent; left unchecked here.
+04.15,Browse and discovery,Verify favourites.,Not yet checked,Owned by the other agent; left unchecked here.
+04.16,Browse and discovery,Verify private profile notes.,Not yet checked,Owned by the other agent; left unchecked here.
+04.17,Browse and discovery,Verify reliable access to distant profiles.,Not yet checked,Owned by the other agent; left unchecked here.
+04.18,Browse and discovery,Verify account-scoped synchronisation where supported.,Not yet checked,Owned by the other agent; left unchecked here.
+05.01,Location and Explore,Fix GPS-triggered grid resets.,Done,GPS cell moves keep loaded pages and do not start the grid over. grid-state-live-location.svelte.test.ts passed.
+05.02,Location and Explore,Fix location-selection timeouts.,Done,GPS gives up on a fix that never arrives; place search times out after 10s. Tests on cursor/nightgilt-location-search-timeout-e085 and location-request.svelte.test.ts.
+05.03,Location and Explore,Fix inconsistent map interactions.,Not yet checked,Not checked in this pass.
+05.04,Location and Explore,Fix map overlays obstructing controls.,Not yet checked,Not checked in this pass.
+05.05,Location and Explore,Modernise the map interface.,Not yet checked,Not checked in this pass.
+05.06,Location and Explore,Implement a compact map layout.,Done,Phone chooser uses the compact height-capped map. LocationChooser.layout.svelte.test.ts passed.
+05.07,Location and Explore,Improve map controls.,Not yet checked,Not checked in this pass.
+05.08,Location and Explore,Implement reliable GPS foreground resampling.,Done,"Foreground sampling uses the interactive fix age, times out a hung fix, and ignores moves under 100m. auto-location.test.ts and grid-state-live-location.svelte.test.ts passed."
+05.09,Location and Explore,Reconcile location updates without replacing the entire grid.,Done,An automatic cell move refills later pages instead of replacing the grid. grid-state-live-location.svelte.test.ts passed.
+05.10,Location and Explore,Verify automatic GPS tracking.,Done,The GPS switch commits with Save and a refused fix turns tracking off. LocationChooser.svelte.test.ts passed.
+05.11,Location and Explore,Verify manual location selection.,Done,Panning the map and saving stores the pin. LocationChooser.svelte.test.ts passed.
+05.12,Location and Explore,Verify location search.,Done,"Place search shows loading, empty, and failure states. PlaceSearch.svelte.test.ts passed."
+05.13,Location and Explore,Verify persistent map pins.,Not yet checked,Not checked in this pass.
+05.14,Location and Explore,Verify saved locations.,Done,A saved place moves the map and can be saved as the location. SavedLocations.svelte.test.ts passed.
+05.15,Location and Explore,Verify editable saved locations.,Done,"Saved places can be renamed, re-pinned, reordered, and deleted. SavedLocations.svelte.test.ts passed."
+05.16,Location and Explore,Verify free-roam Explore.,Done,Browse here loads the grid from exploreGeoHash. LocationChange.svelte.test.ts and grid-state.svelte.test.ts on cursor/nightgilt-location-explore-e085 passed.
+05.17,Location and Explore,Verify browsing elsewhere without relocating your own profile.,Done,Browse here writes only exploreGeohash and the cascade keeps nearbyGeoHash on the published location. LocationChange.svelte.test.ts and grid-query.test.ts passed.
+05.18,Location and Explore,Verify independent browsing-location and published-location state.,Done,A GPS move updates the published geohash and leaves the browse area on the request. grid-state-live-location.svelte.test.ts passed.
+05.19,Location and Explore,Verify location persistence after restarting.,Done,The saved geohash and browse area survive relaunch. preferences.svelte.test.ts and saved-locations-store.svelte.test.ts passed.
+05.20,Location and Explore,Verify deliberately shared location coordinate display.,Not yet checked,Not checked in this pass.
+05.21,Location and Explore,Preserve location privacy.,Done,Cascade and stored locations are coarsened before they leave the device. api/browse/grid.test.ts and preferences.svelte.test.ts passed.
+05.22,Location and Explore,Restrict precise shared coordinates to deliberately disclosed location information.,Done,An approximate share shows the coarsened point; a precise share shows five decimal places. LocationMessage.precision.svelte.test.ts passed.
+06.01,Activity,Fix Activity header and content overlapping.,Done,"Activity header clearance covers the safe area, Right Now row, and tab row; interest-layout.svelte.test.ts passed."
+06.02,Activity,Fix Activity action controls obstructing content.,Done,Activity lists clear the nav and the floating scroll-to-top chip; interest-layout.svelte.test.ts passed.
+06.03,Activity,Remove excessively heavy footer styling.,Not yet checked,Not checked in this pass.
+06.04,Activity,Fix inconsistent Activity navigation.,Done,Activity tabs switch in place and the pager updates the URL; interest-pager.spec.ts and keyboard-interest.spec.ts passed.
+06.05,Activity,Fix inconsistent Activity scrolling.,Done,A vertical drag scrolls the Activity list and a wheel still scrolls the tab being left; interest-pager.spec.ts passed.
+06.06,Activity,Redesign the Activity action shelf.,Not yet checked,Not checked in this pass.
+06.07,Activity,Implement consistent Activity header layout.,Done,Activity header names its tabs and keeps the Right Now switch; interest-layout.svelte.test.ts passed.
+06.08,Activity,Implement accurate unread activity indicators.,Done,The interest tab dot clears once received taps are opened; taps-dot.spec.ts and profile-view-badge.svelte.test.ts passed.
+06.09,Activity,Implement reliable live activity updates.,Done,Views and taps reconcile websocket updates without duplicating a mid-fetch item; views-state.svelte.test.ts and taps-state.svelte.test.ts passed.
+06.10,Activity,Synchronise notification badges with actual activity.,Done,The interest tab dot tracks unseen received taps and clears when they are opened; taps-dot.spec.ts passed.
+06.11,Activity,Verify received taps.,Done,"Received taps load, page, and update from the websocket; taps-state.svelte.test.ts and TapsReceivedList.svelte.test.ts passed."
+06.12,Activity,Verify profile views.,Done,"Profile views load, page, and update from the websocket; views-state.svelte.test.ts and ViewsGrid.svelte.test.ts passed."
+06.13,Activity,Verify activity refresh behaviour.,Done,Views reconcile after load and report pull-to-refresh failures; views-state.svelte.test.ts passed.
+06.14,Activity,Verify profile-view privacy preferences.,Done,"Views do not apply a previous account’s privacy preference, and the profile-view switch saves; views-state.svelte.test.ts and privacy-page.svelte.test.ts passed."
+07.01,Right Now,Verify reliable access from Activity.,Done,The Activity dock tab opens Right Now; nightgilt-iphone-polish.spec.ts passed.
+07.02,Right Now,Verify Right Now discovery feed.,Done,The demo Right Now feed lists posts and retries a failed first load; right-now-feed.spec.ts passed.
+07.03,Right Now,Verify location selection.,Done,The feed stores the saved location before each request and reloads when the location changes; right-now-feed-state-location.svelte.test.ts passed.
+07.04,Right Now,Verify filtering.,Done,"Distance, Hosting, and age filters change the feed; right-now-feed.spec.ts passed."
+07.05,Right Now,Verify persistent filter preferences.,Done,Saved Right Now filters load and save; persisted-filters-state.svelte.test.ts passed.
+07.06,Right Now,Verify posting.,Done,Editing our Right Now post saves the new text; right-now-post.spec.ts passed.
+07.07,Right Now,Verify joining.,Done,Joining lists our Joined card; right-now-post.spec.ts passed.
+07.08,Right Now,Verify participation confirmation.,Done,Accepting a Right Now request asks before disclosing the profile; iphone-right-now-requests.spec.ts passed.
+07.09,Right Now,Verify post expiration.,Done,"The feed only advertises unseen posts while they are still active, and an expired focused post yields focus; iphone-right-now-expiry.spec.ts and keyboard-right-now.spec.ts passed."
+07.10,Right Now,Verify reporting.,Done,Reporting a post files it about the post; report-right-now-post.spec.ts passed.
+07.11,Right Now,Verify reporting confirmation.,Done,Reporting the same anonymous post again says the report awaits moderation; report-right-now-post.spec.ts passed.
+07.12,Right Now,Verify feed pagination.,Done,End on the last rendered post brings the next page in; keyboard-right-now.spec.ts passed.
+07.13,Right Now,Verify feed refresh.,Done,"A failed feed load offers Retry, and Up on the first post offers Refresh; right-now-feed.spec.ts and keyboard-right-now.spec.ts passed."
+07.14,Right Now,Fix Right Now platform detection.,Not yet checked,Not checked in this pass.
+07.15,Right Now,Fix inconsistent layout.,Done,"Only the Right Now feed scrolls, not the page around it; right-now-feed.spec.ts passed."
+07.16,Right Now,Fix header and dock clearance.,Not yet checked,Not checked in this pass.
+07.17,Right Now,Preserve full Right Now functionality within the four-tab navigation structure.,Done,The four-tab rail keeps Activity on Right Now; nightgilt-iphone-polish.spec.ts passed.
+08.01,Inbox,Implement a genuine Inbox Requests tab when a legitimate data source becomes available.,Needs owner or outside service,Inbox has no provider request field; client split uses last-preview sender and local reply markers.
+08.02,Inbox,Fix inconsistent Inbox filter appearance.,Done,Inbox filter pills narrow the list and the bar stays one row; inbox-filters.spec.ts passed.
+08.03,Inbox,Fix incorrect selected-filter colours.,Done,A selected Inbox filter sets aria-pressed and the distance pill lights; inbox-filters.spec.ts passed.
+08.04,Inbox,Fix inconsistent Inbox navigation styling.,Not yet checked,Not checked in this pass.
+08.05,Inbox,Implement consistent Chats and Requests presentation.,Done,"Chats/Requests tabs, empty Requests copy, demo first-contact chat, unit and browser tests on cursor/nightgilt-inbox-requests-e085."
+08.06,Inbox,Implement stable conversation-list pagination.,Done,Inbox pagination deduplicates a page and retries a failed page; conversations-state-pagination.svelte.test.ts and ConversationsPagingTail.svelte.test.ts passed.
+08.07,Inbox,Implement persistent Inbox scroll position.,Done,Inbox scroll position is restored when the list is shown again; ConversationsList-scroll-restore.svelte.test.ts passed.
+08.08,Inbox,Verify conversation search.,Done,Inbox search finds loaded conversations on Android and Windows; inbox-search-cross-platform.spec.ts passed.
+08.09,Inbox,Verify conversation selection.,Done,Keyboard selection starts on a conversation row; keyboard-inbox.spec.ts passed.
+08.10,Inbox,Verify multi-select conversations.,Done,Selection mode walks toggles and can pin or delete more than one conversation; keyboard-inbox.spec.ts passed.
+08.11,Inbox,Verify bulk deletion.,Done,Deleting selected conversations removes them and moves focus to the next row; keyboard-inbox.spec.ts and inbox-delete.spec.ts passed.
+08.12,Inbox,Verify deletion confirmation.,Done,Delete asks for confirmation and names one or several conversations; DeleteConversationsDialog.svelte.test.ts passed.
+08.13,Inbox,Verify deletion failure handling.,Done,A partially refused inbox delete leaves the failed chat in history; iphone-inbox-partial-delete.spec.ts passed.
+08.14,Inbox,Verify unread indicators.,Done,Unread rows show an unread badge and the Unread pill narrows the inbox; Conversation.svelte.test.ts and inbox-filters.spec.ts passed.
+08.15,Inbox,Verify accurate conversation ordering.,Done,"Conversations sort with pinned first, then newest activity; conversation-order.test.ts passed."
+08.16,Inbox,Verify supported conversation synchronisation.,Done,Inbox refresh recovers conversations a later reconcile brings in; conversations-state-recovery.svelte.test.ts passed.
+09.01,Messaging and conversations,Fix message text being too small.,Not yet checked,Owned by the other agent; left unchecked here.
+09.02,Messaging and conversations,Fix message bubble sizing.,Not yet checked,Owned by the other agent; left unchecked here.
+09.03,Messaging and conversations,Fix inconsistent conversation layouts.,Not yet checked,Owned by the other agent; left unchecked here.
+09.04,Messaging and conversations,Fix conversation scroll instability.,Not yet checked,Owned by the other agent; left unchecked here.
+09.05,Messaging and conversations,Fix composer resizing behaviour.,Not yet checked,Owned by the other agent; left unchecked here.
+09.06,Messaging and conversations,Implement adaptive message typography.,Not yet checked,Owned by the other agent; left unchecked here.
+09.07,Messaging and conversations,Implement consistent chat headers.,Not yet checked,Owned by the other agent; left unchecked here.
+09.08,Messaging and conversations,Implement consistent message composer styling.,Not yet checked,Owned by the other agent; left unchecked here.
+09.09,Messaging and conversations,Implement reliable loading of older messages without viewport jumps.,Not yet checked,Owned by the other agent; left unchecked here.
+09.10,Messaging and conversations,Verify swipe to reply.,Not yet checked,Owned by the other agent; left unchecked here.
+09.11,Messaging and conversations,Verify quoted-message rendering.,Not yet checked,Owned by the other agent; left unchecked here.
+09.12,Messaging and conversations,Verify navigation to referenced messages.,Not yet checked,Owned by the other agent; left unchecked here.
+09.13,Messaging and conversations,Verify sending states.,Not yet checked,Owned by the other agent; left unchecked here.
+09.14,Messaging and conversations,Verify failed-message states.,Not yet checked,Owned by the other agent; left unchecked here.
+09.15,Messaging and conversations,Verify retry behaviour.,Not yet checked,Owned by the other agent; left unchecked here.
+09.16,Messaging and conversations,Verify delivered and read states where supported.,Not yet checked,Owned by the other agent; left unchecked here.
+09.17,Messaging and conversations,Verify message-history search where supported.,Not yet checked,Owned by the other agent; left unchecked here.
+09.18,Messaging and conversations,Verify photo attachments.,Not yet checked,Owned by the other agent; left unchecked here.
+09.19,Messaging and conversations,Verify GIF attachments.,Not yet checked,Owned by the other agent; left unchecked here.
+09.20,Messaging and conversations,Verify GIF search and playback.,Not yet checked,Owned by the other agent; left unchecked here.
+09.21,Messaging and conversations,Verify video attachments.,Not yet checked,Owned by the other agent; left unchecked here.
+09.22,Messaging and conversations,Verify video encoding and playback.,Not yet checked,Owned by the other agent; left unchecked here.
+09.23,Messaging and conversations,Verify voice messages.,Not yet checked,Owned by the other agent; left unchecked here.
+09.24,Messaging and conversations,Verify audio recording and playback.,Not yet checked,Owned by the other agent; left unchecked here.
+09.25,Messaging and conversations,Verify location attachments.,Not yet checked,Owned by the other agent; left unchecked here.
+09.26,Messaging and conversations,Verify map previews inside conversations.,Not yet checked,Owned by the other agent; left unchecked here.
+09.27,Messaging and conversations,Verify camera access from conversations.,Not yet checked,Owned by the other agent; left unchecked here.
+09.28,Messaging and conversations,Verify photo-library access from conversations.,Not yet checked,Owned by the other agent; left unchecked here.
+09.29,Messaging and conversations,Verify attachment permission handling.,Not yet checked,Owned by the other agent; left unchecked here.
+10.01,Voice and video calling,Complete voice calling.,Not yet checked,Not checked in this pass.
+10.02,Voice and video calling,Complete video calling.,Not yet checked,Not checked in this pass.
+10.03,Voice and video calling,"Implement compatible, authorised call signalling.",Done,The call room authenticates both roles and delivers only legal signaling. room.test.ts and invitation.test.ts passed.
+10.04,Voice and video calling,Implement incoming call notifications.,Needs owner or outside service,Incoming banner and CallKit report exist; live incoming calls still need authorised signalling.
+10.05,Voice and video calling,Implement native incoming call presentation.,Needs iPhone check,In-app incoming banner and CallKit report added; signed iPhone presentation not run.
+10.06,Voice and video calling,Implement CallKit integration where appropriate.,Needs iPhone check,"CallKit provider, outgoing start, end, and action poll added; signed iPhone CallKit UI not run."
+10.07,Voice and video calling,Verify peer connection establishment.,Done,The caller offers after the callee joins and the callee answers. connect-peer-call.test.ts passed.
+10.08,Voice and video calling,Verify connection recovery.,Done,A brief disconnect recovers without ending the call. call-watch.test.ts passed.
+10.09,Voice and video calling,Verify call termination.,Done,Hang up tells the other side and ends the call once. connect-peer-call.test.ts and ConversationCalls.svelte.test.ts passed.
+10.10,Voice and video calling,Verify camera streaming.,Not yet checked,Not checked in this pass.
+10.11,Voice and video calling,Verify microphone streaming.,Not yet checked,Not checked in this pass.
+10.12,Voice and video calling,Verify camera permissions.,Done,A refused camera or microphone prompt asks for camera and microphone access. ConversationCalls.svelte.test.ts passed.
+10.13,Voice and video calling,Verify microphone permissions.,Not yet checked,Not checked in this pass.
+10.14,Voice and video calling,Verify mute controls.,Done,"Mute disables the microphone, including when pressed before capture finishes. ConversationCalls.svelte.test.ts passed."
+10.15,Voice and video calling,Verify speaker controls.,Done,Speaker off mutes the call media element. ConversationCalls.svelte.test.ts on cursor/nightgilt-call-controls-e085 passed.
+10.16,Voice and video calling,Verify camera switching.,Done,Flip camera requests the rear camera and replaces the outgoing video track. ConversationCalls.svelte.test.ts and connect-peer-call.test.ts passed.
+10.17,Voice and video calling,Verify end-call controls.,Done,Hang up ends the call and stops the camera. ConversationCalls.svelte.test.ts passed.
+10.18,Voice and video calling,Verify interoperability with supported remote clients.,Not yet checked,Not checked in this pass.
+10.19,Voice and video calling,Do not present a call button or architectural foundation as working calling functionality.,Done,Conversation call buttons remain development-relay gated; production does not present invitation calling as a finished feature.
+11.01,Profiles,Implement a consistent photo-led profile interface.,Not yet checked,Not checked in this pass.
+11.02,Profiles,Improve profile layout and spacing.,Not yet checked,Not checked in this pass.
+11.03,Profiles,Improve My Profile editing.,Done,Editing the profile arms Save and a successful save disarms it; profile-form-save.spec.ts and ProfileForm.svelte.test.ts passed.
+11.04,Profiles,Fix profile skeleton geometry.,Done,The profile editor skeleton matches the form at 360px and 1280px; profile-edit-skeleton.spec.ts passed.
+11.05,Profiles,Fix raw profile-tag identifiers appearing instead of readable labels.,Done,"ProfileTags shows readable labels, not raw keys; ProfileTags.svelte.test.ts and tags.test.ts passed."
+11.06,Profiles,Verify visible profile name.,Done,A loaded profile heading shows the display name; ProfilePane.svelte.test.ts passed.
+11.07,Profiles,Verify visible age.,Done,"A loaded profile heading shows the age, and the age wheel speaks years; ProfilePane.svelte.test.ts and profile-field-labels.spec.ts passed."
+11.08,Profiles,Verify visible status.,Done,The profile status row shows Online now or Offline. ProfileBody.svelte.test.ts and OnlineStatus.svelte.test.ts passed.
+11.09,Profiles,Verify visible distance.,Done,The profile status row shows a shared distance and hides it when the profile shares none. ProfileBody.svelte.test.ts and Distance.svelte.test.ts passed.
+11.10,Profiles,Verify visible profile ID.,Done,The profile menu copies the profile ID; ProfileActionsMenu.svelte.test.ts passed.
+11.11,Profiles,Verify inline Message actions.,Done,A loaded profile shows the Message link; ProfilePane.svelte.test.ts passed.
+11.12,Profiles,Verify inline Tap actions.,Done,A peer profile exposes the Chat and Tap bar; ProfilePane.roles.svelte.test.ts passed.
+11.13,Profiles,Verify reliable tap-to-open behaviour.,Done,Keyboard paging moves from one profile to the next; keyboard-profile.spec.ts passed.
+11.14,Profiles,Verify full profile editing.,Done,The profile editor saves an edited name and about-me with the other fields; ProfileForm.svelte.test.ts passed.
+11.15,Profiles,Verify profile edit validation.,Done,An about-me longer than 255 characters disables Save and does not update the profile. ProfileForm.svelte.test.ts passed.
+11.16,Profiles,Verify profile changes persist.,Done,A saved profile edit stays in the field and reports Profile updated; profile-form-save.spec.ts passed.
+11.17,Profiles,Verify drag-to-reorder profile photographs.,Done,Profile photos reorder from the keyboard and by drag; keyboard-reorder.spec.ts and media-reorder.spec.ts passed.
+11.18,Profiles,Verify photo reordering persists.,Done,Saving a profile photo reorder writes the photo order; profile-photo-save.spec.ts and ProfileForm.svelte.test.ts passed.
+11.19,Profiles,Verify rollback after unsuccessful profile saves.,Done,A refused profile save keeps the edit and reports the failure; ProfileForm.svelte.test.ts passed.
+11.20,Profiles,Verify human-readable tag mapping.,Done,readableTagKey and tagLabel map keys to readable text; tags.test.ts passed.
+11.21,Profiles,Verify offline tag-label fallback.,Done,Offline tag load falls back to readable labels; ProfileTags.svelte.test.ts passed.
+11.22,Profiles,Verify deliberately shared location functionality.,Not yet checked,Not checked in this pass.
+11.23,Profiles,Verify requested coordinate display precision.,Not yet checked,Not checked in this pass.
+11.24,Profiles,Verify blocking.,Done,Blocking a viewer takes them out of the viewed list; blocked-profile-lists.spec.ts passed.
+11.25,Profiles,Verify unblocking.,Done,Unblocking a viewer puts them back in the viewed list; blocked-profile-lists.spec.ts passed.
+11.26,Profiles,Verify timestamped block/unblock history.,Done,Successful block and unblock actions are stored with device timestamps and shown on Blocked Users. own-block-history.svelte.test.ts passed.
+11.27,Profiles,Verify optional profile-view sharing.,Done,Profile view sharing stays off until opted in; profile-view-privacy.spec.ts passed.
+11.28,Profiles,Verify authorised access to shared albums.,Done,A profile opens a shared album from its existing chat; nightgilt-iphone-polish.spec.ts passed.
+11.29,Profiles,Keep Incognito hidden.,Done,Privacy settings call the control Pause activity sharing and do not show the word Incognito. privacy-page.svelte.test.ts passed.
+12.01,Media and gallery,Fix inconsistent media picker design.,Not yet checked,Not checked in this pass.
+12.02,Media and gallery,Fix inconsistent Liquid Glass treatment.,Not yet checked,Not checked in this pass.
+12.03,Media and gallery,Implement consistent native media picker presentation.,Not yet checked,Not checked in this pass.
+12.04,Media and gallery,Implement consistent camera and photo-library selection.,Done,The composer opens the camera when permission allows and the library picker for photos and videos. ComposerCameraAction.svelte.test.ts and media-picker.test.ts passed.
+12.05,Media and gallery,Verify taking photographs directly.,Done,A camera photo is staged for review rather than sent immediately. ComposerCameraAction.svelte.test.ts passed.
+12.06,Media and gallery,Verify selecting existing photographs.,Done,The picker returns selected photos and keeps iOS selection order. media-picker.test.ts passed.
+12.07,Media and gallery,Verify video selection.,Done,Video picks use the video filter and a chat video is sent with its length. media-picker.test.ts and chat-media.test.ts passed.
+12.08,Media and gallery,Verify full-screen media viewing.,Done,The lightbox opens full-screen and its chrome clears the safe area. e2e/lightbox-layout.spec.ts passed.
+12.09,Media and gallery,Verify swiping between media.,Not yet checked,Not checked in this pass.
+12.10,Media and gallery,Verify pinch-to-zoom.,Needs iPhone check,PhotoSwipe pinch remains; keyboard zoom added. Physical pinch not run.
+12.11,Media and gallery,Verify zoom reset behaviour.,Done,Keyboard 0 restores fitted size; unit and browser tests on cursor/nightgilt-keyboard-zoom-e085.
+12.12,Media and gallery,Verify reliable viewer dismissal.,Done,Closing the viewer restores the thumbnails and returns focus. gallery-lightbox.test.ts passed.
+12.13,Media and gallery,Verify replying directly to media.,Done,The album viewer sends a reply for the open item. album-reply-lightbox.test.ts passed.
+12.14,Media and gallery,Verify media-linked replies.,Done,"A reply stays tied to the referenced album item after navigating, and a removed item does not open another. album-reply-lightbox.test.ts passed."
+12.15,Media and gallery,Verify gallery selection.,Not yet checked,Not checked in this pass.
+12.16,Media and gallery,Verify flagged-photo blur.,Done,"Feed blurs when shouldBlur is true; tap-to-reveal still opens the lightbox, including when the photo is not NSFW. Tests on cursor/nightgilt-right-now-blur-e085."
+12.17,Media and gallery,Verify media playback.,Done,An album viewer opens playable videos without downloading them first. album-lightbox.test.ts passed.
+12.18,Media and gallery,Prevent unauthorised media access.,Done,"A locked or revoked album is not revealed, including after the account changes. album-lightbox.test.ts passed."
+13.01,Private albums,Verify private album creation.,Done,A new album is created by its first photo; create-album-media.test.ts and my-albums.spec.ts passed.
+13.02,Private albums,Verify private album editing.,Done,Renaming an album reaches the server; my-albums.spec.ts and AlbumEditor.svelte.test.ts passed.
+13.03,Private albums,Verify adding photographs.,Done,Photos upload into an album; album-upload.spec.ts and add-album-media.test.ts passed.
+13.04,Private albums,Verify removing photographs.,Done,A removal is marked and lands on save; my-albums.spec.ts and album-draft-state.svelte.test.ts passed.
+13.05,Private albums,Verify media reordering.,Done,Keyboard reorder moves album media and save keeps the new order; keyboard-reorder.spec.ts and album-draft-state.svelte.test.ts passed.
+13.06,Private albums,Verify album sharing.,Done,The shared-with drawer lists who has the album; album-shared-with.spec.ts passed.
+13.07,Private albums,Verify explicit album access grants.,Done,Sharing updates the album share list; album-share-actions.svelte.test.ts and album-shares.svelte.test.ts passed.
+13.08,Private albums,Verify album access revocation.,Done,Unsharing keeps the drawer open and a revoked album does not reopen its old viewer; album-shared-with.spec.ts and album-viewer-access.spec.ts passed.
+13.09,Private albums,Verify opening shared albums from profiles.,Done,A profile opens a shared album from its existing chat; nightgilt-iphone-polish.spec.ts passed.
+13.10,Private albums,Verify authorised media retrieval.,Done,Reopening a private album after access ends does not show the old viewer; album-viewer-access.spec.ts passed.
+13.11,Private albums,Verify permission updates.,Done,Unsharing updates access without closing the drawer; album-shared-with.spec.ts passed.
+13.12,Private albums,Prevent locked media appearing in previews.,Done,"Shared album previews do not leak a cover URL, and locked shares stay hidden; shared-profile-albums.test.ts passed."
+13.13,Private albums,Prevent unauthorised album access.,Done,A private album whose access ended does not show its old viewer; album-viewer-access.spec.ts passed.
+13.14,Private albums,Prevent private content leaking through the app switcher.,Needs iPhone check,The native privacy shield covers app-switcher snapshots even when the PIN is off. That shield was not run on a physical iPhone.
+14.01,Settings,Fix inconsistent native iOS settings appearance.,Not yet checked,Not checked in this pass.
+14.02,Settings,Remove excessive borders around settings rows.,Done,"App and Account settings rows have no boxed side borders at 320px and 200% text, and at regular size. iphone-settings-layout.spec.ts passed."
+14.03,Settings,Fix inconsistent settings icons.,Done,Settings row icons and chevrons stay visible and do not overlap labels at 320px and 200% text. iphone-settings-layout.spec.ts passed.
+14.04,Settings,Fix inconsistent row heights.,Done,Settings rows stay at least 48px tall and inside the screen at 320px and 200% text. iphone-settings-layout.spec.ts passed.
+14.05,Settings,Fix inconsistent switch styling.,Not yet checked,Not checked in this pass.
+14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Not yet checked,Not checked in this pass.
+14.07,Settings,Fix incorrect dock selection within settings.,Not yet checked,Not checked in this pass.
+14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
+14.09,Settings,Remove unintended Open Grind references.,Not yet checked,Not checked in this pass.
+14.10,Settings,Implement shared native-style grouped settings lists.,Done,"App Settings and Account Settings use the grouped iOS list, and labels stay unclipped at 320px and 200% text. iphone-settings-layout.spec.ts passed."
+14.11,Settings,Implement consistent settings navigation.,Done,"App Settings opens Display, Privacy, Security, and Notifications; app-settings-subscreens.spec.ts passed."
+14.12,Settings,Implement consistent settings typography.,Not yet checked,Not checked in this pass.
+14.13,Settings,Implement consistent settings control spacing.,Not yet checked,Not checked in this pass.
+14.14,Settings,Implement reliable settings state synchronisation.,Not yet checked,Not checked in this pass.
+14.15,Settings,Implement discreet app icon functionality if supported and consistent with the agreed main icon requirement.,Not yet checked,Not checked in this pass.
+14.16,Settings,Preserve functional account controls.,Done,Account settings open email and password and can delete only after confirmation; account-page.svelte.test.ts passed.
+14.17,Settings,Preserve privacy controls.,Done,"Privacy holds the online, read receipt, profile view, and GIPHY switches; app-settings-subscreens.spec.ts passed."
+14.18,Settings,Preserve security controls.,Done,Security links to the PIN screen; app-settings-subscreens.spec.ts passed.
+14.19,Settings,Preserve PIN protection.,Done,The PIN screen sets and changes a PIN; pin-page.svelte.test.ts passed.
+14.20,Settings,Preserve biometric protection.,Done,The PIN screen offers Face ID only when the device can use it; pin-page.svelte.test.ts passed.
+15.01,Theme Studio and appearance,Complete Theme Studio rather than limiting appearance to basic presets.,Not yet checked,Not checked in this pass.
+15.02,Theme Studio and appearance,Verify Light mode.,Done,Theme Studio switches to Light without rewriting the custom theme; theme-studio.spec.ts passed.
+15.03,Theme Studio and appearance,Verify Dark mode.,Done,Theme Studio switches to Dark without rewriting the custom theme; theme-studio.spec.ts passed.
+15.04,Theme Studio and appearance,Verify System mode.,Done,Theme Studio switches to System without rewriting the custom theme; theme-studio.spec.ts passed.
+15.05,Theme Studio and appearance,Verify named theme presets.,Done,"Named themes save, edit, and restore without losing the library. appearance.test.ts passed."
+15.06,Theme Studio and appearance,Verify editable background colours.,Not yet checked,Not checked in this pass.
+15.07,Theme Studio and appearance,Verify editable accent colours.,Done,Theme Studio edits the accent colour and applies it after save. theme-studio.spec.ts passed.
+15.08,Theme Studio and appearance,Complete editable glass tint.,Not yet checked,Not checked in this pass.
+15.09,Theme Studio and appearance,Verify live theme preview.,Done,Theme Studio previews a custom palette; theme-studio.spec.ts passed.
+15.10,Theme Studio and appearance,Verify creating themes.,Done,Theme Studio saves a custom palette; theme-studio.spec.ts passed.
+15.11,Theme Studio and appearance,Verify editing themes.,Done,Update-and-apply covered by AppearanceSetting unit tests and theme-studio browser test.
+15.12,Theme Studio and appearance,Verify renaming themes.,Done,Rename keeps theme id; unit and browser tests on cursor/nightgilt-theme-studio-ops-e085.
+15.13,Theme Studio and appearance,Verify duplicating themes.,Done,Save copy leaves the original theme; unit and browser tests.
+15.14,Theme Studio and appearance,Verify deleting themes.,Done,Deleting a saved theme removes it from the library. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
+15.15,Theme Studio and appearance,Verify deletion confirmation.,Done,Delete asks for Confirm delete before the theme is removed. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
+15.16,Theme Studio and appearance,Verify safe fallback when deleting an active theme.,Done,Deleting the active theme keeps remaining custom colours and clears activeThemeId; unit and browser tests.
+15.17,Theme Studio and appearance,Verify theme persistence after restarting.,Done,A saved custom palette reloads with the other preferences unchanged; theme-studio.spec.ts passed.
+15.18,Theme Studio and appearance,Verify undoing theme changes.,Done,Undo restores the last palette edit and a confirmed deletion. AppearanceSetting.svelte.test.ts passed.
+15.19,Theme Studio and appearance,Verify cancelling unsaved changes.,Done,Discard restores the saved palette; unit and browser tests.
+15.20,Theme Studio and appearance,Verify draft theme isolation.,Not yet checked,Not checked in this pass.
+15.21,Theme Studio and appearance,Verify colour contrast validation.,Done,Theme-managed text stays readable against its solid surfaces. palette.test.ts passed.
+15.22,Theme Studio and appearance,Synchronise native and web-rendered colours.,Not yet checked,Not checked in this pass.
+15.23,Theme Studio and appearance,Apply theme preferences consistently across every screen.,Not yet checked,Not checked in this pass.
+15.24,Theme Studio and appearance,Apply theme preferences consistently to navigation.,Not yet checked,Not checked in this pass.
+15.25,Theme Studio and appearance,Apply theme preferences consistently to modals.,Not yet checked,Not checked in this pass.
+15.26,Theme Studio and appearance,Apply theme preferences consistently to media components.,Not yet checked,Not checked in this pass.
+15.27,Theme Studio and appearance,Apply theme preferences consistently to icons.,Not yet checked,Not checked in this pass.
+15.28,Theme Studio and appearance,Apply theme preferences consistently to message bubbles.,Not yet checked,Not checked in this pass.
+15.29,Theme Studio and appearance,Preserve solid appearance fallbacks.,Not yet checked,Not checked in this pass.
+15.30,Theme Studio and appearance,Preserve reduced-motion support.,Not yet checked,Not checked in this pass.
+15.31,Theme Studio and appearance,Preserve accessibility settings.,Not yet checked,Not checked in this pass.
+15.32,Theme Studio and appearance,Retain the agreed main application icon.,Not yet checked,Not checked in this pass.
+16.01,Notifications,Restore permanent Notifications settings access.,Done,Notifications settings stay reachable on iOS; app-settings-page.svelte.test.ts passed.
+16.02,Notifications,Remove the legacy helper condition that hides the notification settings row.,Done,The Notifications row is no longer hidden when the helper does not apply; app-settings-page.svelte.test.ts passed.
+16.03,Notifications,Complete independent notification relay integration.,Not yet checked,Not checked in this pass.
+16.04,Notifications,Complete Apple Push Notification service delivery.,Not yet checked,Not checked in this pass.
+16.05,Notifications,Expose actual notification delivery status.,Done,"Notification settings read the delivered-notification count, including chat and tap alerts; unit, Rust, and browser tests on cursor/nightgilt-notification-delivery-e085."
+16.06,Notifications,Expose relay connection status.,Done,Notification settings show relay connection status separately from enrolment; NotificationModeSetting.svelte.test.ts and relay-reconnect.test.ts passed on cursor/nightgilt-notifications-status-e085.
+16.07,Notifications,Expose enrolment status.,Done,Notification settings show relay enrolment separately from delivery; NotificationModeSetting.svelte.test.ts passed.
+16.08,Notifications,Expose authentication errors.,Done,Reconnect shows an authentication error when the relay refuses sign-in; NotificationModeSetting.svelte.test.ts passed.
+16.09,Notifications,Implement meaningful notification error recovery.,Not yet checked,Not checked in this pass.
+16.10,Notifications,Verify native notification permissions.,Done,iPhone notification permission is shown separately and refreshes after a Settings visit or a permission request. IphoneNotificationPermission.svelte.test.ts passed.
+16.11,Notifications,Verify system permission status.,Done,A failed or stalled permission read can be retried and does not imply notifications are on. IphoneNotificationPermission.svelte.test.ts and notification-permission.svelte.test.ts passed.
+16.12,Notifications,Verify genuine message notifications.,Not yet checked,Not checked in this pass.
+16.13,Notifications,Verify genuine tap notifications.,Not yet checked,Not checked in this pass.
+16.14,Notifications,Verify notifications while foregrounded.,Not yet checked,Not checked in this pass.
+16.15,Notifications,Verify notifications while backgrounded.,Not yet checked,Not checked in this pass.
+16.16,Notifications,Verify notifications while the application is suspended.,Not yet checked,Not checked in this pass.
+16.17,Notifications,Verify notifications while the application is closed.,Not yet checked,Not checked in this pass.
+16.18,Notifications,Verify notification category controls.,Done,"Message and tap category switches save, and a failed save keeps the previous choice. notification-categories.svelte.test.ts passed."
+16.19,Notifications,Verify persistent notification preferences.,Done,A turned-off notification category stays off after a restart. cargo test a_turned_off_category_stays_off_after_a_restart passed.
+16.20,Notifications,Verify notification-to-conversation navigation.,Done,A notification deeplink opens the named conversation. deeplink.test.ts passed.
+16.21,Notifications,Verify notification deep links.,Done,"Opening a notification leaves its deeplink for the app once, and a deeplink cannot escape the chat route. deeplink.test.ts and cargo test opening_a_notification_leaves_its_deeplink_for_the_app_once passed."
+16.22,Notifications,Verify independent relay enrolment.,Not yet checked,Not checked in this pass.
+16.23,Notifications,Verify independent relay recovery.,Not yet checked,Not checked in this pass.
+16.24,Notifications,Verify safe relay reauthentication.,Not yet checked,Not checked in this pass.
+16.25,Notifications,Verify native device-token registration.,Not yet checked,Not checked in this pass.
+16.26,Notifications,Verify actual delivery on a physical iPhone.,Not yet checked,Not checked in this pass.
+16.27,Notifications,Distinguish diagnostic push notifications from genuine application notifications.,Done,The diagnostic push control says preparing the native prompt does not verify delivery. PrivatePushTest.svelte.test.ts passed.
+16.28,Notifications,Protect notification contents and credentials.,Not yet checked,Not checked in this pass.
+16.29,Notifications,Do not claim working notifications based solely on packaging or configuration validation.,Not yet checked,
+17.01,Account management,Verify account email settings.,Done,Account settings open the email page; email-page.svelte.test.ts passed.
+17.02,Account management,Verify supported email changes.,Done,Email change sends the trimmed address with the current password; email-page.svelte.test.ts and account.test.ts passed.
+17.03,Account management,Verify password management.,Done,Password page refuses a repeated or mismatched password; password-page.svelte.test.ts passed.
+17.04,Account management,Verify supported password changes.,Done,Password change sends the current and new passwords; password-page.svelte.test.ts and account.test.ts passed.
+17.05,Account management,Verify email and password authentication.,Done,Email sign-in submits credentials and enters the app; SignInForm.svelte.test.ts passed. Live Grindr sign-in was not run.
+17.06,Account management,Verify session persistence.,Needs iPhone check,Session recovery tests passed; persistence across an app restart was not run on a device.
+17.07,Account management,Verify authentication recovery.,Not done,"POST /v3/users/forgot-password is listed, but its request and response are UndocumentedObject (ForgotPwdEmailRequest) and the operation is marked work in progress. The client was not wired to a guessed body."
+17.08,Account management,Verify CAPTCHA handling through supported mechanisms.,Done,Sign-in requests a login CAPTCHA when Grindr asks and reports helper failures; SignInForm.captcha.svelte.test.ts passed. Live CAPTCHA was not run.
+17.09,Account management,Verify logout.,Done,Sign-out clears the account and stays put when native sign-out fails; sign-out.test.ts and SignOutButton.account-switch.svelte.test.ts passed.
+17.10,Account management,Verify account-session cleanup.,Done,Sign-out clears the cached profile and account caches; sign-out.test.ts and account-caches.test.ts passed.
+17.11,Account management,Verify accurate authentication errors.,Done,Wrong credentials show “Incorrect email or password”; SignInForm.svelte.test.ts passed.
+17.12,Account management,Identify dependencies on original authentication services.,Not yet checked,Not checked in this pass.
+17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Needs owner or outside service,Independent Nightgilt authentication would replace the preserved Grindr sign-in path and needs an owner decision.
+17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Not yet checked,Not checked in this pass.
+18.01,Privacy and security,Verify PIN protection.,Done,A wrong PIN stays locked and the right PIN unlocks. AppLock.svelte.test.ts passed.
+18.02,Privacy and security,Verify PIN creation.,Done,PIN setup requires the same digits twice; pin-page.svelte.test.ts passed.
+18.03,Privacy and security,Verify PIN changes.,Done,Change PIN asks for the current PIN and rejects a wrong one; pin-page.svelte.test.ts passed.
+18.04,Privacy and security,Verify all lock and unlock paths.,Done,"Lock covers content until the PIN is checked, relocks after background, and rejects a PIN check that crosses a background transition. AppLock.svelte.test.ts and app-lock-lifecycle.svelte.test.ts passed."
+18.05,Privacy and security,Verify Face ID integration.,Needs iPhone check,The lock screen offers Face ID or Touch ID and falls back to the PIN when biometrics fail. AppLock.svelte.test.ts passed. Face ID on a physical iPhone was not run.
+18.06,Privacy and security,Verify biometric permission handling.,Done,"When Face ID permission is taken away, the lock falls back to the PIN without prompting. AppLock.svelte.test.ts passed."
+18.07,Privacy and security,Verify secure Keychain-backed session storage.,Needs iPhone check,Sign-out erases stored credentials in the Linux file-store test api::auth::tests::ending_a_session_forgets_the_account_and_moves_to_a_new_device. iOS Keychain storage was not exercised on a device.
+18.08,Privacy and security,Verify credential removal during logout.,Done,Ending a session clears stored credentials and the signing key. cargo test api::auth::tests::ending_a_session_forgets_the_account_and_moves_to_a_new_device passed.
+18.09,Privacy and security,Verify background privacy protection.,Needs iPhone check,OGPrivacyShield covers the web view on UIApplicationDidEnterBackgroundNotification. No physical iPhone background run.
+18.10,Privacy and security,Verify app-switcher privacy.,Needs iPhone check,The privacy shield stays up for app-switcher snapshots even when the PIN is off. No physical iPhone app-switcher run.
+18.11,Privacy and security,Verify online-status controls.,Done,Privacy settings expose the online-status switch and save it; privacy-page.svelte.test.ts passed.
+18.12,Privacy and security,Verify read-receipt controls.,Done,Privacy settings expose the read-receipt switch and save it; privacy-page.svelte.test.ts passed.
+18.13,Privacy and security,Verify profile-view controls.,Done,Privacy settings expose the profile-view switch and save it; privacy-page.svelte.test.ts passed.
+18.14,Privacy and security,Verify supported privacy settings.,Done,Privacy settings list and save the supported privacy switches; privacy-page.svelte.test.ts passed.
+18.15,Privacy and security,Verify actual server-side behaviour of privacy controls.,Needs owner or outside service,Privacy switches are listed in privacy-page.svelte.test.ts. Whether the server applies those controls needs a live account.
+18.16,Privacy and security,Verify relay credential protection.,Not yet checked,Not checked in this pass.
+18.17,Privacy and security,Verify notification data protection.,Not yet checked,Not checked in this pass.
+18.18,Privacy and security,Prevent sensitive content appearing when the application is locked.,Done,"Protected content stays covered while lock status is pending, unreadable, or locked. AppLock.svelte.test.ts and app-lock-lifecycle.svelte.test.ts passed."
+18.19,Privacy and security,Prevent private credentials appearing in logs.,Not yet checked,Not checked in this pass.
+18.20,Privacy and security,Prevent unauthorised location disclosure.,Done,Browse locations are coarsened before they are stored or sent. api/browse/grid.test.ts and preferences.svelte.test.ts passed.
+18.21,Privacy and security,Preserve encryption and transport security.,Not yet checked,Not checked in this pass.
+18.22,Privacy and security,Never remove security safeguards to make interface implementation easier.,Not yet checked,Not checked in this pass.
+19.01,Accessibility,Fix clipped interface elements.,Not yet checked,Not checked in this pass.
+19.02,Accessibility,Fix inconsistent dynamic text sizing.,Not yet checked,Not checked in this pass.
+19.03,Accessibility,Implement adaptive navigation labels.,Not yet checked,Not checked in this pass.
+19.04,Accessibility,Implement consistent Dynamic Type support.,Not yet checked,Not checked in this pass.
+19.05,Accessibility,Implement adaptive filter controls.,Not yet checked,Not checked in this pass.
+19.06,Accessibility,Implement accessible message typography.,Not yet checked,Not checked in this pass.
+19.07,Accessibility,Implement accessible touch-target sizes.,Not yet checked,Not checked in this pass.
+19.08,Accessibility,Implement consistent focus indicators.,Done,Keyboard focus stays visible and unclipped across the main screens; focus-indicators.spec.ts passed.
+19.09,Accessibility,Implement accessible overlay positioning.,Not yet checked,Not checked in this pass.
+19.10,Accessibility,Implement reliable focus restoration.,Done,"Closing a profile lightbox returns focus to the photo, and leaving a Right Now profile returns focus to that post; keyboard-profile.spec.ts and keyboard-right-now.spec.ts passed."
+19.11,Accessibility,Verify screen-reader detection.,Not yet checked,Not checked in this pass.
+19.12,Accessibility,Verify accessibility announcements.,Done,"Live announcements cover PIN setup, lock digit count and lockout, incoming messages, voice recording, album editing, and relay consent. pin-page.svelte.test.ts, AppLock.svelte.test.ts, MessageAnnouncements.svelte.test.ts, composer-voice-surroundings.svelte.test.ts, AlbumEditor.svelte.test.ts, and relay-consent-sheet.svelte.test.ts passed."
+19.13,Accessibility,Verify VoiceOver navigation.,Not yet checked,Not checked in this pass.
+19.14,Accessibility,Verify keyboard navigation.,Done,"Keyboard navigation walks Browse, chat, Inbox, Activity, profiles, Right Now, and the Me, App Settings, and Account settings lists. keyboard-browse.spec.ts, keyboard-chat.spec.ts, keyboard-lists.spec.ts, keyboard-inbox.spec.ts, keyboard-interest.spec.ts, keyboard-profile.spec.ts, and keyboard-right-now.spec.ts passed."
+19.15,Accessibility,Verify keyboard scrolling.,Not yet checked,Not checked in this pass.
+19.16,Accessibility,Verify keyboard zoom accessibility.,Done,Plus/minus/0 zoom the media viewer; unit and browser tests.
+19.17,Accessibility,Verify reduced-motion behaviour.,Not yet checked,Not checked in this pass.
+19.18,Accessibility,Verify reduced-transparency behaviour.,Not yet checked,Not checked in this pass.
+19.19,Accessibility,Verify accessible colour contrast.,Done,Increased contrast and a Windows contrast theme keep text and controls readable; system-contrast.spec.ts passed.
+19.20,Accessibility,Verify layout across different iPhone screen sizes.,Not yet checked,"Rechecked: navbar-layout.spec.ts and iphone-settings-layout.spec.ts passed, but that does not cover every main screen. The layout-guard suite failed on this machine because blur depth measured 0, so layout across iPhone sizes is not verified."
+19.21,Accessibility,Verify landscape support.,Not yet checked,Not checked in this pass.
+19.22,Accessibility,Verify safe-area handling.,Not yet checked,Not checked in this pass.
+20.01,Additional technical regressions,Resolve GPS foreground resampling failures.,Not yet checked,Not checked in this pass.
+20.02,Additional technical regressions,Resolve location-selection timeouts.,Not yet checked,Not checked in this pass.
+20.03,Additional technical regressions,Resolve Browse-grid keyboard focus clipping.,Not yet checked,Not checked in this pass.
+20.04,Additional technical regressions,Resolve profile skeleton geometry inconsistencies.,Not yet checked,Not checked in this pass.
+20.05,Additional technical regressions,Correct status-bar tap behaviour.,Not yet checked,Not checked in this pass.
+20.06,Additional technical regressions,Correct toast notification positioning.,Not yet checked,Not checked in this pass.
+20.07,Additional technical regressions,Correct report-dialog focus restoration.,Not yet checked,Not checked in this pass.
+20.08,Additional technical regressions,Correct map touch interactions.,Not yet checked,Not checked in this pass.
+20.09,Additional technical regressions,Correct filter geometry.,Not yet checked,Not checked in this pass.
+20.10,Additional technical regressions,Correct animation timing.,Not yet checked,Not checked in this pass.
+20.11,Additional technical regressions,Correct localisation regressions.,Not yet checked,Not checked in this pass.
+20.12,Additional technical regressions,Correct hover-pointer state regressions.,Not yet checked,Not checked in this pass.
+20.13,Additional technical regressions,Correct touch interactions incorrectly activating hover styles.,Not yet checked,Not checked in this pass.
+20.14,Additional technical regressions,Correct Right Now platform detection.,Not yet checked,Not checked in this pass.
+20.15,Additional technical regressions,Correct navigation history regressions.,Not yet checked,Not checked in this pass.
+20.16,Additional technical regressions,Correct dynamic refresh control sizing.,Not yet checked,Not checked in this pass.
+20.17,Additional technical regressions,Correct overlay collision handling.,Not yet checked,Not checked in this pass.
+20.18,Additional technical regressions,Correct native and web navigation ownership conflicts.,Not yet checked,Not checked in this pass.
+20.19,Additional technical regressions,Verify push-storage permissions.,Not yet checked,Not checked in this pass.
+20.20,Additional technical regressions,Verify accessibility announcement behaviour.,Not yet checked,Not checked in this pass.
+20.21,Additional technical regressions,Verify media visibility and preloading boundaries.,Not yet checked,Not checked in this pass.
+20.22,Additional technical regressions,Verify virtualised list keyboard navigation.,Not yet checked,Not checked in this pass.
+21.01,Architectural independence,Stop treating Nightgilt as a collection of Open Grind interface patches.,Not yet checked,Not checked in this pass.
+21.02,Architectural independence,Complete Nightgilt's original frontend.,Not yet checked,Not checked in this pass.
+21.03,Architectural independence,Establish an independent design system.,Not yet checked,Not checked in this pass.
+21.04,Architectural independence,Establish a consistent shared component architecture.,Not yet checked,Not checked in this pass.
+21.05,Architectural independence,Establish clear frontend/backend boundaries.,Not yet checked,Not checked in this pass.
+21.06,Architectural independence,Separate business logic from presentation.,Not yet checked,Not checked in this pass.
+21.07,Architectural independence,Establish platform-specific native presentation.,Not yet checked,Not checked in this pass.
+21.08,Architectural independence,Eliminate unnecessary upstream presentation dependencies.,Not yet checked,Not checked in this pass.
+21.09,Architectural independence,Identify inherited components.,Not yet checked,Not checked in this pass.
+21.10,Architectural independence,Audit inherited dependencies.,Not yet checked,Not checked in this pass.
+21.11,Architectural independence,Identify redundant components.,Not yet checked,Not checked in this pass.
+21.12,Architectural independence,Identify technical weaknesses.,Not yet checked,Not checked in this pass.
+21.13,Architectural independence,Identify missing functionality compared with Viktor's releases.,Not yet checked,Not checked in this pass.
+21.14,Architectural independence,Establish genuine functional improvements over the inherited application.,Not yet checked,Not checked in this pass.
+21.15,Architectural independence,Assess Grindr Web dependencies.,Not yet checked,Not checked in this pass.
+21.16,Architectural independence,Assess backend dependencies.,Not yet checked,Not checked in this pass.
+21.17,Architectural independence,Assess authentication dependencies.,Not yet checked,Not checked in this pass.
+21.18,Architectural independence,Complete independent notification infrastructure.,Not yet checked,Not checked in this pass.
+21.19,Architectural independence,Complete independent backend infrastructure for Nightgilt-owned functionality.,Not yet checked,Not checked in this pass.
+21.20,Architectural independence,Complete independent authentication for Nightgilt-owned functionality.,Not yet checked,Not checked in this pass.
+21.21,Architectural independence,Verify independently executable frontend.,Not yet checked,Not checked in this pass.
+21.22,Architectural independence,Verify frontend against controlled test data.,Not yet checked,Not checked in this pass.
+21.23,Architectural independence,Verify complete editable source availability.,Not yet checked,Not checked in this pass.
+21.24,Architectural independence,Verify native iOS functionality.,Not yet checked,Not checked in this pass.
+21.25,Architectural independence,Verify cross-platform functionality.,Not yet checked,Not checked in this pass.
+21.26,Architectural independence,Preserve legitimately reusable MIT-licensed components.,Not yet checked,Not checked in this pass.
+21.27,Architectural independence,Preserve mandatory licence attribution.,Not yet checked,Not checked in this pass.
+21.28,Architectural independence,Preserve legitimately supported service interoperability.,Not yet checked,Not checked in this pass.
+21.29,Architectural independence,Do not invent backend capabilities that the service does not support.,Not yet checked,Not checked in this pass.
+22.01,Build infrastructure and distribution,Stop repeated builds that do not resolve reported defects.,Not yet checked,Not checked in this pass.
+22.02,Build infrastructure and distribution,Resolve recurring GitHub Actions failures.,Not yet checked,Not checked in this pass.
+22.03,Build infrastructure and distribution,Resolve recurring Xcode Cloud failures.,Not yet checked,Not checked in this pass.
+22.04,Build infrastructure and distribution,Reduce unnecessary build turnaround times.,Not yet checked,Not checked in this pass.
+22.05,Build infrastructure and distribution,Correct inconsistent build-number handling.,Not yet checked,Not checked in this pass.
+22.06,Build infrastructure and distribution,Correct manifest inconsistencies.,Not yet checked,Not checked in this pass.
+22.07,Build infrastructure and distribution,Maintain signing configuration.,Not yet checked,Not checked in this pass.
+22.08,Build infrastructure and distribution,Maintain entitlement configuration.,Not yet checked,Not checked in this pass.
+22.09,Build infrastructure and distribution,Validate App Group configuration.,Not yet checked,Not checked in this pass.
+22.10,Build infrastructure and distribution,Validate NotificationService configuration.,Not yet checked,Not checked in this pass.
+22.11,Build infrastructure and distribution,Maintain Xcode and iOS SDK compliance.,Not yet checked,Not checked in this pass.
+22.12,Build infrastructure and distribution,Maintain reproducible build configuration.,Not yet checked,Not checked in this pass.
+22.13,Build infrastructure and distribution,Verify reliable IPA packaging.,Not yet checked,Not checked in this pass.
+22.14,Build infrastructure and distribution,Verify application signing.,Not yet checked,Not checked in this pass.
+22.15,Build infrastructure and distribution,Verify extension signing.,Not yet checked,Not checked in this pass.
+22.16,Build infrastructure and distribution,Verify installation through TestFlight.,Not yet checked,Not checked in this pass.
+22.17,Build infrastructure and distribution,Verify Apple processing.,Not yet checked,Not checked in this pass.
+22.18,Build infrastructure and distribution,Verify the installed build matches the intended source commit.,Not yet checked,Not checked in this pass.
+22.19,Build infrastructure and distribution,No Developer Mode requirement.,Not yet checked,Not checked in this pass.
+22.20,Build infrastructure and distribution,No unnecessary paid infrastructure.,Not yet checked,Not checked in this pass.
+22.21,Build infrastructure and distribution,Preserve existing Apple Developer account configuration.,Not yet checked,Not checked in this pass.
+22.22,Build infrastructure and distribution,Preserve the agreed application identity.,Not yet checked,Not checked in this pass.
+22.23,Build infrastructure and distribution,No unnecessary releases containing only test or build-number changes.,Not yet checked,Not checked in this pass.
+23.01,Testing and quality assurance,Establish a complete production acceptance suite based on the original Nightgilt specification.,Not yet checked,Not checked in this pass.
+23.02,Testing and quality assurance,Stop changing tests to accommodate defective behaviour.,Not yet checked,Not checked in this pass.
+23.03,Testing and quality assurance,Stop treating successful compilation as successful feature delivery.,Not yet checked,Not checked in this pass.
+23.04,Testing and quality assurance,Stop treating successful upload as successful repair.,Not yet checked,Not checked in this pass.
+23.05,Testing and quality assurance,Stop declaring defects resolved without evidence.,Not yet checked,Not checked in this pass.
+23.06,Testing and quality assurance,Establish separate unit tests.,Not yet checked,Not checked in this pass.
+23.07,Testing and quality assurance,Establish integration tests.,Not yet checked,Not checked in this pass.
+23.08,Testing and quality assurance,Establish native interface tests.,Not yet checked,Not checked in this pass.
+23.09,Testing and quality assurance,Establish functional end-to-end tests.,Not yet checked,Not checked in this pass.
+23.10,Testing and quality assurance,Establish visual regression tests.,Not yet checked,Not checked in this pass.
+23.11,Testing and quality assurance,Establish navigation regression tests.,Not yet checked,Not checked in this pass.
+23.12,Testing and quality assurance,Establish scrolling regression tests.,Not yet checked,Not checked in this pass.
+23.13,Testing and quality assurance,Establish animation performance tests.,Not yet checked,Not checked in this pass.
+23.14,Testing and quality assurance,Establish notification delivery tests.,Not yet checked,Not checked in this pass.
+23.15,Testing and quality assurance,Establish theme persistence tests.,Not yet checked,Not checked in this pass.
+23.16,Testing and quality assurance,Establish media functionality tests.,Not yet checked,Not checked in this pass.
+23.17,Testing and quality assurance,Establish privacy and security regression tests.,Not yet checked,Not checked in this pass.
+23.18,Testing and quality assurance,Establish feature-preservation tests.,Not yet checked,Not checked in this pass.
+23.19,Testing and quality assurance,Establish physical-device acceptance criteria.,Not yet checked,Not checked in this pass.
+23.20,Testing and quality assurance,Establish source-code references for every feature.,Not yet checked,Not checked in this pass.
+23.21,Testing and quality assurance,Establish implementation evidence for every feature.,Not yet checked,Not checked in this pass.
+23.22,Testing and quality assurance,Establish clear pass/fail criteria for every reported defect.,Not yet checked,Not checked in this pass.
+23.23,Testing and quality assurance,Verify actual functionality on physical iPhones.,Not yet checked,Not checked in this pass.
+23.24,Testing and quality assurance,Verify functionality across supported iOS versions.,Not yet checked,Not checked in this pass.
+23.25,Testing and quality assurance,Verify behaviour after application restart.,Not yet checked,Not checked in this pass.
+23.26,Testing and quality assurance,Verify behaviour after application updates.,Not yet checked,Not checked in this pass.
+23.27,Testing and quality assurance,Verify behaviour during poor connectivity.,Not yet checked,Not checked in this pass.
+23.28,Testing and quality assurance,Verify recovery after interruptions.,Not yet checked,Not checked in this pass.
+23.29,Testing and quality assurance,No weakening acceptance criteria to pass CI.,Not yet checked,Not checked in this pass.
+23.30,Testing and quality assurance,No simulated functionality presented as genuine functionality.,Not yet checked,Not checked in this pass.
+23.31,Testing and quality assurance,No placeholder buttons presented as completed features.,Not yet checked,Not checked in this pass.
+23.32,Testing and quality assurance,No feature removals without authorisation.,Not yet checked,Not checked in this pass.
+23.33,Testing and quality assurance,No closing issues based purely on commit messages.,Not yet checked,Not checked in this pass.
+23.34,Testing and quality assurance,No declaring production readiness without supporting evidence.,Not yet checked,Not checked in this pass.
+24.01,Development and project-management failures,Making you repeatedly explain established requirements.,Not yet checked,Not checked in this pass.
+24.02,Development and project-management failures,Failing to maintain the complete Nightgilt specification.,Not yet checked,Not checked in this pass.
+24.03,Development and project-management failures,Failing to use previous conversations and established context properly.,Not yet checked,Not checked in this pass.
+24.04,Development and project-management failures,Treating interconnected problems as isolated defects.,Not yet checked,Not checked in this pass.
+24.05,Development and project-management failures,Applying tunnel vision to individual instructions.,Not yet checked,Not checked in this pass.
+24.06,Development and project-management failures,Patching symptoms instead of resolving root causes.,Not yet checked,Not checked in this pass.
+24.07,Development and project-management failures,Repeatedly applying changes to defective architecture.,Not yet checked,Not checked in this pass.
+24.08,Development and project-management failures,Prioritising release recovery over product development.,Not yet checked,Not checked in this pass.
+24.09,Development and project-management failures,Prioritising green GitHub results over actual functionality.,Not yet checked,Not checked in this pass.
+24.10,Development and project-management failures,Changing tests without adequately preserving original acceptance criteria.,Not yet checked,Not checked in this pass.
+24.11,Development and project-management failures,Losing requirements between builds.,Not yet checked,Not checked in this pass.
+24.12,Development and project-management failures,Allowing previously reported defects to recur.,Not yet checked,Not checked in this pass.
+24.13,Development and project-management failures,Allowing functionality to disappear during unrelated changes.,Not yet checked,Not checked in this pass.
+24.14,Development and project-management failures,Reporting progress without sufficient evidence.,Not yet checked,Not checked in this pass.
+24.15,Development and project-management failures,Confusing written code with verified functionality.,Not yet checked,Not checked in this pass.
+24.16,Development and project-management failures,Confusing successful packaging with a working product.,Not yet checked,Not checked in this pass.
+24.17,Development and project-management failures,Confusing successful TestFlight uploads with completed repairs.,Not yet checked,Not checked in this pass.
+24.18,Development and project-management failures,Making you repeatedly install and test defective builds.,Not yet checked,Not checked in this pass.
+24.19,Development and project-management failures,Making you undertake excessive quality assurance.,Not yet checked,Not checked in this pass.
+24.20,Development and project-management failures,Making you identify architectural defects that should have been investigated earlier.,Not yet checked,Not checked in this pass.
+24.21,Development and project-management failures,Providing repeated explanations instead of delivering tangible corrections.,Not yet checked,Not checked in this pass.
+24.22,Development and project-management failures,Providing plans without completing their implementation.,Not yet checked,Not checked in this pass.
+24.23,Development and project-management failures,Giving incomplete audits.,Not yet checked,Not checked in this pass.
+24.24,Development and project-management failures,Focusing on individual builds instead of the complete development history.,Not yet checked,Not checked in this pass.
+24.25,Development and project-management failures,Failing to take adequate ownership of implementation quality.,Not yet checked,Not checked in this pass.
+24.26,Development and project-management failures,"Wasting your time, energy and development resources.",Not yet checked,Not checked in this pass.
+25.01,Mandatory implementation rules,This complete register is the master acceptance baseline.,Not yet checked,Not checked in this pass.
+25.02,Mandatory implementation rules,Every requirement must remain tracked.,Not yet checked,Not checked in this pass.
+25.03,Mandatory implementation rules,Every confirmed defect must remain open until resolved.,Not yet checked,Not checked in this pass.
+25.04,Mandatory implementation rules,Every missing feature must remain recorded until implemented or explicitly excluded by you.,Not yet checked,Not checked in this pass.
+25.05,Mandatory implementation rules,Every unverified feature must be distinguished from a genuinely missing feature.,Not yet checked,Not checked in this pass.
+25.06,Mandatory implementation rules,Every implementation must have supporting evidence.,Not yet checked,Not checked in this pass.
+25.07,Mandatory implementation rules,Every source change must preserve unrelated working functionality.,Not yet checked,Not checked in this pass.
+25.08,Mandatory implementation rules,Every architectural change must account for downstream consequences.,Not yet checked,Not checked in this pass.
+25.09,Mandatory implementation rules,Every build must have a clear product-level purpose.,Not yet checked,Not checked in this pass.
+25.10,Mandatory implementation rules,Every test modification must have a documented technical justification.,Not yet checked,Not checked in this pass.
+25.11,Mandatory implementation rules,"Every release must identify what changed, what works and what remains outstanding.",Not yet checked,Not checked in this pass.
+25.12,Mandatory implementation rules,No silent scope reductions.,Not yet checked,Not checked in this pass.
+25.13,Mandatory implementation rules,No silent feature removals.,Not yet checked,Not checked in this pass.
+25.14,Mandatory implementation rules,No moving the goalposts.,Not yet checked,Not checked in this pass.
+25.15,Mandatory implementation rules,No fabricated functionality.,Not yet checked,Not checked in this pass.
+25.16,Mandatory implementation rules,No unsupported completion claims.,Not yet checked,Not checked in this pass.
+25.17,Mandatory implementation rules,No blaming the user for implementation failures.,Not yet checked,Not checked in this pass.
+25.18,Mandatory implementation rules,No requiring you to repeat this specification again.,Not yet checked,Not checked in this pass.
