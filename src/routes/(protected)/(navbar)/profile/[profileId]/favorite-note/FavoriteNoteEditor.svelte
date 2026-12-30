@@ -173,13 +173,6 @@
 				</ResponsiveDialog.Body>
 				<ResponsiveDialog.Footer drawerClass="pt-0">
 					<Button
-						variant="outline"
-						disabled={saving}
-						onclick={requestClose}
-					>
-						{t("common.actions.close")}
-					</Button>
-					<Button
 						disabled={!dirty || over}
 						aria-busy={saving}
 						onclick={() => save()}
@@ -188,6 +181,13 @@
 							<Spinner aria-hidden="true" />
 						{/if}
 						{t("common.actions.save")}
+					</Button>
+					<Button
+						variant="outline"
+						disabled={saving}
+						onclick={requestClose}
+					>
+						{t("common.actions.close")}
 					</Button>
 				</ResponsiveDialog.Footer>
 			</fieldset>

@@ -85,9 +85,7 @@ const discardPrompt = () =>
 	screen.queryByRole("alertdialog", { name: "Discard changes?" });
 
 function saveButton(): HTMLButtonElement {
-	const button = screen
-		.getByRole("dialog")
-		.querySelector("fieldset button:last-of-type");
+	const button = screen.getByRole("dialog").querySelector("fieldset button");
 	if (!(button instanceof HTMLButtonElement))
 		throw new Error("no Save button");
 	return button;
