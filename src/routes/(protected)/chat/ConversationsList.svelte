@@ -473,6 +473,14 @@
 							{t("chat.conversations.hidden.emptyInbox")}
 						</p>
 					{/if}
+					{#if !searchText && list.inboxView === "requests" && inboxEntries.length > 0 && visibleEntries.length === 0}
+						<p
+							role="status"
+							class="p-4 text-sm text-muted-foreground"
+						>
+							{t("chat.conversations.requestsEmpty")}
+						</p>
+					{/if}
 					{#if searchText && visibleEntries.length === 0}
 						<p
 							role="status"
