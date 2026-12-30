@@ -355,6 +355,14 @@ describe("the PIN settings", () => {
 			).toBe("false");
 		});
 
+		it("says the lock status could not be read", async () => {
+			tauri.invoke.mockRejectedValue(new Error("unavailable"));
+			render(PinPage);
+			expect((await screen.findByRole("alert")).textContent).toBe(
+				"Could not read app lock. Your content is hidden.",
+			);
+		});
+
 		it("still says a wrong PIN is wrong when turning Face ID on", async () => {
 			device(vi.fn().mockRejectedValue({ reason: "wrongPin" }), [canUse]);
 			render(PinPage);

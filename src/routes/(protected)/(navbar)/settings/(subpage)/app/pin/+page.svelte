@@ -203,6 +203,9 @@
 <svelte:window onkeydown={onKeydown} />
 
 <p class="text-sm text-muted-foreground">{t("settings.app.pin.description")}</p>
+{#if message && !ready}
+	<p class="text-sm text-destructive" role="alert">{message}</p>
+{/if}
 {#if ready && mode === "idle"}
 	<div class="flex flex-col gap-3" data-slot="pin-settings">
 		{#if message}
