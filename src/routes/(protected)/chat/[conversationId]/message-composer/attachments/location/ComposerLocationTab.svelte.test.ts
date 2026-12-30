@@ -32,7 +32,10 @@ const mocks = vi.hoisted(() => ({
 	disabled: false,
 	reducedMotion: { current: false },
 }));
-vi.mock("#lib/api/browse/location.ts", () => ({ getPlaces: vi.fn() }));
+vi.mock("#lib/api/browse/location.ts", () => ({
+	getPlaces: vi.fn(),
+	PLACE_SEARCH_TIMED_OUT: "place-search-timed-out",
+}));
 vi.mock("#lib/location/location-request.svelte.ts", () => ({
 	locationRequest: {
 		abortStale: mocks.abortStale,

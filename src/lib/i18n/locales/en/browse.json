@@ -297,6 +297,7 @@
 		},
 		"autoUpdate": "Update automatically using GPS",
 		"searchPlaceholder": "Search places…",
+		"searchTimedOut": "Place search timed out. Try again.",
 		"a11y": {
 			"title": "Choose Location",
 			"description": "Drag the map to place the pin where you want to browse from.",

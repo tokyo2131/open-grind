@@ -786,6 +786,7 @@
 			"saveFailed": "Couldn’t save that travel plan",
 			"deleteFailed": "Couldn’t delete that travel plan",
 			"placeMissing": "No matching place found",
+			"placeSearchFailed": "Couldn’t search for that place",
 			"incomplete": "Choose a place and both dates"
 		}
 	}

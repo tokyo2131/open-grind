@@ -137,6 +137,7 @@ export interface Messages {
 	"browse.locationChooser.saved.savePin": undefined;
 	"browse.locationChooser.saved.title": undefined;
 	"browse.locationChooser.searchPlaceholder": undefined;
+	"browse.locationChooser.searchTimedOut": undefined;
 	"browse.locationEmpty.description": undefined;
 	"browse.locationEmpty.pickManually": undefined;
 	"browse.locationEmpty.title": undefined;
@@ -1683,6 +1684,7 @@ export interface Messages {
 	"settings.profile.travel.loadFailed": undefined;
 	"settings.profile.travel.placeMissing": undefined;
 	"settings.profile.travel.placePlaceholder": undefined;
+	"settings.profile.travel.placeSearchFailed": undefined;
 	"settings.profile.travel.save": undefined;
 	"settings.profile.travel.saveFailed": undefined;
 	"settings.profile.travel.showOnProfile": undefined;

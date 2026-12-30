@@ -22,10 +22,27 @@ export async function updateLocation({ geohash }: { geohash: string }) {
 	}).then((res) => res.assertOk());
 }
 
+export const PLACE_SEARCH_TIMEOUT_MS = 10_000;
+export const PLACE_SEARCH_TIMED_OUT = "place-search-timed-out";
+
 export async function getPlaces({ query }: { query: string }) {
-	const response = await fetchRest(
-		"/v3/places/search?" +
-			new URLSearchParams({ placeName: query }).toString(),
-	).then((res) => res.jsonParsed(placesResponseSchema));
-	return response;
+	const abortController = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			fetchRest(
+				"/v3/places/search?" +
+					new URLSearchParams({ placeName: query }).toString(),
+				{ abortController },
+			).then((res) => res.jsonParsed(placesResponseSchema)),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(() => {
+					abortController.abort();
+					reject(new Error(PLACE_SEARCH_TIMED_OUT));
+				}, PLACE_SEARCH_TIMEOUT_MS);
+			}),
+		]);
+	} finally {
+		clearTimeout(timer);
+	}
 }

@@ -38,15 +38,19 @@
 	});
 
 	async function findPlace() {
-		const places = await getPlaces({ query: query.trim() });
-		const place = places.places[0];
-		if (!place) {
-			error = t("settings.profile.travel.placeMissing");
-			return;
+		try {
+			const places = await getPlaces({ query: query.trim() });
+			const place = places.places[0];
+			if (!place) {
+				error = t("settings.profile.travel.placeMissing");
+				return;
+			}
+			locationName = place.name;
+			geohash = encodeGeohash({ lat: place.lat, lon: place.lon });
+			error = null;
+		} catch {
+			error = t("settings.profile.travel.placeSearchFailed");
 		}
-		locationName = place.name;
-		geohash = encodeGeohash({ lat: place.lat, lon: place.lon });
-		error = null;
 	}
 
 	function dateValue(value: number | null): string {

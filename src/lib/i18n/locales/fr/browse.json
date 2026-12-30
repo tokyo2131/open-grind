@@ -302,6 +302,7 @@
 		},
 		"autoUpdate": "Mettre à jour automatiquement en utilisant le GPS",
 		"searchPlaceholder": "Rechercher un lieu…",
+		"searchTimedOut": "La recherche de lieu a expiré. Réessayez.",
 		"a11y": {
 			"title": "Sélectionner une position",
 			"description": "Faites glisser la carte pour placer le point à l’endroit d’où vous souhaitez explorer.",

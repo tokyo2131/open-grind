@@ -3,7 +3,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const location = vi.hoisted(() => ({ getPlaces: vi.fn() }));
+const location = vi.hoisted(() => ({
+	getPlaces: vi.fn(),
+	PLACE_SEARCH_TIMED_OUT: "place-search-timed-out",
+}));
 
 vi.mock("#lib/api/browse/location.ts", () => location);
 
@@ -142,6 +145,19 @@ describe("PlaceSearch", () => {
 			controlledElement(search)?.contains(screen.getByRole("status")),
 		).toBe(true);
 		expect(screen.queryByRole("option")).toBeNull();
+	});
+
+	it("says the place search timed out instead of leaving the spinner up", async () => {
+		location.getPlaces.mockRejectedValue(
+			new Error("place-search-timed-out"),
+		);
+		const search = await searchFor("cafe");
+
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			"Place search timed out. Try again.",
+		);
+		expect(search.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.queryByRole("status")).toBeNull();
 	});
 
 	it("points the search at a panel that is on the page when the search fails", async () => {

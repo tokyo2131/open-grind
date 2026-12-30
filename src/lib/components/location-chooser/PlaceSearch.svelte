@@ -3,7 +3,10 @@
 	import { onDestroy } from "svelte";
 	import type { KeyboardEventHandler } from "svelte/elements";
 
-	import { getPlaces } from "#lib/api/browse/location.ts";
+	import {
+		getPlaces,
+		PLACE_SEARCH_TIMED_OUT,
+	} from "#lib/api/browse/location.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import { buttonVariants } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
@@ -260,11 +263,20 @@
 							</p>
 						{/if}
 					{:catch error}
-						<ApiErrorDisplay
-							{error}
-							buttonVariant="secondary"
-							class="m-auto"
-						/>
+						{#if error instanceof Error && error.message === PLACE_SEARCH_TIMED_OUT}
+							<p
+								class="p-2 text-center text-sm text-muted-foreground"
+								role="alert"
+							>
+								{t("browse.locationChooser.searchTimedOut")}
+							</p>
+						{:else}
+							<ApiErrorDisplay
+								{error}
+								buttonVariant="secondary"
+								class="m-auto"
+							/>
+						{/if}
 					{/await}
 				</Combobox.Viewport>
 			</div>
