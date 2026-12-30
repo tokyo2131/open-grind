@@ -281,6 +281,7 @@
 		"row": {
 			"draft": "<draftPrefix>Brouillon :</draftPrefix> {{draft}}",
 			"previewUnavailable": "Aperçu non disponible",
+			"savedMessage": "Message enregistré",
 			"actions": {
 				"pin": "Épingler",
 				"unpin": "Désépingler",
