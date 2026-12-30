@@ -218,14 +218,14 @@ ID,Section,Acceptance requirement,Status,Evidence
 11.05,Profiles,Fix raw profile-tag identifiers appearing instead of readable labels.,Done,"ProfileTags shows readable labels, not raw keys; ProfileTags.svelte.test.ts and tags.test.ts passed."
 11.06,Profiles,Verify visible profile name.,Done,A loaded profile heading shows the display name; ProfilePane.svelte.test.ts passed.
 11.07,Profiles,Verify visible age.,Done,"A loaded profile heading shows the age, and the age wheel speaks years; ProfilePane.svelte.test.ts and profile-field-labels.spec.ts passed."
-11.08,Profiles,Verify visible status.,Not yet checked,Not checked in this pass.
-11.09,Profiles,Verify visible distance.,Not yet checked,Not checked in this pass.
+11.08,Profiles,Verify visible status.,Done,The profile status row shows Online now or Offline. ProfileBody.svelte.test.ts and OnlineStatus.svelte.test.ts passed.
+11.09,Profiles,Verify visible distance.,Done,The profile status row shows a shared distance and hides it when the profile shares none. ProfileBody.svelte.test.ts and Distance.svelte.test.ts passed.
 11.10,Profiles,Verify visible profile ID.,Done,The profile menu copies the profile ID; ProfileActionsMenu.svelte.test.ts passed.
 11.11,Profiles,Verify inline Message actions.,Done,A loaded profile shows the Message link; ProfilePane.svelte.test.ts passed.
 11.12,Profiles,Verify inline Tap actions.,Done,A peer profile exposes the Chat and Tap bar; ProfilePane.roles.svelte.test.ts passed.
 11.13,Profiles,Verify reliable tap-to-open behaviour.,Done,Keyboard paging moves from one profile to the next; keyboard-profile.spec.ts passed.
 11.14,Profiles,Verify full profile editing.,Done,The profile editor saves an edited name and about-me with the other fields; ProfileForm.svelte.test.ts passed.
-11.15,Profiles,Verify profile edit validation.,Not yet checked,Not checked in this pass.
+11.15,Profiles,Verify profile edit validation.,Done,An about-me longer than 255 characters disables Save and does not update the profile. ProfileForm.svelte.test.ts passed.
 11.16,Profiles,Verify profile changes persist.,Done,A saved profile edit stays in the field and reports Profile updated; profile-form-save.spec.ts passed.
 11.17,Profiles,Verify drag-to-reorder profile photographs.,Done,Profile photos reorder from the keyboard and by drag; keyboard-reorder.spec.ts and media-reorder.spec.ts passed.
 11.18,Profiles,Verify photo reordering persists.,Done,Saving a profile photo reorder writes the photo order; profile-photo-save.spec.ts and ProfileForm.svelte.test.ts passed.
@@ -236,10 +236,10 @@ ID,Section,Acceptance requirement,Status,Evidence
 11.23,Profiles,Verify requested coordinate display precision.,Not yet checked,Not checked in this pass.
 11.24,Profiles,Verify blocking.,Done,Blocking a viewer takes them out of the viewed list; blocked-profile-lists.spec.ts passed.
 11.25,Profiles,Verify unblocking.,Done,Unblocking a viewer puts them back in the viewed list; blocked-profile-lists.spec.ts passed.
-11.26,Profiles,Verify timestamped block/unblock history.,Not yet checked,Not checked in this pass.
+11.26,Profiles,Verify timestamped block/unblock history.,Done,Successful block and unblock actions are stored with device timestamps and shown on Blocked Users. own-block-history.svelte.test.ts passed.
 11.27,Profiles,Verify optional profile-view sharing.,Done,Profile view sharing stays off until opted in; profile-view-privacy.spec.ts passed.
 11.28,Profiles,Verify authorised access to shared albums.,Done,A profile opens a shared album from its existing chat; nightgilt-iphone-polish.spec.ts passed.
-11.29,Profiles,Keep Incognito hidden.,Not yet checked,Not checked in this pass.
+11.29,Profiles,Keep Incognito hidden.,Done,Privacy settings call the control Pause activity sharing and do not show the word Incognito. privacy-page.svelte.test.ts passed.
 12.01,Media and gallery,Fix inconsistent media picker design.,Not yet checked,Not checked in this pass.
 12.02,Media and gallery,Fix inconsistent Liquid Glass treatment.,Not yet checked,Not checked in this pass.
 12.03,Media and gallery,Implement consistent native media picker presentation.,Not yet checked,Not checked in this pass.
@@ -273,15 +273,15 @@ ID,Section,Acceptance requirement,Status,Evidence
 13.13,Private albums,Prevent unauthorised album access.,Done,A private album whose access ended does not show its old viewer; album-viewer-access.spec.ts passed.
 13.14,Private albums,Prevent private content leaking through the app switcher.,Needs iPhone check,The native privacy shield covers app-switcher snapshots even when the PIN is off. That shield was not run on a physical iPhone.
 14.01,Settings,Fix inconsistent native iOS settings appearance.,Not yet checked,Not checked in this pass.
-14.02,Settings,Remove excessive borders around settings rows.,Not yet checked,Not checked in this pass.
-14.03,Settings,Fix inconsistent settings icons.,Not yet checked,Not checked in this pass.
-14.04,Settings,Fix inconsistent row heights.,Not yet checked,Not checked in this pass.
+14.02,Settings,Remove excessive borders around settings rows.,Done,"App and Account settings rows have no boxed side borders at 320px and 200% text, and at regular size. iphone-settings-layout.spec.ts passed."
+14.03,Settings,Fix inconsistent settings icons.,Done,Settings row icons and chevrons stay visible and do not overlap labels at 320px and 200% text. iphone-settings-layout.spec.ts passed.
+14.04,Settings,Fix inconsistent row heights.,Done,Settings rows stay at least 48px tall and inside the screen at 320px and 200% text. iphone-settings-layout.spec.ts passed.
 14.05,Settings,Fix inconsistent switch styling.,Not yet checked,Not checked in this pass.
 14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Not yet checked,Not checked in this pass.
 14.07,Settings,Fix incorrect dock selection within settings.,Not yet checked,Not checked in this pass.
 14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
 14.09,Settings,Remove unintended Open Grind references.,Not yet checked,Not checked in this pass.
-14.10,Settings,Implement shared native-style grouped settings lists.,Not yet checked,Not checked in this pass.
+14.10,Settings,Implement shared native-style grouped settings lists.,Done,"App Settings and Account Settings use the grouped iOS list, and labels stay unclipped at 320px and 200% text. iphone-settings-layout.spec.ts passed."
 14.11,Settings,Implement consistent settings navigation.,Done,"App Settings opens Display, Privacy, Security, and Notifications; app-settings-subscreens.spec.ts passed."
 14.12,Settings,Implement consistent settings typography.,Not yet checked,Not checked in this pass.
 14.13,Settings,Implement consistent settings control spacing.,Not yet checked,Not checked in this pass.
@@ -296,23 +296,23 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.02,Theme Studio and appearance,Verify Light mode.,Done,Theme Studio switches to Light without rewriting the custom theme; theme-studio.spec.ts passed.
 15.03,Theme Studio and appearance,Verify Dark mode.,Done,Theme Studio switches to Dark without rewriting the custom theme; theme-studio.spec.ts passed.
 15.04,Theme Studio and appearance,Verify System mode.,Done,Theme Studio switches to System without rewriting the custom theme; theme-studio.spec.ts passed.
-15.05,Theme Studio and appearance,Verify named theme presets.,Not yet checked,Not checked in this pass.
+15.05,Theme Studio and appearance,Verify named theme presets.,Done,"Named themes save, edit, and restore without losing the library. appearance.test.ts passed."
 15.06,Theme Studio and appearance,Verify editable background colours.,Not yet checked,Not checked in this pass.
-15.07,Theme Studio and appearance,Verify editable accent colours.,Not yet checked,Not checked in this pass.
+15.07,Theme Studio and appearance,Verify editable accent colours.,Done,Theme Studio edits the accent colour and applies it after save. theme-studio.spec.ts passed.
 15.08,Theme Studio and appearance,Complete editable glass tint.,Not yet checked,Not checked in this pass.
 15.09,Theme Studio and appearance,Verify live theme preview.,Done,Theme Studio previews a custom palette; theme-studio.spec.ts passed.
 15.10,Theme Studio and appearance,Verify creating themes.,Done,Theme Studio saves a custom palette; theme-studio.spec.ts passed.
 15.11,Theme Studio and appearance,Verify editing themes.,Done,Update-and-apply covered by AppearanceSetting unit tests and theme-studio browser test.
 15.12,Theme Studio and appearance,Verify renaming themes.,Done,Rename keeps theme id; unit and browser tests on cursor/nightgilt-theme-studio-ops-e085.
 15.13,Theme Studio and appearance,Verify duplicating themes.,Done,Save copy leaves the original theme; unit and browser tests.
-15.14,Theme Studio and appearance,Verify deleting themes.,Not yet checked,Not checked in this pass.
-15.15,Theme Studio and appearance,Verify deletion confirmation.,Not yet checked,Not checked in this pass.
+15.14,Theme Studio and appearance,Verify deleting themes.,Done,Deleting a saved theme removes it from the library. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
+15.15,Theme Studio and appearance,Verify deletion confirmation.,Done,Delete asks for Confirm delete before the theme is removed. theme-studio.spec.ts and AppearanceSetting.svelte.test.ts passed.
 15.16,Theme Studio and appearance,Verify safe fallback when deleting an active theme.,Done,Deleting the active theme keeps remaining custom colours and clears activeThemeId; unit and browser tests.
 15.17,Theme Studio and appearance,Verify theme persistence after restarting.,Done,A saved custom palette reloads with the other preferences unchanged; theme-studio.spec.ts passed.
-15.18,Theme Studio and appearance,Verify undoing theme changes.,Not yet checked,Not checked in this pass.
+15.18,Theme Studio and appearance,Verify undoing theme changes.,Done,Undo restores the last palette edit and a confirmed deletion. AppearanceSetting.svelte.test.ts passed.
 15.19,Theme Studio and appearance,Verify cancelling unsaved changes.,Done,Discard restores the saved palette; unit and browser tests.
 15.20,Theme Studio and appearance,Verify draft theme isolation.,Not yet checked,Not checked in this pass.
-15.21,Theme Studio and appearance,Verify colour contrast validation.,Not yet checked,Not checked in this pass.
+15.21,Theme Studio and appearance,Verify colour contrast validation.,Done,Theme-managed text stays readable against its solid surfaces. palette.test.ts passed.
 15.22,Theme Studio and appearance,Synchronise native and web-rendered colours.,Not yet checked,Not checked in this pass.
 15.23,Theme Studio and appearance,Apply theme preferences consistently across every screen.,Not yet checked,Not checked in this pass.
 15.24,Theme Studio and appearance,Apply theme preferences consistently to navigation.,Not yet checked,Not checked in this pass.
@@ -333,33 +333,33 @@ ID,Section,Acceptance requirement,Status,Evidence
 16.07,Notifications,Expose enrolment status.,Done,Notification settings show relay enrolment separately from delivery; NotificationModeSetting.svelte.test.ts passed.
 16.08,Notifications,Expose authentication errors.,Done,Reconnect shows an authentication error when the relay refuses sign-in; NotificationModeSetting.svelte.test.ts passed.
 16.09,Notifications,Implement meaningful notification error recovery.,Not yet checked,Not checked in this pass.
-16.10,Notifications,Verify native notification permissions.,Not yet checked,Not checked in this pass.
-16.11,Notifications,Verify system permission status.,Not yet checked,Not checked in this pass.
+16.10,Notifications,Verify native notification permissions.,Done,iPhone notification permission is shown separately and refreshes after a Settings visit or a permission request. IphoneNotificationPermission.svelte.test.ts passed.
+16.11,Notifications,Verify system permission status.,Done,A failed or stalled permission read can be retried and does not imply notifications are on. IphoneNotificationPermission.svelte.test.ts and notification-permission.svelte.test.ts passed.
 16.12,Notifications,Verify genuine message notifications.,Not yet checked,Not checked in this pass.
 16.13,Notifications,Verify genuine tap notifications.,Not yet checked,Not checked in this pass.
 16.14,Notifications,Verify notifications while foregrounded.,Not yet checked,Not checked in this pass.
 16.15,Notifications,Verify notifications while backgrounded.,Not yet checked,Not checked in this pass.
 16.16,Notifications,Verify notifications while the application is suspended.,Not yet checked,Not checked in this pass.
 16.17,Notifications,Verify notifications while the application is closed.,Not yet checked,Not checked in this pass.
-16.18,Notifications,Verify notification category controls.,Not yet checked,Not checked in this pass.
-16.19,Notifications,Verify persistent notification preferences.,Not yet checked,Not checked in this pass.
-16.20,Notifications,Verify notification-to-conversation navigation.,Not yet checked,Not checked in this pass.
-16.21,Notifications,Verify notification deep links.,Not yet checked,Not checked in this pass.
+16.18,Notifications,Verify notification category controls.,Done,"Message and tap category switches save, and a failed save keeps the previous choice. notification-categories.svelte.test.ts passed."
+16.19,Notifications,Verify persistent notification preferences.,Done,A turned-off notification category stays off after a restart. cargo test a_turned_off_category_stays_off_after_a_restart passed.
+16.20,Notifications,Verify notification-to-conversation navigation.,Done,A notification deeplink opens the named conversation. deeplink.test.ts passed.
+16.21,Notifications,Verify notification deep links.,Done,"Opening a notification leaves its deeplink for the app once, and a deeplink cannot escape the chat route. deeplink.test.ts and cargo test opening_a_notification_leaves_its_deeplink_for_the_app_once passed."
 16.22,Notifications,Verify independent relay enrolment.,Not yet checked,Not checked in this pass.
 16.23,Notifications,Verify independent relay recovery.,Not yet checked,Not checked in this pass.
 16.24,Notifications,Verify safe relay reauthentication.,Not yet checked,Not checked in this pass.
 16.25,Notifications,Verify native device-token registration.,Not yet checked,Not checked in this pass.
 16.26,Notifications,Verify actual delivery on a physical iPhone.,Not yet checked,Not checked in this pass.
-16.27,Notifications,Distinguish diagnostic push notifications from genuine application notifications.,Not yet checked,Not checked in this pass.
+16.27,Notifications,Distinguish diagnostic push notifications from genuine application notifications.,Done,The diagnostic push control says preparing the native prompt does not verify delivery. PrivatePushTest.svelte.test.ts passed.
 16.28,Notifications,Protect notification contents and credentials.,Not yet checked,Not checked in this pass.
-16.29,Notifications,Do not claim working notifications based solely on packaging or configuration validation.,Not yet checked,Not checked in this pass.
+16.29,Notifications,Do not claim working notifications based solely on packaging or configuration validation.,Not yet checked,
 17.01,Account management,Verify account email settings.,Done,Account settings open the email page; email-page.svelte.test.ts passed.
 17.02,Account management,Verify supported email changes.,Done,Email change sends the trimmed address with the current password; email-page.svelte.test.ts and account.test.ts passed.
 17.03,Account management,Verify password management.,Done,Password page refuses a repeated or mismatched password; password-page.svelte.test.ts passed.
 17.04,Account management,Verify supported password changes.,Done,Password change sends the current and new passwords; password-page.svelte.test.ts and account.test.ts passed.
 17.05,Account management,Verify email and password authentication.,Done,Email sign-in submits credentials and enters the app; SignInForm.svelte.test.ts passed. Live Grindr sign-in was not run.
 17.06,Account management,Verify session persistence.,Needs iPhone check,Session recovery tests passed; persistence across an app restart was not run on a device.
-17.07,Account management,Verify authentication recovery.,Not done,"Password reset screen still says unimplemented. The forgot-password request body is undocumented, so the client was not wired to a guessed payload."
+17.07,Account management,Verify authentication recovery.,Not done,"POST /v3/users/forgot-password is listed, but its request and response are UndocumentedObject (ForgotPwdEmailRequest) and the operation is marked work in progress. The client was not wired to a guessed body."
 17.08,Account management,Verify CAPTCHA handling through supported mechanisms.,Done,Sign-in requests a login CAPTCHA when Grindr asks and reports helper failures; SignInForm.captcha.svelte.test.ts passed. Live CAPTCHA was not run.
 17.09,Account management,Verify logout.,Done,Sign-out clears the account and stays put when native sign-out fails; sign-out.test.ts and SignOutButton.account-switch.svelte.test.ts passed.
 17.10,Account management,Verify account-session cleanup.,Done,Sign-out clears the cached profile and account caches; sign-out.test.ts and account-caches.test.ts passed.
@@ -400,9 +400,9 @@ ID,Section,Acceptance requirement,Status,Evidence
 19.09,Accessibility,Implement accessible overlay positioning.,Not yet checked,Not checked in this pass.
 19.10,Accessibility,Implement reliable focus restoration.,Done,"Closing a profile lightbox returns focus to the photo, and leaving a Right Now profile returns focus to that post; keyboard-profile.spec.ts and keyboard-right-now.spec.ts passed."
 19.11,Accessibility,Verify screen-reader detection.,Not yet checked,Not checked in this pass.
-19.12,Accessibility,Verify accessibility announcements.,Done,PIN setup announces each new step; pin-page.svelte.test.ts passed.
+19.12,Accessibility,Verify accessibility announcements.,Done,"Live announcements cover PIN setup, lock digit count and lockout, incoming messages, voice recording, album editing, and relay consent. pin-page.svelte.test.ts, AppLock.svelte.test.ts, MessageAnnouncements.svelte.test.ts, composer-voice-surroundings.svelte.test.ts, AlbumEditor.svelte.test.ts, and relay-consent-sheet.svelte.test.ts passed."
 19.13,Accessibility,Verify VoiceOver navigation.,Not yet checked,Not checked in this pass.
-19.14,Accessibility,Verify keyboard navigation.,Done,"Keyboard navigation walks Inbox, Activity, profiles, and Right Now; keyboard-inbox.spec.ts, keyboard-interest.spec.ts, keyboard-profile.spec.ts, and keyboard-right-now.spec.ts passed."
+19.14,Accessibility,Verify keyboard navigation.,Done,"Keyboard navigation walks Browse, chat, Inbox, Activity, profiles, Right Now, and the Me, App Settings, and Account settings lists. keyboard-browse.spec.ts, keyboard-chat.spec.ts, keyboard-lists.spec.ts, keyboard-inbox.spec.ts, keyboard-interest.spec.ts, keyboard-profile.spec.ts, and keyboard-right-now.spec.ts passed."
 19.15,Accessibility,Verify keyboard scrolling.,Not yet checked,Not checked in this pass.
 19.16,Accessibility,Verify keyboard zoom accessibility.,Done,Plus/minus/0 zoom the media viewer; unit and browser tests.
 19.17,Accessibility,Verify reduced-motion behaviour.,Not yet checked,Not checked in this pass.
