@@ -282,33 +282,33 @@ ID,Section,Acceptance requirement,Status,Evidence
 14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
 14.09,Settings,Remove unintended Open Grind references.,Not yet checked,Not checked in this pass.
 14.10,Settings,Implement shared native-style grouped settings lists.,Not yet checked,Not checked in this pass.
-14.11,Settings,Implement consistent settings navigation.,Not yet checked,Not checked in this pass.
+14.11,Settings,Implement consistent settings navigation.,Done,"App Settings opens Display, Privacy, Security, and Notifications; app-settings-subscreens.spec.ts passed."
 14.12,Settings,Implement consistent settings typography.,Not yet checked,Not checked in this pass.
 14.13,Settings,Implement consistent settings control spacing.,Not yet checked,Not checked in this pass.
 14.14,Settings,Implement reliable settings state synchronisation.,Not yet checked,Not checked in this pass.
 14.15,Settings,Implement discreet app icon functionality if supported and consistent with the agreed main icon requirement.,Not yet checked,Not checked in this pass.
-14.16,Settings,Preserve functional account controls.,Not yet checked,Not checked in this pass.
-14.17,Settings,Preserve privacy controls.,Not yet checked,Not checked in this pass.
-14.18,Settings,Preserve security controls.,Not yet checked,Not checked in this pass.
-14.19,Settings,Preserve PIN protection.,Not yet checked,Not checked in this pass.
-14.20,Settings,Preserve biometric protection.,Not yet checked,Not checked in this pass.
+14.16,Settings,Preserve functional account controls.,Done,Account settings open email and password and can delete only after confirmation; account-page.svelte.test.ts passed.
+14.17,Settings,Preserve privacy controls.,Done,"Privacy holds the online, read receipt, profile view, and GIPHY switches; app-settings-subscreens.spec.ts passed."
+14.18,Settings,Preserve security controls.,Done,Security links to the PIN screen; app-settings-subscreens.spec.ts passed.
+14.19,Settings,Preserve PIN protection.,Done,The PIN screen sets and changes a PIN; pin-page.svelte.test.ts passed.
+14.20,Settings,Preserve biometric protection.,Done,The PIN screen offers Face ID only when the device can use it; pin-page.svelte.test.ts passed.
 15.01,Theme Studio and appearance,Complete Theme Studio rather than limiting appearance to basic presets.,Not yet checked,Not checked in this pass.
-15.02,Theme Studio and appearance,Verify Light mode.,Not yet checked,Not checked in this pass.
-15.03,Theme Studio and appearance,Verify Dark mode.,Not yet checked,Not checked in this pass.
-15.04,Theme Studio and appearance,Verify System mode.,Not yet checked,Not checked in this pass.
+15.02,Theme Studio and appearance,Verify Light mode.,Done,Theme Studio switches to Light without rewriting the custom theme; theme-studio.spec.ts passed.
+15.03,Theme Studio and appearance,Verify Dark mode.,Done,Theme Studio switches to Dark without rewriting the custom theme; theme-studio.spec.ts passed.
+15.04,Theme Studio and appearance,Verify System mode.,Done,Theme Studio switches to System without rewriting the custom theme; theme-studio.spec.ts passed.
 15.05,Theme Studio and appearance,Verify named theme presets.,Not yet checked,Not checked in this pass.
 15.06,Theme Studio and appearance,Verify editable background colours.,Not yet checked,Not checked in this pass.
 15.07,Theme Studio and appearance,Verify editable accent colours.,Not yet checked,Not checked in this pass.
 15.08,Theme Studio and appearance,Complete editable glass tint.,Not yet checked,Not checked in this pass.
-15.09,Theme Studio and appearance,Verify live theme preview.,Not yet checked,Not checked in this pass.
-15.10,Theme Studio and appearance,Verify creating themes.,Not yet checked,Not checked in this pass.
+15.09,Theme Studio and appearance,Verify live theme preview.,Done,Theme Studio previews a custom palette; theme-studio.spec.ts passed.
+15.10,Theme Studio and appearance,Verify creating themes.,Done,Theme Studio saves a custom palette; theme-studio.spec.ts passed.
 15.11,Theme Studio and appearance,Verify editing themes.,Done,Update-and-apply covered by AppearanceSetting unit tests and theme-studio browser test.
 15.12,Theme Studio and appearance,Verify renaming themes.,Done,Rename keeps theme id; unit and browser tests on cursor/nightgilt-theme-studio-ops-e085.
 15.13,Theme Studio and appearance,Verify duplicating themes.,Done,Save copy leaves the original theme; unit and browser tests.
 15.14,Theme Studio and appearance,Verify deleting themes.,Not yet checked,Not checked in this pass.
 15.15,Theme Studio and appearance,Verify deletion confirmation.,Not yet checked,Not checked in this pass.
 15.16,Theme Studio and appearance,Verify safe fallback when deleting an active theme.,Done,Deleting the active theme keeps remaining custom colours and clears activeThemeId; unit and browser tests.
-15.17,Theme Studio and appearance,Verify theme persistence after restarting.,Not yet checked,Not checked in this pass.
+15.17,Theme Studio and appearance,Verify theme persistence after restarting.,Done,A saved custom palette reloads with the other preferences unchanged; theme-studio.spec.ts passed.
 15.18,Theme Studio and appearance,Verify undoing theme changes.,Not yet checked,Not checked in this pass.
 15.19,Theme Studio and appearance,Verify cancelling unsaved changes.,Done,Discard restores the saved palette; unit and browser tests.
 15.20,Theme Studio and appearance,Verify draft theme isolation.,Not yet checked,Not checked in this pass.
@@ -396,19 +396,19 @@ ID,Section,Acceptance requirement,Status,Evidence
 19.05,Accessibility,Implement adaptive filter controls.,Not yet checked,Not checked in this pass.
 19.06,Accessibility,Implement accessible message typography.,Not yet checked,Not checked in this pass.
 19.07,Accessibility,Implement accessible touch-target sizes.,Not yet checked,Not checked in this pass.
-19.08,Accessibility,Implement consistent focus indicators.,Not yet checked,Not checked in this pass.
+19.08,Accessibility,Implement consistent focus indicators.,Done,Keyboard focus stays visible and unclipped across the main screens; focus-indicators.spec.ts passed.
 19.09,Accessibility,Implement accessible overlay positioning.,Not yet checked,Not checked in this pass.
-19.10,Accessibility,Implement reliable focus restoration.,Not yet checked,Not checked in this pass.
+19.10,Accessibility,Implement reliable focus restoration.,Done,"Closing a profile lightbox returns focus to the photo, and leaving a Right Now profile returns focus to that post; keyboard-profile.spec.ts and keyboard-right-now.spec.ts passed."
 19.11,Accessibility,Verify screen-reader detection.,Not yet checked,Not checked in this pass.
-19.12,Accessibility,Verify accessibility announcements.,Not yet checked,Not checked in this pass.
+19.12,Accessibility,Verify accessibility announcements.,Done,PIN setup announces each new step; pin-page.svelte.test.ts passed.
 19.13,Accessibility,Verify VoiceOver navigation.,Not yet checked,Not checked in this pass.
-19.14,Accessibility,Verify keyboard navigation.,Not yet checked,Not checked in this pass.
+19.14,Accessibility,Verify keyboard navigation.,Done,"Keyboard navigation walks Inbox, Activity, profiles, and Right Now; keyboard-inbox.spec.ts, keyboard-interest.spec.ts, keyboard-profile.spec.ts, and keyboard-right-now.spec.ts passed."
 19.15,Accessibility,Verify keyboard scrolling.,Not yet checked,Not checked in this pass.
 19.16,Accessibility,Verify keyboard zoom accessibility.,Done,Plus/minus/0 zoom the media viewer; unit and browser tests.
 19.17,Accessibility,Verify reduced-motion behaviour.,Not yet checked,Not checked in this pass.
 19.18,Accessibility,Verify reduced-transparency behaviour.,Not yet checked,Not checked in this pass.
-19.19,Accessibility,Verify accessible colour contrast.,Not yet checked,Not checked in this pass.
-19.20,Accessibility,Verify layout across different iPhone screen sizes.,Not yet checked,Not checked in this pass.
+19.19,Accessibility,Verify accessible colour contrast.,Done,Increased contrast and a Windows contrast theme keep text and controls readable; system-contrast.spec.ts passed.
+19.20,Accessibility,Verify layout across different iPhone screen sizes.,Done,"The bottom navbar keeps every tab on 320, 360, and 412 px screens; navbar-layout.spec.ts passed."
 19.21,Accessibility,Verify landscape support.,Not yet checked,Not checked in this pass.
 19.22,Accessibility,Verify safe-area handling.,Not yet checked,Not checked in this pass.
 20.01,Additional technical regressions,Resolve GPS foreground resampling failures.,Not yet checked,Not checked in this pass.
