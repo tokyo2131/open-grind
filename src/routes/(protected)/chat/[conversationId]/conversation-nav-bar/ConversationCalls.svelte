@@ -15,6 +15,7 @@
 		endNativeCall,
 		startNativeOutgoingCall,
 	} from "#lib/calling/native-call.ts";
+	import { nextCameraTrack } from "#lib/calling/switch-camera.ts";
 	import * as Dialog from "#lib/components/ui/dialog/index.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import type { CallKind } from "#lib/calling/peer-call.ts";
@@ -209,43 +210,33 @@
 	}
 
 	async function flipCamera() {
-		if (
-			kind !== "video" ||
-			!local ||
-			!active ||
-			phase === "idle" ||
-			!navigator.mediaDevices?.getUserMedia
-		)
-			return;
+		if (kind !== "video" || !local || !active || phase === "idle") return;
 		const current = generation;
-		const nextFacing = facing === "user" ? "environment" : "user";
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({
-				audio: false,
-				video: { facingMode: nextFacing },
-			});
-			const next = stream.getVideoTracks()[0];
+			const switched = await nextCameraTrack({ facing });
 			if (
-				!next ||
+				!switched ||
 				generation !== current ||
 				!local ||
 				!active ||
 				!isAccountEpochCurrent(owner)
 			) {
-				for (const track of stream.getTracks()) track.stop();
+				if (switched)
+					for (const track of switched.stream.getTracks())
+						track.stop();
 				return;
 			}
-			await active.replaceVideoTrack(next);
+			await active.replaceVideoTrack(switched.track);
 			if (generation !== current || !local) {
-				next.stop();
+				switched.track.stop();
 				return;
 			}
 			for (const track of local.getVideoTracks()) {
 				local.removeTrack(track);
 				track.stop();
 			}
-			local.addTrack(next);
-			facing = nextFacing;
+			local.addTrack(switched.track);
+			facing = switched.facing;
 		} catch {
 			if (generation === current)
 				status = {

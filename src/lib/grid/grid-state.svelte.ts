@@ -168,11 +168,14 @@ class GridState {
 		};
 	}
 
-	load(geohash: string): void {
+	load(
+		geohash: string,
+		exploreGeohash = untrack(() => preferencesSnapshot().exploreGeohash),
+	): void {
 		const explore =
 			browseExploreGeohash({
 				published: geohash,
-				explore: preferencesSnapshot().exploreGeohash,
+				explore: exploreGeohash,
 			}) ?? null;
 		if (
 			untrack(

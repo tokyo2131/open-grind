@@ -264,11 +264,8 @@
 		return () => resize.disconnect();
 	});
 
-	const exploreGeohash = $derived(preferencesSnapshot().exploreGeohash);
-
 	$effect.pre(() => {
-		void exploreGeohash;
-		gridState.load(geohash);
+		gridState.load(geohash, preferencesSnapshot().exploreGeohash);
 	});
 
 	$effect(() => gridState.attachView());
