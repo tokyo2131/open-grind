@@ -505,7 +505,7 @@
 				"deviceLost": "L’enregistrement s’est arrêté car le micro a été déconnecté",
 				"interrupted": "L’enregistrement a été interrompu",
 				"silenced": "L’enregistrement s’est arrêté car le système a coupé le micro",
-				"hidden": "L’enregistrement s’est arrêté car Open Grind n’était plus à l’écran",
+				"hidden": "L’enregistrement s’est arrêté car Nightgilt n’était plus à l’écran",
 				"sendFailed": "Impossible d’envoyer le message vocal"
 			},
 			"slideToCancel": "Glisser pour annuler"

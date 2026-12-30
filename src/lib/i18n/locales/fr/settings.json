@@ -39,10 +39,10 @@
 			"failed": "Couldn’t complete sign-out. Try again."
 		},
 		"socials": {
-			"website": "Site Web d’Open Grind",
-			"sourceCode": "Code source d’Open Grind",
+			"website": "Site Web de Nightgilt",
+			"sourceCode": "Code source de Nightgilt",
 			"announcements": "Annonces d’Open Grind",
-			"discussion": "Discussion d’Open Grind",
+			"discussion": "Discussion de Nightgilt",
 			"telegram": {
 				"title": "Le canal Telegram est semi-officiel",
 				"description": "Vous êtes sur le point d’accéder à un canal Telegram qui sert de miroir pratique au salon des annonces officielles hébergé sur Matrix.",
@@ -181,7 +181,7 @@
 		},
 		"appsMenuEntry": {
 			"title": "Afficher dans le menu d’applications",
-			"description": "Ajouter Open Grind au menu de vos applications pour qu’il apparaisse dans votre lanceur d’applications et qu’il dispose de sa propre icône."
+			"description": "Ajouter Nightgilt au menu de vos applications pour qu’il apparaisse dans votre lanceur d’applications et qu’il dispose de sa propre icône."
 		},
 		"stayOnline": {
 			"title": "Rester en ligne lorsque l’application est ouverte",
@@ -201,7 +201,7 @@
 		},
 		"discreetAppIcon": {
 			"title": "Icône d’application discrète",
-			"description": "Modifiez l’apparence d’Open Grind sur votre écran d’accueil et dans votre liste d’applications.",
+			"description": "Modifiez l’apparence de Nightgilt sur votre écran d’accueil et dans votre liste d’applications.",
 			"unimplemented": "L’icône d’application discrète n’est pas encore disponible. Suivez l’évolution sur {{issueLink}}.",
 			"stillShown": {
 				"android": "Le nom de l’application apparaît toujours dans les notifications et les paramètres système.",
@@ -212,8 +212,8 @@
 			},
 			"renameNeedsAdmin": "Pour renommer l’application, il faut disposer d’un compte administrateur.",
 			"restart": {
-				"android": "Open Grind redémarre sous le nom de {{appName}}. Son raccourci sur l’écran d’accueil sera supprimé ; il faudra donc l’ajouter à nouveau depuis le tiroir d’applications.",
-				"macos": "Open Grind redémarre et change de nom pour devenir {{appName}}."
+				"android": "Nightgilt redémarre sous le nom de {{appName}}. Son raccourci sur l’écran d’accueil sera supprimé ; il faudra donc l’ajouter à nouveau depuis le tiroir d’applications.",
+				"macos": "Nightgilt redémarre et change de nom pour devenir {{appName}}."
 			},
 			"confirm": {
 				"title": "Modifier l’icône de l’application ?",

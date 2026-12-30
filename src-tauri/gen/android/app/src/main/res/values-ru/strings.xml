@@ -25,7 +25,7 @@
 	<string name="transfer_channel_name">Загрузки</string>
 	<string name="update_transfer_title">Скачивание обновления…</string>
 	<string name="webview_warning_continue">Все равно продолжить</string>
-	<string name="webview_warning_description">Open Grind может отображаться некорректно на старых версиях WebView системы Android. Для этой сборки требуется WebView версии %1$s или новее.</string>
+	<string name="webview_warning_description">Nightgilt может отображаться некорректно на старых версиях WebView системы Android. Для этой сборки требуется WebView версии %1$s или новее.</string>
 	<string name="webview_warning_detected">Обнаруженный провайдер: %1$s (%2$s)</string>
 	<string name="webview_warning_title">WebView Android может быть слишком старым</string>
 	<string name="webview_warning_unknown_provider">Неизвестный провайдер</string>
