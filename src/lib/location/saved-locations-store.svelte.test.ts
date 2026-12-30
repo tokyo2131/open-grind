@@ -245,3 +245,25 @@ it("does not publish a finished place write to a different account", async () =>
 	await preferences.clearAccountPreferences();
 	expect(stored()?.savedLocations).toEqual([]);
 });
+
+it("keeps a browse area after restart without replacing the saved location", async () => {
+	const home = coarsenGeohash(encodeGeohash(MANCHESTER));
+	const preciseBrowse = encodeGeohash({ lat: 48.8566123, lon: 2.3522456 });
+	const browse = coarsenGeohash(preciseBrowse);
+	const first = await launch({ system });
+	await first.preferences.setPreferences({
+		geohash: home,
+		exploreGeohash: preciseBrowse,
+	});
+	expect(stored()?.geohash).toBe(home);
+	expect(stored()?.exploreGeohash).toBe(browse);
+
+	const next = await launch({ system });
+	const restored = await next.preferences.getPreferences();
+	expect(restored.geohash).toBe(home);
+	expect(restored.exploreGeohash).toBe(browse);
+
+	await next.preferences.clearAccountPreferences();
+	expect((await next.preferences.getPreferences()).exploreGeohash).toBeNull();
+	expect((await next.preferences.getPreferences()).geohash).toBeNull();
+});

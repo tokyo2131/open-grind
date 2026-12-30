@@ -18,9 +18,9 @@
 </script>
 
 {#if ios}
-	<div class="min-w-0 bg-background px-safe-4 pt-2 pb-3" {@attach topChrome}>
+	<div class="min-w-0 bg-background pt-2 px-safe-4 pb-3" {@attach topChrome}>
 		<div class="mb-2 flex min-h-11 min-w-0 items-center gap-2">
-			<LocationChange registerChip={false} showLabel />
+			<LocationChange registerChip={false} showLabel allowExplore />
 			<Button
 				variant="outline"
 				size="icon-lg"
@@ -48,7 +48,7 @@
 	</div>
 {:else}
 	<QuickFiltersBar>
-		<LocationChange />
+		<LocationChange allowExplore />
 		<QuickFilters bind:openFilters />
 		<CommandCenterTrigger />
 	</QuickFiltersBar>

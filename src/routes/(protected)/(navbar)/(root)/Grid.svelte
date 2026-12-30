@@ -6,6 +6,7 @@
 	import { page } from "$app/state";
 	import { tick } from "svelte";
 
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
@@ -263,7 +264,10 @@
 		return () => resize.disconnect();
 	});
 
+	const exploreGeohash = $derived(preferencesSnapshot().exploreGeohash);
+
 	$effect.pre(() => {
+		void exploreGeohash;
 		gridState.load(geohash);
 	});
 

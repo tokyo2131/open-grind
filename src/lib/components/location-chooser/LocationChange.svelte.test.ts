@@ -76,4 +76,44 @@ describe("LocationChange", () => {
 		expect(setPreferencesMock).toHaveBeenCalledOnce();
 		expect(chooserState()).toBe("open");
 	});
+
+	it("browses the pin without changing the saved location", async () => {
+		setPreferencesMock.mockResolvedValue(undefined);
+		render(LocationChange, { props: { allowExplore: true } });
+
+		await fireEvent.click(changeLocationButton());
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Browse here" }),
+		);
+
+		await vi.waitFor(() =>
+			expect(setPreferencesMock).toHaveBeenCalledOnce(),
+		);
+		expect(setPreferencesMock.mock.calls[0]?.[0]).toEqual({
+			exploreGeohash: expect.any(String),
+		});
+	});
+
+	it("returns to the saved location without rewriting it", async () => {
+		preferencesSnapshotMock.mockReturnValue({
+			autoUpdateLocation: false,
+			exploreGeohash: encodeGeohash({ lat: 52.52, lon: 13.405 }),
+			geohash: encodeGeohash({ lat: 48.8566, lon: 2.3522 }),
+		});
+		setPreferencesMock.mockResolvedValue(undefined);
+		render(LocationChange, { props: { allowExplore: true } });
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Browsing another area" }),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Back to my location" }),
+		);
+
+		await vi.waitFor(() =>
+			expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
+				exploreGeohash: null,
+			}),
+		);
+	});
 });

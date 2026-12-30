@@ -109,11 +109,15 @@ export interface Messages {
 	"browse.location.preciseLocationOff": undefined;
 	"browse.locationChange.a11y.autoUpdating": undefined;
 	"browse.locationChange.a11y.change": undefined;
+	"browse.locationChange.a11y.exploring": undefined;
 	"browse.locationChooser.a11y.description": undefined;
 	"browse.locationChooser.a11y.locateMe": undefined;
 	"browse.locationChooser.a11y.results": undefined;
 	"browse.locationChooser.a11y.title": undefined;
 	"browse.locationChooser.autoUpdate": undefined;
+	"browse.locationChooser.backToMyLocation": undefined;
+	"browse.locationChooser.browseHere": undefined;
+	"browse.locationChooser.exploring": undefined;
 	"browse.locationChooser.map.attribution": undefined;
 	"browse.locationChooser.map.selectedLocation": undefined;
 	"browse.locationChooser.map.zoomIn": undefined;

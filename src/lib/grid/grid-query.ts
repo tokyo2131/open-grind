@@ -13,6 +13,7 @@ import {
 	WEIGHT_KG_MAX,
 	WEIGHT_KG_MIN,
 } from "#lib/model/browse/grid/filters.ts";
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { isTribeOffered } from "#lib/model/users/profiles.ts";
 import { isTagKeyOffered } from "#lib/model/users/tags.ts";
 import type { cascadeV4QuerySchema } from "#lib/model/browse/grid/cascade/query/v4.ts";
@@ -51,17 +52,36 @@ type CascadeQuery = z.infer<typeof cascadeV4QuerySchema>;
 type CascadeFilters = Omit<CascadeQuery, "nearbyGeoHash">;
 export type CascadeFilterKey = keyof CascadeFilters;
 
+export function browseExploreGeohash({
+	published,
+	explore,
+}: {
+	published: string;
+	explore: string | null | undefined;
+}): string | undefined {
+	if (!explore) return undefined;
+	const browse = coarsenGeohash(explore);
+	return browse === coarsenGeohash(published) ? undefined : browse;
+}
+
 export function buildCascadeQuery({
 	geohash,
+	exploreGeohash,
 	filters,
 	genderFilterFlag,
 }: {
 	geohash: string;
+	exploreGeohash?: string | null;
 	filters: GridSearchFilters | null;
 	genderFilterFlag: boolean;
 }): CascadeQuery {
+	const explore = browseExploreGeohash({
+		published: geohash,
+		explore: exploreGeohash,
+	});
 	return {
 		nearbyGeoHash: geohash,
+		...(explore && { exploreGeoHash: explore }),
 		...(filters && cascadeFilters({ filters, genderFilterFlag })),
 	};
 }
