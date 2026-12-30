@@ -213,32 +213,32 @@ ID,Section,Acceptance requirement,Status,Evidence
 10.19,Voice and video calling,Do not present a call button or architectural foundation as working calling functionality.,Done,Conversation call buttons remain development-relay gated; production does not present invitation calling as a finished feature.
 11.01,Profiles,Implement a consistent photo-led profile interface.,Not yet checked,Not checked in this pass.
 11.02,Profiles,Improve profile layout and spacing.,Not yet checked,Not checked in this pass.
-11.03,Profiles,Improve My Profile editing.,Not yet checked,Not checked in this pass.
-11.04,Profiles,Fix profile skeleton geometry.,Not yet checked,Not checked in this pass.
+11.03,Profiles,Improve My Profile editing.,Done,Editing the profile arms Save and a successful save disarms it; profile-form-save.spec.ts and ProfileForm.svelte.test.ts passed.
+11.04,Profiles,Fix profile skeleton geometry.,Done,The profile editor skeleton matches the form at 360px and 1280px; profile-edit-skeleton.spec.ts passed.
 11.05,Profiles,Fix raw profile-tag identifiers appearing instead of readable labels.,Done,"ProfileTags shows readable labels, not raw keys; ProfileTags.svelte.test.ts and tags.test.ts passed."
-11.06,Profiles,Verify visible profile name.,Not yet checked,Not checked in this pass.
-11.07,Profiles,Verify visible age.,Not yet checked,Not checked in this pass.
+11.06,Profiles,Verify visible profile name.,Done,A loaded profile heading shows the display name; ProfilePane.svelte.test.ts passed.
+11.07,Profiles,Verify visible age.,Done,"A loaded profile heading shows the age, and the age wheel speaks years; ProfilePane.svelte.test.ts and profile-field-labels.spec.ts passed."
 11.08,Profiles,Verify visible status.,Not yet checked,Not checked in this pass.
 11.09,Profiles,Verify visible distance.,Not yet checked,Not checked in this pass.
-11.10,Profiles,Verify visible profile ID.,Not yet checked,Not checked in this pass.
-11.11,Profiles,Verify inline Message actions.,Not yet checked,Not checked in this pass.
-11.12,Profiles,Verify inline Tap actions.,Not yet checked,Not checked in this pass.
-11.13,Profiles,Verify reliable tap-to-open behaviour.,Not yet checked,Not checked in this pass.
-11.14,Profiles,Verify full profile editing.,Not yet checked,Not checked in this pass.
+11.10,Profiles,Verify visible profile ID.,Done,The profile menu copies the profile ID; ProfileActionsMenu.svelte.test.ts passed.
+11.11,Profiles,Verify inline Message actions.,Done,A loaded profile shows the Message link; ProfilePane.svelte.test.ts passed.
+11.12,Profiles,Verify inline Tap actions.,Done,A peer profile exposes the Chat and Tap bar; ProfilePane.roles.svelte.test.ts passed.
+11.13,Profiles,Verify reliable tap-to-open behaviour.,Done,Keyboard paging moves from one profile to the next; keyboard-profile.spec.ts passed.
+11.14,Profiles,Verify full profile editing.,Done,The profile editor saves an edited name and about-me with the other fields; ProfileForm.svelte.test.ts passed.
 11.15,Profiles,Verify profile edit validation.,Not yet checked,Not checked in this pass.
-11.16,Profiles,Verify profile changes persist.,Not yet checked,Not checked in this pass.
-11.17,Profiles,Verify drag-to-reorder profile photographs.,Not yet checked,Not checked in this pass.
-11.18,Profiles,Verify photo reordering persists.,Not yet checked,Not checked in this pass.
-11.19,Profiles,Verify rollback after unsuccessful profile saves.,Not yet checked,Not checked in this pass.
+11.16,Profiles,Verify profile changes persist.,Done,A saved profile edit stays in the field and reports Profile updated; profile-form-save.spec.ts passed.
+11.17,Profiles,Verify drag-to-reorder profile photographs.,Done,Profile photos reorder from the keyboard and by drag; keyboard-reorder.spec.ts and media-reorder.spec.ts passed.
+11.18,Profiles,Verify photo reordering persists.,Done,Saving a profile photo reorder writes the photo order; profile-photo-save.spec.ts and ProfileForm.svelte.test.ts passed.
+11.19,Profiles,Verify rollback after unsuccessful profile saves.,Done,A refused profile save keeps the edit and reports the failure; ProfileForm.svelte.test.ts passed.
 11.20,Profiles,Verify human-readable tag mapping.,Done,readableTagKey and tagLabel map keys to readable text; tags.test.ts passed.
 11.21,Profiles,Verify offline tag-label fallback.,Done,Offline tag load falls back to readable labels; ProfileTags.svelte.test.ts passed.
 11.22,Profiles,Verify deliberately shared location functionality.,Not yet checked,Not checked in this pass.
 11.23,Profiles,Verify requested coordinate display precision.,Not yet checked,Not checked in this pass.
-11.24,Profiles,Verify blocking.,Not yet checked,Not checked in this pass.
-11.25,Profiles,Verify unblocking.,Not yet checked,Not checked in this pass.
+11.24,Profiles,Verify blocking.,Done,Blocking a viewer takes them out of the viewed list; blocked-profile-lists.spec.ts passed.
+11.25,Profiles,Verify unblocking.,Done,Unblocking a viewer puts them back in the viewed list; blocked-profile-lists.spec.ts passed.
 11.26,Profiles,Verify timestamped block/unblock history.,Not yet checked,Not checked in this pass.
-11.27,Profiles,Verify optional profile-view sharing.,Not yet checked,Not checked in this pass.
-11.28,Profiles,Verify authorised access to shared albums.,Not yet checked,Not checked in this pass.
+11.27,Profiles,Verify optional profile-view sharing.,Done,Profile view sharing stays off until opted in; profile-view-privacy.spec.ts passed.
+11.28,Profiles,Verify authorised access to shared albums.,Done,A profile opens a shared album from its existing chat; nightgilt-iphone-polish.spec.ts passed.
 11.29,Profiles,Keep Incognito hidden.,Not yet checked,Not checked in this pass.
 12.01,Media and gallery,Fix inconsistent media picker design.,Not yet checked,Not checked in this pass.
 12.02,Media and gallery,Fix inconsistent Liquid Glass treatment.,Not yet checked,Not checked in this pass.
