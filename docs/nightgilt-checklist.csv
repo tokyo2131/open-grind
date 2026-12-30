@@ -408,7 +408,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 19.17,Accessibility,Verify reduced-motion behaviour.,Not yet checked,Not checked in this pass.
 19.18,Accessibility,Verify reduced-transparency behaviour.,Not yet checked,Not checked in this pass.
 19.19,Accessibility,Verify accessible colour contrast.,Done,Increased contrast and a Windows contrast theme keep text and controls readable; system-contrast.spec.ts passed.
-19.20,Accessibility,Verify layout across different iPhone screen sizes.,Done,"The bottom navbar keeps every tab on 320, 360, and 412 px screens; navbar-layout.spec.ts passed."
+19.20,Accessibility,Verify layout across different iPhone screen sizes.,Not yet checked,"Rechecked: navbar-layout.spec.ts and iphone-settings-layout.spec.ts passed, but that does not cover every main screen. The layout-guard suite failed on this machine because blur depth measured 0, so layout across iPhone sizes is not verified."
 19.21,Accessibility,Verify landscape support.,Not yet checked,Not checked in this pass.
 19.22,Accessibility,Verify safe-area handling.,Not yet checked,Not checked in this pass.
 20.01,Additional technical regressions,Resolve GPS foreground resampling failures.,Not yet checked,Not checked in this pass.
