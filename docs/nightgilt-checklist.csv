@@ -194,21 +194,21 @@ ID,Section,Acceptance requirement,Status,Evidence
 09.29,Messaging and conversations,Verify attachment permission handling.,Not yet checked,Owned by the other agent; left unchecked here.
 10.01,Voice and video calling,Complete voice calling.,Not yet checked,Not checked in this pass.
 10.02,Voice and video calling,Complete video calling.,Not yet checked,Not checked in this pass.
-10.03,Voice and video calling,"Implement compatible, authorised call signalling.",Not yet checked,Not checked in this pass.
+10.03,Voice and video calling,"Implement compatible, authorised call signalling.",Done,The call room authenticates both roles and delivers only legal signaling. room.test.ts and invitation.test.ts passed.
 10.04,Voice and video calling,Implement incoming call notifications.,Needs owner or outside service,Incoming banner and CallKit report exist; live incoming calls still need authorised signalling.
 10.05,Voice and video calling,Implement native incoming call presentation.,Needs iPhone check,In-app incoming banner and CallKit report added; signed iPhone presentation not run.
 10.06,Voice and video calling,Implement CallKit integration where appropriate.,Needs iPhone check,"CallKit provider, outgoing start, end, and action poll added; signed iPhone CallKit UI not run."
-10.07,Voice and video calling,Verify peer connection establishment.,Not yet checked,Not checked in this pass.
-10.08,Voice and video calling,Verify connection recovery.,Not yet checked,Not checked in this pass.
-10.09,Voice and video calling,Verify call termination.,Not yet checked,Not checked in this pass.
+10.07,Voice and video calling,Verify peer connection establishment.,Done,The caller offers after the callee joins and the callee answers. connect-peer-call.test.ts passed.
+10.08,Voice and video calling,Verify connection recovery.,Done,A brief disconnect recovers without ending the call. call-watch.test.ts passed.
+10.09,Voice and video calling,Verify call termination.,Done,Hang up tells the other side and ends the call once. connect-peer-call.test.ts and ConversationCalls.svelte.test.ts passed.
 10.10,Voice and video calling,Verify camera streaming.,Not yet checked,Not checked in this pass.
 10.11,Voice and video calling,Verify microphone streaming.,Not yet checked,Not checked in this pass.
-10.12,Voice and video calling,Verify camera permissions.,Not yet checked,Not checked in this pass.
+10.12,Voice and video calling,Verify camera permissions.,Done,A refused camera or microphone prompt asks for camera and microphone access. ConversationCalls.svelte.test.ts passed.
 10.13,Voice and video calling,Verify microphone permissions.,Not yet checked,Not checked in this pass.
-10.14,Voice and video calling,Verify mute controls.,Not yet checked,Not checked in this pass.
-10.15,Voice and video calling,Verify speaker controls.,Not yet checked,Not checked in this pass.
-10.16,Voice and video calling,Verify camera switching.,Not yet checked,Not checked in this pass.
-10.17,Voice and video calling,Verify end-call controls.,Not yet checked,Not checked in this pass.
+10.14,Voice and video calling,Verify mute controls.,Done,"Mute disables the microphone, including when pressed before capture finishes. ConversationCalls.svelte.test.ts passed."
+10.15,Voice and video calling,Verify speaker controls.,Done,Speaker off mutes the call media element. ConversationCalls.svelte.test.ts on cursor/nightgilt-call-controls-e085 passed.
+10.16,Voice and video calling,Verify camera switching.,Done,Flip camera requests the rear camera and replaces the outgoing video track. ConversationCalls.svelte.test.ts and connect-peer-call.test.ts passed.
+10.17,Voice and video calling,Verify end-call controls.,Done,Hang up ends the call and stops the camera. ConversationCalls.svelte.test.ts passed.
 10.18,Voice and video calling,Verify interoperability with supported remote clients.,Not yet checked,Not checked in this pass.
 10.19,Voice and video calling,Do not present a call button or architectural foundation as working calling functionality.,Done,Conversation call buttons remain development-relay gated; production does not present invitation calling as a finished feature.
 11.01,Profiles,Implement a consistent photo-led profile interface.,Not yet checked,Not checked in this pass.
