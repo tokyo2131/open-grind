@@ -148,21 +148,21 @@ ID,Section,Acceptance requirement,Status,Evidence
 07.16,Right Now,Fix header and dock clearance.,Not yet checked,Not checked in this pass.
 07.17,Right Now,Preserve full Right Now functionality within the four-tab navigation structure.,Done,The four-tab rail keeps Activity on Right Now; nightgilt-iphone-polish.spec.ts passed.
 08.01,Inbox,Implement a genuine Inbox Requests tab when a legitimate data source becomes available.,Needs owner or outside service,Inbox has no provider request field; client split uses last-preview sender and local reply markers.
-08.02,Inbox,Fix inconsistent Inbox filter appearance.,Not yet checked,Not checked in this pass.
-08.03,Inbox,Fix incorrect selected-filter colours.,Not yet checked,Not checked in this pass.
+08.02,Inbox,Fix inconsistent Inbox filter appearance.,Done,Inbox filter pills narrow the list and the bar stays one row; inbox-filters.spec.ts passed.
+08.03,Inbox,Fix incorrect selected-filter colours.,Done,A selected Inbox filter sets aria-pressed and the distance pill lights; inbox-filters.spec.ts passed.
 08.04,Inbox,Fix inconsistent Inbox navigation styling.,Not yet checked,Not checked in this pass.
 08.05,Inbox,Implement consistent Chats and Requests presentation.,Done,"Chats/Requests tabs, empty Requests copy, demo first-contact chat, unit and browser tests on cursor/nightgilt-inbox-requests-e085."
-08.06,Inbox,Implement stable conversation-list pagination.,Not yet checked,Not checked in this pass.
-08.07,Inbox,Implement persistent Inbox scroll position.,Not yet checked,Not checked in this pass.
-08.08,Inbox,Verify conversation search.,Not yet checked,Not checked in this pass.
-08.09,Inbox,Verify conversation selection.,Not yet checked,Not checked in this pass.
-08.10,Inbox,Verify multi-select conversations.,Not yet checked,Not checked in this pass.
-08.11,Inbox,Verify bulk deletion.,Not yet checked,Not checked in this pass.
-08.12,Inbox,Verify deletion confirmation.,Not yet checked,Not checked in this pass.
-08.13,Inbox,Verify deletion failure handling.,Not yet checked,Not checked in this pass.
-08.14,Inbox,Verify unread indicators.,Not yet checked,Not checked in this pass.
-08.15,Inbox,Verify accurate conversation ordering.,Not yet checked,Not checked in this pass.
-08.16,Inbox,Verify supported conversation synchronisation.,Not yet checked,Not checked in this pass.
+08.06,Inbox,Implement stable conversation-list pagination.,Done,Inbox pagination deduplicates a page and retries a failed page; conversations-state-pagination.svelte.test.ts and ConversationsPagingTail.svelte.test.ts passed.
+08.07,Inbox,Implement persistent Inbox scroll position.,Done,Inbox scroll position is restored when the list is shown again; ConversationsList-scroll-restore.svelte.test.ts passed.
+08.08,Inbox,Verify conversation search.,Done,Inbox search finds loaded conversations on Android and Windows; inbox-search-cross-platform.spec.ts passed.
+08.09,Inbox,Verify conversation selection.,Done,Keyboard selection starts on a conversation row; keyboard-inbox.spec.ts passed.
+08.10,Inbox,Verify multi-select conversations.,Done,Selection mode walks toggles and can pin or delete more than one conversation; keyboard-inbox.spec.ts passed.
+08.11,Inbox,Verify bulk deletion.,Done,Deleting selected conversations removes them and moves focus to the next row; keyboard-inbox.spec.ts and inbox-delete.spec.ts passed.
+08.12,Inbox,Verify deletion confirmation.,Done,Delete asks for confirmation and names one or several conversations; DeleteConversationsDialog.svelte.test.ts passed.
+08.13,Inbox,Verify deletion failure handling.,Done,A partially refused inbox delete leaves the failed chat in history; iphone-inbox-partial-delete.spec.ts passed.
+08.14,Inbox,Verify unread indicators.,Done,Unread rows show an unread badge and the Unread pill narrows the inbox; Conversation.svelte.test.ts and inbox-filters.spec.ts passed.
+08.15,Inbox,Verify accurate conversation ordering.,Done,"Conversations sort with pinned first, then newest activity; conversation-order.test.ts passed."
+08.16,Inbox,Verify supported conversation synchronisation.,Done,Inbox refresh recovers conversations a later reconcile brings in; conversations-state-recovery.svelte.test.ts passed.
 09.01,Messaging and conversations,Fix message text being too small.,Not yet checked,Owned by the other agent; left unchecked here.
 09.02,Messaging and conversations,Fix message bubble sizing.,Not yet checked,Owned by the other agent; left unchecked here.
 09.03,Messaging and conversations,Fix inconsistent conversation layouts.,Not yet checked,Owned by the other agent; left unchecked here.
