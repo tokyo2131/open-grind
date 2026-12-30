@@ -11,8 +11,7 @@ import { introSizes } from "./support/transitions";
 const DIALOG = '[role="dialog"]';
 
 const apply = (page: Page) => page.getByRole("button", { name: "Apply" });
-const tagsCheckbox = (page: Page) =>
-	page.getByRole("checkbox", { name: "Tags" });
+const tagsCheckbox = (page: Page) => page.getByRole("switch", { name: "Tags" });
 const coffeeChip = (page: Page) =>
 	page.getByRole("button", { name: "Coffee", exact: true });
 

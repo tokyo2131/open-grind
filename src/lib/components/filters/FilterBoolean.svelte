@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import { Label } from "#lib/components/ui/label/index.ts";
+	import { Switch } from "#lib/components/ui/switch/index.ts";
 	import { textScaleTierNow } from "#lib/platform/text-scale-tier.svelte.ts";
 	import FilterField from "./FilterField.svelte";
 
@@ -21,10 +21,10 @@
 </script>
 
 <FilterField>
-	<Checkbox id="filters-{id}-{uid}" bind:checked />
-	<Label for="filters-{id}-{uid}" class="min-h-5 leading-snug"
+	<Label for="filters-{id}-{uid}" class="min-h-5 min-w-0 flex-1 leading-snug"
 		>{@render children?.()}</Label
 	>
+	<Switch id="filters-{id}-{uid}" bind:checked />
 	{#if endAdornment}
 		<span
 			data-slot="filter-end-adornment"

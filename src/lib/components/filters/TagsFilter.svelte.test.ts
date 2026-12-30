@@ -98,12 +98,12 @@ describe("TagsFilter", () => {
 	it("labels the field, the search box and the More toggle in the active locale", async () => {
 		renderFilter();
 		const toggle = await screen.findByRole("button", { name: "More" });
-		const field = screen.getByRole("checkbox", { name: "Tags" });
+		const field = screen.getByRole("switch", { name: "Tags" });
 		const searchBox = screen.getByPlaceholderText("Search tags…");
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(searchBox.getAttribute("placeholder")).toMatch(PSEUDO_MESSAGE);

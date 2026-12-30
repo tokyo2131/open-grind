@@ -52,12 +52,12 @@ afterEach(async () => {
 describe("HeightFilter", () => {
 	it("names the field and both thumbs in the active locale", async () => {
 		renderFilter([170, 190]);
-		const field = screen.getByRole("checkbox", { name: "Height" });
+		const field = screen.getByRole("switch", { name: "Height" });
 		const thumbs = [thumb("Minimum Height"), thumb("Maximum Height")];
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(screen.getAllByRole("slider", { name: PSEUDO_MESSAGE })).toEqual(

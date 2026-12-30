@@ -50,12 +50,12 @@ afterEach(async () => {
 describe("AgeFilterField", () => {
 	it("names the field and both thumbs in the active locale", async () => {
 		renderField([25, 60]);
-		const field = screen.getByRole("checkbox", { name: "Age" });
+		const field = screen.getByRole("switch", { name: "Age" });
 		const thumbs = [minimumAge(), maximumAge()];
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(screen.getAllByRole("slider", { name: PSEUDO_MESSAGE })).toEqual(

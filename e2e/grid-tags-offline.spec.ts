@@ -33,7 +33,7 @@ test("offline tag labels stay readable and retry keeps the applied keys", async 
 	await openAllFilters(page);
 	const field = page
 		.locator('[data-slot="filter-field"]')
-		.filter({ has: page.getByRole("checkbox", { name: "Tags" }) });
+		.filter({ has: page.getByRole("switch", { name: "Tags" }) });
 	await expect(field).toContainText("Safer sex");
 	await expect(field).not.toContainText("safer_sex");
 	await expect(page.getByText("Couldn’t load tags")).toBeVisible();
@@ -44,7 +44,7 @@ test("offline tag labels stay readable and retry keeps the applied keys", async 
 	await expect(
 		page.getByRole("button", { name: "Coffee", exact: true }),
 	).toBeVisible();
-	await expect(page.getByRole("checkbox", { name: "Tags" })).toBeChecked();
+	await expect(page.getByRole("switch", { name: "Tags" })).toBeChecked();
 	expect((await storedPreferences(page))?.gridSearchFilters).toMatchObject({
 		tags: ["safer_sex"],
 		tagsEnabled: true,
