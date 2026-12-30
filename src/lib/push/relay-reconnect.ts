@@ -89,3 +89,20 @@ const ENROLMENT: Record<RelayEnrolment, PlainMessageKey> = {
 export function relayEnrolmentKey(status: RelayStatus | null): PlainMessageKey {
 	return ENROLMENT[relayEnrolment(status)];
 }
+
+const CONNECTION: Record<RelayEnrolment, PlainMessageKey> = {
+	enrolled: "settings.notifications.mode.relay.apple.connection.connected",
+	notEnrolled:
+		"settings.notifications.mode.relay.apple.connection.notConnected",
+	authenticationRejected:
+		"settings.notifications.mode.relay.apple.connection.authenticationRejected",
+	broken: "settings.notifications.mode.relay.apple.connection.broken",
+	stopped: "settings.notifications.mode.relay.apple.connection.stopped",
+	unknown: "settings.notifications.mode.relay.apple.connection.unknown",
+};
+
+export function relayConnectionKey(
+	status: RelayStatus | null,
+): PlainMessageKey {
+	return CONNECTION[relayEnrolment(status)];
+}

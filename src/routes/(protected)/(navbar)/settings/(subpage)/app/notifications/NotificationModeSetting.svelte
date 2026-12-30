@@ -24,6 +24,7 @@
 	} from "#lib/push/notification-state.svelte.ts";
 	import {
 		RELAY_RECONNECTED_KEY,
+		relayConnectionKey,
 		relayEnrolmentKey,
 		relayReconnectKey,
 	} from "#lib/push/relay-reconnect.ts";
@@ -108,6 +109,7 @@
 			: null,
 	);
 	let enrolment = $state<PlainMessageKey | null>(null);
+	let connection = $state<PlainMessageKey | null>(null);
 	let enrolmentRead = 0;
 	let reconnectAttempt = 0;
 	let reauthenticating = $state(false);
@@ -121,6 +123,7 @@
 		enrolmentRead++;
 		reconnectAttempt++;
 		enrolment = null;
+		connection = null;
 		relayAuthStatus = null;
 		reauthenticating = false;
 	}
@@ -128,9 +131,12 @@
 	async function readEnrolment(expected: string): Promise<void> {
 		const attempt = ++enrolmentRead;
 		enrolment = null;
+		connection = null;
 		const status = await relayStatus().catch(() => null);
-		if (attempt === enrolmentRead && scopeIsCurrent(expected))
+		if (attempt === enrolmentRead && scopeIsCurrent(expected)) {
 			enrolment = relayEnrolmentKey(status);
+			connection = relayConnectionKey(status);
+		}
 	}
 
 	$effect(() => {
@@ -274,6 +280,12 @@
 			class="px-3 text-sm text-muted-foreground"
 		>
 			{t(relayAuthStatus)}
+		</p>{/if}
+	{#if connection}<p
+			data-slot="relay-connection"
+			class="px-3 pt-1 text-sm text-muted-foreground"
+		>
+			{t(connection)}
 		</p>{/if}
 	{#if enrolment}<p
 			data-slot="relay-enrolment"
