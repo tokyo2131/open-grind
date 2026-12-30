@@ -92,7 +92,7 @@ function nameInput(container: HTMLElement): HTMLInputElement | null {
 }
 
 function saveButton() {
-	return screen.queryByRole("button", { name: /save/i });
+	return screen.queryByRole<HTMLButtonElement>("button", { name: /save/i });
 }
 
 beforeEach(() => {
