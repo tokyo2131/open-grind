@@ -85,6 +85,12 @@
 		if (!saving && dirty) confirmingDiscard = true;
 	}
 
+	function requestClose() {
+		if (saving) return;
+		if (dirty) confirmingDiscard = true;
+		else open = false;
+	}
+
 	async function save() {
 		if (appLockLocked() || saving || !dirty || over) return;
 		saving = true;
@@ -166,6 +172,13 @@
 					/>
 				</ResponsiveDialog.Body>
 				<ResponsiveDialog.Footer drawerClass="pt-0">
+					<Button
+						variant="outline"
+						disabled={saving}
+						onclick={requestClose}
+					>
+						{t("common.actions.close")}
+					</Button>
 					<Button
 						disabled={!dirty || over}
 						aria-busy={saving}

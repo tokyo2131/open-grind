@@ -85,7 +85,9 @@ const discardPrompt = () =>
 	screen.queryByRole("alertdialog", { name: "Discard changes?" });
 
 function saveButton(): HTMLButtonElement {
-	const button = screen.getByRole("dialog").querySelector("fieldset button");
+	const button = screen
+		.getByRole("dialog")
+		.querySelector("fieldset button:last-of-type");
 	if (!(button instanceof HTMLButtonElement))
 		throw new Error("no Save button");
 	return button;
@@ -163,6 +165,30 @@ describe("FavoriteNoteEditor", () => {
 		);
 		expect(phoneField().getAttribute("placeholder")).toBe("Optional");
 		expect(saveButton().textContent.trim()).toBe("Save");
+	});
+
+	it("closes a clean note from Close", async () => {
+		const { stored } = renderEditor();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+		flushSync();
+
+		expect(stored.open).toBe(false);
+		expect(discardPrompt()).toBeNull();
+	});
+
+	it("asks before Close drops an edited note", async () => {
+		const { stored } = renderEditor();
+		await fireEvent.input(notesField(), { target: { value: EDITED_NOTE } });
+
+		await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+		expect(
+			await screen.findByRole("alertdialog", {
+				name: "Discard changes?",
+			}),
+		).toBeTruthy();
+		expect(stored.open).toBe(true);
 	});
 
 	it.each(saves)(
