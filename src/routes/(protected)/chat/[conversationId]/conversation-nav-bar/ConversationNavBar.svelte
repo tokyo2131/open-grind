@@ -50,7 +50,10 @@
 	>
 		<ArrowLeftIcon size={32} />
 	</BackLink>
-	<div class="contents" bind:this={olderHistoryTarget}></div>
+	<div
+		class={{ contents: !searching, hidden: searching }}
+		bind:this={olderHistoryTarget}
+	></div>
 	{#if conversationState.profile !== null}
 		{#if !searching}
 			{#if looksLikeIos()}
