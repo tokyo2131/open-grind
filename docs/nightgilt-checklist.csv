@@ -95,7 +95,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 04.17,Browse and discovery,Verify reliable access to distant profiles.,Not yet checked,Owned by the other agent; left unchecked here.
 04.18,Browse and discovery,Verify account-scoped synchronisation where supported.,Not yet checked,Owned by the other agent; left unchecked here.
 05.01,Location and Explore,Fix GPS-triggered grid resets.,Not yet checked,Not checked in this pass.
-05.02,Location and Explore,Fix location-selection timeouts.,Not yet checked,Not checked in this pass.
+05.02,Location and Explore,Fix location-selection timeouts.,Done,GPS gives up on a fix that never arrives; place search times out after 10s. Tests on cursor/nightgilt-location-search-timeout-e085 and location-request.svelte.test.ts.
 05.03,Location and Explore,Fix inconsistent map interactions.,Not yet checked,Not checked in this pass.
 05.04,Location and Explore,Fix map overlays obstructing controls.,Not yet checked,Not checked in this pass.
 05.05,Location and Explore,Modernise the map interface.,Not yet checked,Not checked in this pass.
@@ -215,7 +215,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 11.02,Profiles,Improve profile layout and spacing.,Not yet checked,Not checked in this pass.
 11.03,Profiles,Improve My Profile editing.,Not yet checked,Not checked in this pass.
 11.04,Profiles,Fix profile skeleton geometry.,Not yet checked,Not checked in this pass.
-11.05,Profiles,Fix raw profile-tag identifiers appearing instead of readable labels.,Not yet checked,Not checked in this pass.
+11.05,Profiles,Fix raw profile-tag identifiers appearing instead of readable labels.,Done,"ProfileTags shows readable labels, not raw keys; ProfileTags.svelte.test.ts and tags.test.ts passed."
 11.06,Profiles,Verify visible profile name.,Not yet checked,Not checked in this pass.
 11.07,Profiles,Verify visible age.,Not yet checked,Not checked in this pass.
 11.08,Profiles,Verify visible status.,Not yet checked,Not checked in this pass.
@@ -230,8 +230,8 @@ ID,Section,Acceptance requirement,Status,Evidence
 11.17,Profiles,Verify drag-to-reorder profile photographs.,Not yet checked,Not checked in this pass.
 11.18,Profiles,Verify photo reordering persists.,Not yet checked,Not checked in this pass.
 11.19,Profiles,Verify rollback after unsuccessful profile saves.,Not yet checked,Not checked in this pass.
-11.20,Profiles,Verify human-readable tag mapping.,Not yet checked,Not checked in this pass.
-11.21,Profiles,Verify offline tag-label fallback.,Not yet checked,Not checked in this pass.
+11.20,Profiles,Verify human-readable tag mapping.,Done,readableTagKey and tagLabel map keys to readable text; tags.test.ts passed.
+11.21,Profiles,Verify offline tag-label fallback.,Done,Offline tag load falls back to readable labels; ProfileTags.svelte.test.ts passed.
 11.22,Profiles,Verify deliberately shared location functionality.,Not yet checked,Not checked in this pass.
 11.23,Profiles,Verify requested coordinate display precision.,Not yet checked,Not checked in this pass.
 11.24,Profiles,Verify blocking.,Not yet checked,Not checked in this pass.
@@ -255,7 +255,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 12.13,Media and gallery,Verify replying directly to media.,Not yet checked,Not checked in this pass.
 12.14,Media and gallery,Verify media-linked replies.,Not yet checked,Not checked in this pass.
 12.15,Media and gallery,Verify gallery selection.,Not yet checked,Not checked in this pass.
-12.16,Media and gallery,Verify flagged-photo blur.,Done,Feed and profile now blur when shouldBlur is true; unit tests on cursor/nightgilt-right-now-blur-e085.
+12.16,Media and gallery,Verify flagged-photo blur.,Done,"Feed blurs when shouldBlur is true; tap-to-reveal still opens the lightbox, including when the photo is not NSFW. Tests on cursor/nightgilt-right-now-blur-e085."
 12.17,Media and gallery,Verify media playback.,Not yet checked,Not checked in this pass.
 12.18,Media and gallery,Prevent unauthorised media access.,Not yet checked,Not checked in this pass.
 13.01,Private albums,Verify private album creation.,Not yet checked,Not checked in this pass.
@@ -279,7 +279,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 14.05,Settings,Fix inconsistent switch styling.,Not yet checked,Not checked in this pass.
 14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Not yet checked,Not checked in this pass.
 14.07,Settings,Fix incorrect dock selection within settings.,Not yet checked,Not checked in this pass.
-14.08,Settings,Fix missing Notifications settings.,Not yet checked,Not checked in this pass.
+14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
 14.09,Settings,Remove unintended Open Grind references.,Not yet checked,Not checked in this pass.
 14.10,Settings,Implement shared native-style grouped settings lists.,Not yet checked,Not checked in this pass.
 14.11,Settings,Implement consistent settings navigation.,Not yet checked,Not checked in this pass.
@@ -324,14 +324,14 @@ ID,Section,Acceptance requirement,Status,Evidence
 15.30,Theme Studio and appearance,Preserve reduced-motion support.,Not yet checked,Not checked in this pass.
 15.31,Theme Studio and appearance,Preserve accessibility settings.,Not yet checked,Not checked in this pass.
 15.32,Theme Studio and appearance,Retain the agreed main application icon.,Not yet checked,Not checked in this pass.
-16.01,Notifications,Restore permanent Notifications settings access.,Not yet checked,Not checked in this pass.
-16.02,Notifications,Remove the legacy helper condition that hides the notification settings row.,Not yet checked,Not checked in this pass.
+16.01,Notifications,Restore permanent Notifications settings access.,Done,Notifications settings stay reachable on iOS; app-settings-page.svelte.test.ts passed.
+16.02,Notifications,Remove the legacy helper condition that hides the notification settings row.,Done,The Notifications row is no longer hidden when the helper does not apply; app-settings-page.svelte.test.ts passed.
 16.03,Notifications,Complete independent notification relay integration.,Not yet checked,Not checked in this pass.
 16.04,Notifications,Complete Apple Push Notification service delivery.,Not yet checked,Not checked in this pass.
 16.05,Notifications,Expose actual notification delivery status.,Done,"Notification settings read the delivered-notification count, including chat and tap alerts; unit, Rust, and browser tests on cursor/nightgilt-notification-delivery-e085."
 16.06,Notifications,Expose relay connection status.,Not yet checked,Not checked in this pass.
-16.07,Notifications,Expose enrolment status.,Not yet checked,Not checked in this pass.
-16.08,Notifications,Expose authentication errors.,Not yet checked,Not checked in this pass.
+16.07,Notifications,Expose enrolment status.,Done,Notification settings show relay enrolment separately from delivery; NotificationModeSetting.svelte.test.ts passed.
+16.08,Notifications,Expose authentication errors.,Done,Reconnect shows an authentication error when the relay refuses sign-in; NotificationModeSetting.svelte.test.ts passed.
 16.09,Notifications,Implement meaningful notification error recovery.,Not yet checked,Not checked in this pass.
 16.10,Notifications,Verify native notification permissions.,Not yet checked,Not checked in this pass.
 16.11,Notifications,Verify system permission status.,Not yet checked,Not checked in this pass.
@@ -368,8 +368,8 @@ ID,Section,Acceptance requirement,Status,Evidence
 17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Not yet checked,Not checked in this pass.
 17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Not yet checked,Not checked in this pass.
 18.01,Privacy and security,Verify PIN protection.,Not yet checked,Not checked in this pass.
-18.02,Privacy and security,Verify PIN creation.,Not yet checked,Not checked in this pass.
-18.03,Privacy and security,Verify PIN changes.,Not yet checked,Not checked in this pass.
+18.02,Privacy and security,Verify PIN creation.,Done,PIN setup requires the same digits twice; pin-page.svelte.test.ts passed.
+18.03,Privacy and security,Verify PIN changes.,Done,Change PIN asks for the current PIN and rejects a wrong one; pin-page.svelte.test.ts passed.
 18.04,Privacy and security,Verify all lock and unlock paths.,Not yet checked,Not checked in this pass.
 18.05,Privacy and security,Verify Face ID integration.,Not yet checked,Not checked in this pass.
 18.06,Privacy and security,Verify biometric permission handling.,Not yet checked,Not checked in this pass.
