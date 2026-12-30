@@ -26,10 +26,10 @@
 			"upToDate": "Приложение Open Grind Google OAuth уже на последней версии",
 			"errors": {
 				"externallyManaged": "Обновлениями приложения Open Grind Google OAuth управляет магазин приложений, установивший его",
-				"foreignSigner": "Эта сборка не подписана Open Grind, поэтому она не может установить приложение Open Grind Google OAuth",
-				"foreignTarget": "Установленное приложение Open Grind Google OAuth не подписано Open Grind. Удалите его, чтобы установить официальное.",
+				"foreignSigner": "Эта сборка не подписана Nightgilt, поэтому она не может установить приложение Nightgilt Google OAuth",
+				"foreignTarget": "Установленное приложение Nightgilt Google OAuth не подписано Nightgilt. Удалите его, чтобы установить официальное.",
 				"noReleaseArtifacts": "Для этого устройства нет опубликованных версий приложения Open Grind Google OAuth",
-				"undetermined": "Open Grind не может определить, можно ли установить приложение Open Grind Google OAuth",
+				"undetermined": "Nightgilt не может определить, можно ли установить приложение Nightgilt Google OAuth",
 				"downloadFailed": "Не удалось скачать приложение Open Grind Google OAuth",
 				"verifyFailed": "Не удалось проверить приложение Open Grind Google OAuth",
 				"saveDownloadFailed": "Не удалось сохранить скачанное приложение Open Grind Google OAuth",
@@ -69,10 +69,10 @@
 			"upToDate": "Open Grind reCAPTCHA helper уже на последней версии",
 			"errors": {
 				"externallyManaged": "Обновлениями Open Grind reCAPTCHA helper управляет магазин приложений, установивший его",
-				"foreignSigner": "Эта сборка не подписана Open Grind, поэтому она не может установить Open Grind reCAPTCHA helper",
-				"foreignTarget": "Установленный Open Grind reCAPTCHA helper не подписан Open Grind. Удалите его, чтобы установить официальный.",
+				"foreignSigner": "Эта сборка не подписана Nightgilt, поэтому она не может установить Open Grind reCAPTCHA helper",
+				"foreignTarget": "Установленный Open Grind reCAPTCHA helper не подписан Nightgilt. Удалите его, чтобы установить официальный.",
 				"noReleaseArtifacts": "Для этого устройства нет опубликованных версий Open Grind reCAPTCHA helper",
-				"undetermined": "Open Grind не может определить, можно ли установить Open Grind reCAPTCHA helper",
+				"undetermined": "Nightgilt не может определить, можно ли установить Open Grind reCAPTCHA helper",
 				"downloadFailed": "Не удалось скачать Open Grind reCAPTCHA helper",
 				"verifyFailed": "Не удалось проверить Open Grind reCAPTCHA helper",
 				"saveDownloadFailed": "Не удалось сохранить скачанный Open Grind reCAPTCHA helper",
@@ -111,10 +111,10 @@
 			"upToDate": "Open Grind FCM service уже на последней версии",
 			"errors": {
 				"externallyManaged": "Обновлениями Open Grind FCM service управляет магазин приложений, установивший его",
-				"foreignSigner": "Эта сборка не подписана Open Grind, поэтому она не может установить Open Grind FCM service",
-				"foreignTarget": "Установленный Open Grind FCM service не подписан Open Grind. Удалите его, чтобы установить официальный.",
+				"foreignSigner": "Эта сборка не подписана Nightgilt, поэтому она не может установить Open Grind FCM service",
+				"foreignTarget": "Установленный Open Grind FCM service не подписан Nightgilt. Удалите его, чтобы установить официальный.",
 				"noReleaseArtifacts": "Для этого устройства нет опубликованных версий Open Grind FCM service",
-				"undetermined": "Open Grind не может определить, можно ли установить Open Grind FCM service",
+				"undetermined": "Nightgilt не может определить, можно ли установить Open Grind FCM service",
 				"downloadFailed": "Не удалось скачать Open Grind FCM service",
 				"verifyFailed": "Не удалось проверить Open Grind FCM service",
 				"saveDownloadFailed": "Не удалось сохранить скачанный Open Grind FCM service",
@@ -133,7 +133,7 @@
 			"relayDestinationFull": "Слишком много установок уже используют этот адрес UnifiedPush. Попробуйте другое приложение UnifiedPush.",
 			"relayStopped": "Быстрый режим перестал работать. Произведите настройку снова.",
 			"relayStoppedUnverified": "Быстрый режим перестал работать, потому что сервер Open Grind не прошел проверку безопасности.",
-			"relayStoppedOutdated": "Обновите Open Grind, чтобы использовать быстрый режим уведомлений.",
+			"relayStoppedOutdated": "Обновите Nightgilt, чтобы использовать быстрый режим уведомлений.",
 			"relayStoppedAction": "Настроить",
 			"relayUpdateAction": "Обновить",
 			"apnsRegistrationFailed": "Не удалось зарегистрироваться для уведомлений. Попробуйте еще раз.",
@@ -144,18 +144,18 @@
 			"relayNoDistributor": "Установите приложение, совместимое с UnifiedPush, например ntfy, затем попробуйте снова.",
 			"relayActionRequired": "Завершите настройку приложения, совместимого с UnifiedPush, затем попробуйте снова.",
 			"relayServerUnavailable": "Сервер Open Grind не отвечает. Попробуйте снова позднее.",
-			"relayServerUnverified": "Сервер Open Grind не прошел проверку безопасности, поэтому Open Grind ничего ему не отправил.",
+			"relayServerUnverified": "Сервер Open Grind не прошел проверку безопасности, поэтому Nightgilt ничего ему не отправил.",
 			"relayEnrollmentExists": "На сервере Open Grind уже существует эта привязка. Попробуйте снова.",
 			"relayStoppedServerChanged": "Быстрый режим отключен, потому что эта версия использует другой сервер пуш-уведомлений."
 		},
-		"paused": "Уведомления приостановлены, пока вы не откроете Open Grind."
+		"paused": "Уведомления приостановлены, пока вы не откроете Nightgilt."
 	},
 	"location": {
-		"title": "Переместите Open Grind в папку «Программы»",
-		"description": "Open Grind обновляется автоматически, поэтому приложение необходимо запускать из {{folder}}.",
+		"title": "Переместите Nightgilt в папку «Программы»",
+		"description": "Nightgilt обновляется автоматически, поэтому приложение необходимо запускать из {{folder}}.",
 		"quit": "Завершить",
 		"move": "Переместить в «Программы»",
-		"failed": "Не удалось переместить Open Grind. Перетащите приложение в папку «Программы» в Finder."
+		"failed": "Не удалось переместить Nightgilt. Перетащите приложение в папку «Программы» в Finder."
 	},
 	"stage": {
 		"available": "Доступно новое обновление",
@@ -179,7 +179,7 @@
 		"manualInstall": "Обновление подготовлено в Finder",
 		"updatedTo": "Обновлено до {{tag}}",
 		"changelog": "Нажмите, чтобы прочитать список изменений",
-		"upToDate": "Open Grind уже на последней версии",
+		"upToDate": "Nightgilt уже на последней версии",
 		"downloadFromRelease": "Нажмите, чтобы скачать его со страницы версии"
 	},
 	"errors": {
@@ -194,25 +194,25 @@
 		"assetReplaced": "Файлы обновления изменились во время загрузки. Попробуйте еще раз.",
 		"canceled": "Обновление отменено",
 		"nothingStaged": "Нет обновлений, готовых к установке",
-		"needsUnknownSources": "Требуется разрешение на установку обновлений для Open Grind",
-		"needsManualInstall": "Завершите Open Grind, затем перетащите его в папку «Программы»",
+		"needsUnknownSources": "Требуется разрешение на установку обновлений для Nightgilt",
+		"needsManualInstall": "Завершите Nightgilt, затем перетащите его в папку «Программы»",
 		"installFailed": "Не удалось установить обновление",
 		"checkTooSoon": "Обновления уже проверялись недавно",
 		"autoChecksDisabled": "Автоматическая проверка обновлений выключена",
-		"unknownComponent": "Этот компонент не распознан Open Grind",
+		"unknownComponent": "Этот компонент не распознан Nightgilt",
 		"busy": "Уже производится скачивание других файлов",
-		"busyApp": "Подождите, пока завершится скачивание обновления Open Grind",
+		"busyApp": "Подождите, пока завершится скачивание обновления Nightgilt",
 		"noStorage": "Недостаточно места для установки обновления",
-		"noRelease": "Еще нет опубликованных версий Open Grind",
+		"noRelease": "Еще нет опубликованных версий Nightgilt",
 		"checkFailed": "Не удалось проверить обновления",
 		"unsupported": {
-			"externallyManaged": "Обновлениями Open Grind управляет магазин приложений, установивший его",
+			"externallyManaged": "Обновлениями Nightgilt управляет магазин приложений, установивший его",
 			"foreignSigner": "Эта сборка не подписана Open Grind",
 			"foreignTarget": "Установленное приложение не подписано Open Grind",
-			"undetermined": "Open Grind не может определить, можно ли ему обновляться самостоятельно",
+			"undetermined": "Nightgilt не может определить, можно ли ему обновляться самостоятельно",
 			"noReleaseArtifacts": "Для этой платформы нет опубликованных обновлений",
-			"sandboxed": "Обновлениями Open Grind управляет песочница, в которой работает приложение",
-			"locationNotWritable": "Open Grind не может установить обновление в свою папку"
+			"sandboxed": "Обновлениями Nightgilt управляет песочница, в которой работает приложение",
+			"locationNotWritable": "Nightgilt не может установить обновление в свою папку"
 		}
 	},
 	"flow": {
@@ -233,9 +233,9 @@
 		"automaticChecks": {
 			"addonsTitle": "Проверять обновления дополнений автоматически",
 			"description": {
-				"app": "Периодически запрашивать обновления Open Grind с git.opengrind.org. Никакие персональные данные не отправляются, запросы не записываются и не анализируются.",
-				"appAndAddons": "Периодически запрашивать обновления Open Grind и дополнений с git.opengrind.org. Никакие персональные данные не отправляются, запросы не записываются и не анализируются.",
-				"addonsOnly": "Периодически запрашивать обновления установленных дополнений с git.opengrind.org. Сам Open Grind здесь не обновляется. Никакие персональные данные не отправляются, запросы не записываются и не анализируются."
+				"app": "Периодически запрашивать обновления Nightgilt с git.opengrind.org. Никакие персональные данные не отправляются, запросы не записываются и не анализируются.",
+				"appAndAddons": "Периодически запрашивать обновления Nightgilt и дополнений с git.opengrind.org. Никакие персональные данные не отправляются, запросы не записываются и не анализируются.",
+				"addonsOnly": "Периодически запрашивать обновления установленных дополнений с git.opengrind.org. Сам Nightgilt здесь не обновляется. Никакие персональные данные не отправляются, запросы не записываются и не анализируются."
 			}
 		},
 		"errors": {

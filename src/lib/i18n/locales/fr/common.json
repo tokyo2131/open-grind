@@ -53,8 +53,8 @@
 	},
 	"desktopEntry": {
 		"errors": {
-			"addFailed": "Impossible d’ajouter Open Grind à votre menu d’applications",
-			"removeFailed": "Impossible de supprimer Open Grind de votre menu d’applications"
+			"addFailed": "Impossible d’ajouter Nightgilt à votre menu d’applications",
+			"removeFailed": "Impossible de supprimer Nightgilt de votre menu d’applications"
 		}
 	},
 	"sections": {
@@ -173,7 +173,7 @@
 		}
 	},
 	"location": {
-		"permissionReason": "Open Grind utilise votre position pour afficher les profils à proximité dans la grille et, si vous le souhaitez, pour la partager dans une conversation.",
+		"permissionReason": "Nightgilt utilise votre position pour afficher les profils à proximité dans la grille et, si vous le souhaitez, pour la partager dans une conversation.",
 		"errors": {
 			"saveFailed": "Impossible d’enregistrer la position"
 		}
@@ -211,6 +211,6 @@
 	},
 	"newNotification": "Nouvelle notification",
 	"microphone": {
-		"permissionReason": "Open Grind utilise votre micro pour enregistrer les messages vocaux que vous envoyez dans une conversation."
+		"permissionReason": "Nightgilt utilise votre micro pour enregistrer les messages vocaux que vous envoyez dans une conversation."
 	}
 }
