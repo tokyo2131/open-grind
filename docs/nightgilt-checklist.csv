@@ -255,7 +255,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 12.13,Media and gallery,Verify replying directly to media.,Not yet checked,Not checked in this pass.
 12.14,Media and gallery,Verify media-linked replies.,Not yet checked,Not checked in this pass.
 12.15,Media and gallery,Verify gallery selection.,Not yet checked,Not checked in this pass.
-12.16,Media and gallery,Verify flagged-photo blur.,Not yet checked,Not checked in this pass.
+12.16,Media and gallery,Verify flagged-photo blur.,Done,Feed and profile now blur when shouldBlur is true; unit tests on cursor/nightgilt-right-now-blur-e085.
 12.17,Media and gallery,Verify media playback.,Not yet checked,Not checked in this pass.
 12.18,Media and gallery,Prevent unauthorised media access.,Not yet checked,Not checked in this pass.
 13.01,Private albums,Verify private album creation.,Not yet checked,Not checked in this pass.
