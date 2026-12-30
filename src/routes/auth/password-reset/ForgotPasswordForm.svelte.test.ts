@@ -1,26 +1,32 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import ForgotPasswordForm from "./ForgotPasswordForm.svelte";
 
+const { openExternalLink } = vi.hoisted(() => ({ openExternalLink: vi.fn() }));
+
+vi.mock("#lib/platform/link-opener.ts", () => ({ openExternalLink }));
+
 afterEach(async () => {
 	cleanup();
+	openExternalLink.mockReset();
 	await setLocale({ locale: SOURCE_LOCALE });
 });
 
 describe("ForgotPasswordForm", () => {
-	it("explains that password reset is not implemented yet", () => {
-		const { container, getByRole } = render(ForgotPasswordForm);
+	it("opens Grindr's password reset page", async () => {
+		const { getByRole } = render(ForgotPasswordForm);
 
-		expect(container.textContent).toBe(
-			" Unimplemented Password reset isn’t implemented yet. Follow the progress in #22. Sign in",
+		await fireEvent.click(
+			getByRole("button", { name: "Open Grindr password reset" }),
 		);
-		expect(getByRole("link", { name: "#22" }).getAttribute("href")).toBe(
-			"https://git.opengrind.org/open-grind/open-grind/issues/22",
+
+		expect(openExternalLink).toHaveBeenCalledExactlyOnceWith(
+			"https://web.grindr.com/forgot-password",
 		);
 	});
 
