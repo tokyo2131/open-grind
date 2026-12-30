@@ -192,7 +192,13 @@
 		/>
 		<span
 			id="conversation-history-search-status"
-			class="shrink-0 text-sm text-muted-foreground tabular-nums"
+			class={[
+				"text-sm text-muted-foreground tabular-nums",
+				{
+					"sr-only": query.trim() === "" && !olderFailed,
+					"shrink-0": query.trim() !== "" || olderFailed,
+				},
+			]}
 			aria-live="polite">{status}</span
 		>
 		{#if searchingOlder || olderFailed}
