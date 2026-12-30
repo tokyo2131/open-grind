@@ -328,7 +328,7 @@ ID,Section,Acceptance requirement,Status,Evidence
 16.02,Notifications,Remove the legacy helper condition that hides the notification settings row.,Not yet checked,Not checked in this pass.
 16.03,Notifications,Complete independent notification relay integration.,Not yet checked,Not checked in this pass.
 16.04,Notifications,Complete Apple Push Notification service delivery.,Not yet checked,Not checked in this pass.
-16.05,Notifications,Expose actual notification delivery status.,Not yet checked,Not checked in this pass.
+16.05,Notifications,Expose actual notification delivery status.,Done,"Notification settings read the delivered-notification count, including chat and tap alerts; unit, Rust, and browser tests on cursor/nightgilt-notification-delivery-e085."
 16.06,Notifications,Expose relay connection status.,Not yet checked,Not checked in this pass.
 16.07,Notifications,Expose enrolment status.,Not yet checked,Not checked in this pass.
 16.08,Notifications,Expose authentication errors.,Not yet checked,Not checked in this pass.
