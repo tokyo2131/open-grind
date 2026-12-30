@@ -8,6 +8,8 @@ use resvg::usvg::{Options, Tree};
 const ART: &str = "disguise/color";
 const PRESETS: &str = "src/disguise/presets.json";
 const ORIGINAL_ICON: &str = "../contrib/logo/app-icon.svg";
+const IOS_ORIGINAL_ICON: &str = "gen/apple/AppIcon/AppIcon60x60@2x.png";
+const IOS_DISGUISE_ICONS: &str = "gen/apple/DisguiseIcons";
 const ORIGINAL_BACKGROUND: [u8; 3] = [0x0A, 0x0A, 0x0A];
 const TILE: f32 = 512.0;
 const PREVIEW: u32 = 128;
@@ -130,10 +132,33 @@ pub fn generate(manifest_dir: &Path, out_dir: &Path, target_os: &str) {
 
 	let mut previews = vec![(
 		"original".to_owned(),
-		write("original.png".into(), original_preview(manifest_dir)),
+		write(
+			"original.png".into(),
+			if target_os == "ios" {
+				println!("cargo:rerun-if-changed={IOS_ORIGINAL_ICON}");
+				println!("cargo:rerun-if-changed={IOS_DISGUISE_ICONS}");
+				fs::read(manifest_dir.join(IOS_ORIGINAL_ICON))
+					.expect("read iOS original icon preview")
+			} else {
+				original_preview(manifest_dir)
+			},
+		),
 	)];
 	let mut icons = Vec::new();
 	for id in &ids {
+		if target_os == "ios" {
+			let rel = format!("{IOS_DISGUISE_ICONS}/disguise-{id}@2x.png");
+			println!("cargo:rerun-if-changed={rel}");
+			let png_bytes =
+				fs::read(manifest_dir.join(&rel)).unwrap_or_else(|error| {
+					panic!("read iOS disguise preview for {id}: {error}")
+				});
+			previews.push((
+				id.clone(),
+				write(format!("{id}.preview.png"), png_bytes),
+			));
+			continue;
+		}
 		let tree = parse(&manifest_dir.join(ART).join(format!("{id}.svg")));
 		previews.push((
 			id.clone(),
@@ -149,7 +174,7 @@ pub fn generate(manifest_dir: &Path, out_dir: &Path, target_os: &str) {
 			)),
 			"macos" => Some((format!("{id}.png"), macos(&tree))),
 			"windows" => Some((format!("{id}.ico"), windows(&tree))),
-			"android" | "ios" => None,
+			"android" => None,
 			other => panic!("no disguise icon format for {other}"),
 		};
 		if let Some((name, data)) = icon {

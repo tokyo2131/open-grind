@@ -303,6 +303,12 @@ mod tests {
 				);
 			}
 		}
+		let original_ios_icon =
+			std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+				.join("gen/apple/AppIcon/AppIcon60x60@2x.png");
+		let bytes = fs::read(&original_ios_icon)
+			.expect("iOS original icon preview exists");
+		assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
 	}
 
 	fn saved(path: &str, saved_at: u64) -> Vec<u8> {
