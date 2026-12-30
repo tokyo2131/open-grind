@@ -272,21 +272,21 @@ ID,Section,Acceptance requirement,Status,Evidence
 13.12,Private albums,Prevent locked media appearing in previews.,Done,"Shared album previews do not leak a cover URL, and locked shares stay hidden; shared-profile-albums.test.ts passed."
 13.13,Private albums,Prevent unauthorised album access.,Done,A private album whose access ended does not show its old viewer; album-viewer-access.spec.ts passed.
 13.14,Private albums,Prevent private content leaking through the app switcher.,Needs iPhone check,The native privacy shield covers app-switcher snapshots even when the PIN is off. That shield was not run on a physical iPhone.
-14.01,Settings,Fix inconsistent native iOS settings appearance.,Not yet checked,Not checked in this pass.
+14.01,Settings,Fix inconsistent native iOS settings appearance.,Done,"iPhone App Settings and Account Settings use the grouped list, and Display stays in that list. settings-consistency.spec.ts and iphone-settings-layout.spec.ts passed."
 14.02,Settings,Remove excessive borders around settings rows.,Done,"App and Account settings rows have no boxed side borders at 320px and 200% text, and at regular size. iphone-settings-layout.spec.ts passed."
 14.03,Settings,Fix inconsistent settings icons.,Done,Settings row icons and chevrons stay visible and do not overlap labels at 320px and 200% text. iphone-settings-layout.spec.ts passed.
 14.04,Settings,Fix inconsistent row heights.,Done,Settings rows stay at least 48px tall and inside the screen at 320px and 200% text. iphone-settings-layout.spec.ts passed.
 14.05,Settings,Fix inconsistent switch styling.,Done,"Privacy, Display, and Notification switches share one grouped row style and one switch size at 320px and 200% text. Nested Theme Studio and category switches use the same row. iphone-settings-layout.spec.ts and settings-subpage-layout.svelte.test.ts passed."
-14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Not yet checked,Not checked in this pass.
-14.07,Settings,Fix incorrect dock selection within settings.,Not yet checked,Not checked in this pass.
+14.06,Settings,Fix inconsistent Account Settings and App Settings design.,Done,"Account Settings and App Settings share the same row title size, weight, padding, and minimum height. settings-consistency.spec.ts passed."
+14.07,Settings,Fix incorrect dock selection within settings.,Done,"The You dock stays current on App Settings, Account Settings, and Display. settings-consistency.spec.ts and NavBar.svelte.test.ts passed."
 14.08,Settings,Fix missing Notifications settings.,Done,App Settings keeps the Notifications row on iOS when the helper does not apply; app-settings-page.svelte.test.ts passed.
-14.09,Settings,Remove unintended Open Grind references.,Not yet checked,Not checked in this pass.
+14.09,Settings,Remove unintended Open Grind references.,Done,"Visible app copy says Nightgilt. Remaining Open Grind wording is upstream credits, companion apps, and the relay. app-name.test.ts passed on the integration branch."
 14.10,Settings,Implement shared native-style grouped settings lists.,Done,"App Settings and Account Settings use the grouped iOS list, and labels stay unclipped at 320px and 200% text. iphone-settings-layout.spec.ts passed."
 14.11,Settings,Implement consistent settings navigation.,Done,"App Settings opens Display, Privacy, Security, and Notifications; app-settings-subscreens.spec.ts passed."
-14.12,Settings,Implement consistent settings typography.,Not yet checked,Not checked in this pass.
-14.13,Settings,Implement consistent settings control spacing.,Not yet checked,Not checked in this pass.
-14.14,Settings,Implement reliable settings state synchronisation.,Not yet checked,Not checked in this pass.
-14.15,Settings,Implement discreet app icon functionality if supported and consistent with the agreed main icon requirement.,Not yet checked,Not checked in this pass.
+14.12,Settings,Implement consistent settings typography.,Done,Account and App Settings row titles share 14px medium type. settings-consistency.spec.ts passed.
+14.13,Settings,Implement consistent settings control spacing.,Done,Account and App Settings rows share 16px inline padding and a 48px minimum height. settings-consistency.spec.ts passed.
+14.14,Settings,Implement reliable settings state synchronisation.,Done,Turning on Blur photos writes the preference and it stays on after reload. PreferenceSwitchSetting.svelte.test.ts and settings-consistency.spec.ts passed.
+14.15,Settings,Implement discreet app icon functionality if supported and consistent with the agreed main icon requirement.,Done,"The discreet icon page offers Nightgilt and alternate icons, and reports a failed change. discreet-icon-page.svelte.test.ts passed."
 14.16,Settings,Preserve functional account controls.,Done,Account settings open email and password and can delete only after confirmation; account-page.svelte.test.ts passed.
 14.17,Settings,Preserve privacy controls.,Done,"Privacy holds the online, read receipt, profile view, and GIPHY switches; app-settings-subscreens.spec.ts passed."
 14.18,Settings,Preserve security controls.,Done,Security links to the PIN screen; app-settings-subscreens.spec.ts passed.
