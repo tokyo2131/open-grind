@@ -271,3 +271,29 @@ it("disables undo after a newer palette is already saved", async () => {
 		"Saved elsewhere",
 	);
 });
+
+it("keeps background and glass edits in the draft until they are applied", async () => {
+	render(AppearanceSetting);
+	await fireEvent.click(screen.getByText("Customize colours"));
+	const writesBeforeEdit = write.mock.calls.length;
+	await fireEvent.input(screen.getByLabelText("Background"), {
+		target: { value: "#204060" },
+	});
+	await fireEvent.input(screen.getByLabelText("Glass"), {
+		target: { value: "#abcdef" },
+	});
+
+	expect(preferencesSnapshot().appearance.background).toBe(
+		originalTheme.background,
+	);
+	expect(preferencesSnapshot().appearance.glass).toBe(originalTheme.glass);
+	expect(write.mock.calls.length).toBe(writesBeforeEdit);
+
+	await fireEvent.click(screen.getByRole("button", { name: "Apply theme" }));
+	await screen.findByText("Theme applied.");
+	expect(preferencesSnapshot().appearance).toMatchObject({
+		background: "#204060",
+		glass: "#abcdef",
+		accent: originalTheme.accent,
+	});
+});
