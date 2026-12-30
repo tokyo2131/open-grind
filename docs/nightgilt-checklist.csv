@@ -367,26 +367,26 @@ ID,Section,Acceptance requirement,Status,Evidence
 17.12,Account management,Identify dependencies on original authentication services.,Not yet checked,Not checked in this pass.
 17.13,Account management,Develop independent authentication for Nightgilt-owned services where appropriate.,Needs owner or outside service,Independent Nightgilt authentication would replace the preserved Grindr sign-in path and needs an owner decision.
 17.14,Account management,Preserve compatibility with legitimate supported authentication requirements.,Not yet checked,Not checked in this pass.
-18.01,Privacy and security,Verify PIN protection.,Not yet checked,Not checked in this pass.
+18.01,Privacy and security,Verify PIN protection.,Done,A wrong PIN stays locked and the right PIN unlocks. AppLock.svelte.test.ts passed.
 18.02,Privacy and security,Verify PIN creation.,Done,PIN setup requires the same digits twice; pin-page.svelte.test.ts passed.
 18.03,Privacy and security,Verify PIN changes.,Done,Change PIN asks for the current PIN and rejects a wrong one; pin-page.svelte.test.ts passed.
-18.04,Privacy and security,Verify all lock and unlock paths.,Not yet checked,Not checked in this pass.
-18.05,Privacy and security,Verify Face ID integration.,Not yet checked,Not checked in this pass.
-18.06,Privacy and security,Verify biometric permission handling.,Not yet checked,Not checked in this pass.
-18.07,Privacy and security,Verify secure Keychain-backed session storage.,Not yet checked,Not checked in this pass.
-18.08,Privacy and security,Verify credential removal during logout.,Not yet checked,Not checked in this pass.
-18.09,Privacy and security,Verify background privacy protection.,Not yet checked,Not checked in this pass.
-18.10,Privacy and security,Verify app-switcher privacy.,Not yet checked,Not checked in this pass.
+18.04,Privacy and security,Verify all lock and unlock paths.,Done,"Lock covers content until the PIN is checked, relocks after background, and rejects a PIN check that crosses a background transition. AppLock.svelte.test.ts and app-lock-lifecycle.svelte.test.ts passed."
+18.05,Privacy and security,Verify Face ID integration.,Needs iPhone check,The lock screen offers Face ID or Touch ID and falls back to the PIN when biometrics fail. AppLock.svelte.test.ts passed. Face ID on a physical iPhone was not run.
+18.06,Privacy and security,Verify biometric permission handling.,Done,"When Face ID permission is taken away, the lock falls back to the PIN without prompting. AppLock.svelte.test.ts passed."
+18.07,Privacy and security,Verify secure Keychain-backed session storage.,Needs iPhone check,Sign-out erases stored credentials in the Linux file-store test api::auth::tests::ending_a_session_forgets_the_account_and_moves_to_a_new_device. iOS Keychain storage was not exercised on a device.
+18.08,Privacy and security,Verify credential removal during logout.,Done,Ending a session clears stored credentials and the signing key. cargo test api::auth::tests::ending_a_session_forgets_the_account_and_moves_to_a_new_device passed.
+18.09,Privacy and security,Verify background privacy protection.,Needs iPhone check,OGPrivacyShield covers the web view on UIApplicationDidEnterBackgroundNotification. No physical iPhone background run.
+18.10,Privacy and security,Verify app-switcher privacy.,Needs iPhone check,The privacy shield stays up for app-switcher snapshots even when the PIN is off. No physical iPhone app-switcher run.
 18.11,Privacy and security,Verify online-status controls.,Done,Privacy settings expose the online-status switch and save it; privacy-page.svelte.test.ts passed.
 18.12,Privacy and security,Verify read-receipt controls.,Done,Privacy settings expose the read-receipt switch and save it; privacy-page.svelte.test.ts passed.
 18.13,Privacy and security,Verify profile-view controls.,Done,Privacy settings expose the profile-view switch and save it; privacy-page.svelte.test.ts passed.
 18.14,Privacy and security,Verify supported privacy settings.,Done,Privacy settings list and save the supported privacy switches; privacy-page.svelte.test.ts passed.
-18.15,Privacy and security,Verify actual server-side behaviour of privacy controls.,Not yet checked,Not checked in this pass.
+18.15,Privacy and security,Verify actual server-side behaviour of privacy controls.,Needs owner or outside service,Privacy switches are listed in privacy-page.svelte.test.ts. Whether the server applies those controls needs a live account.
 18.16,Privacy and security,Verify relay credential protection.,Not yet checked,Not checked in this pass.
 18.17,Privacy and security,Verify notification data protection.,Not yet checked,Not checked in this pass.
-18.18,Privacy and security,Prevent sensitive content appearing when the application is locked.,Not yet checked,Not checked in this pass.
+18.18,Privacy and security,Prevent sensitive content appearing when the application is locked.,Done,"Protected content stays covered while lock status is pending, unreadable, or locked. AppLock.svelte.test.ts and app-lock-lifecycle.svelte.test.ts passed."
 18.19,Privacy and security,Prevent private credentials appearing in logs.,Not yet checked,Not checked in this pass.
-18.20,Privacy and security,Prevent unauthorised location disclosure.,Not yet checked,Not checked in this pass.
+18.20,Privacy and security,Prevent unauthorised location disclosure.,Done,Browse locations are coarsened before they are stored or sent. api/browse/grid.test.ts and preferences.svelte.test.ts passed.
 18.21,Privacy and security,Preserve encryption and transport security.,Not yet checked,Not checked in this pass.
 18.22,Privacy and security,Never remove security safeguards to make interface implementation easier.,Not yet checked,Not checked in this pass.
 19.01,Accessibility,Fix clipped interface elements.,Not yet checked,Not checked in this pass.
