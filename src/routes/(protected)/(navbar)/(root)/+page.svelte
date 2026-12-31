@@ -39,6 +39,8 @@
 	let scrollReady = false;
 	let leaving = false;
 	let scrollBeforeReady: number | null = null;
+	let restoreLanded: number | null = null;
+	let writingRestore = false;
 
 	function measureBrowseHeader(main: HTMLElement) {
 		if (ios) return;
@@ -77,9 +79,14 @@
 		const scroller = gridContainer;
 		if (!scroller || (ios && leaving)) return;
 		if (ios && !scrollReady) {
-			// A scroll during the restore frames is the position to keep.
-			// The restore's own write back to the saved offset is not.
-			if (scroller.scrollTop > 1) scrollBeforeReady = scroller.scrollTop;
+			// The restore write, including a clamp while the grid is still
+			// short, is not a new position. Any other scroll is.
+			if (
+				!writingRestore &&
+				(restoreLanded === null ||
+					Math.abs(scroller.scrollTop - restoreLanded) > 1)
+			)
+				scrollBeforeReady = scroller.scrollTop;
 			return;
 		}
 		const top = Math.max(
@@ -149,6 +156,7 @@
 			let cancelSettle: (() => void) | undefined;
 			scrollReady = false;
 			scrollBeforeReady = null;
+			restoreLanded = null;
 			void tick().then(() => {
 				if (cancelled) return;
 				// Virtual rows and the collapsing header need a layout pass before
@@ -165,23 +173,30 @@
 									savedTop,
 									index: gridState.indexInProfiles(revealId),
 								}));
+					writingRestore = true;
 					scroller.scrollTop = top;
+					restoreLanded = scroller.scrollTop;
+					writingRestore = false;
 					frame = requestAnimationFrame(() => {
 						if (cancelled) return;
 						// A scroll that arrived while these frames were pending
 						// wins over the saved offset. Settling back to the saved
 						// offset would undo it and leave the header expanded.
 						const settledTop = scrollBeforeReady ?? top;
-						if (Math.abs(scroller.scrollTop - settledTop) > 1)
+						if (Math.abs(scroller.scrollTop - settledTop) > 1) {
+							writingRestore = true;
 							scroller.scrollTop = settledTop;
-						// Keep re-applying the offset for a few frames if the
-						// virtual rows are still too short to take it, so a
-						// return from a profile never lands clamped near the top.
-						cancelSettle = settleScrollTop(scroller, settledTop);
+							writingRestore = false;
+						}
+						restoreLanded = scroller.scrollTop;
 						directionAnchor = scroller.scrollTop;
 						headerHidden = directionAnchor > TOP_SLOP_PX;
 						scrollReady = true;
 						leaving = false;
+						// Keep re-applying the offset for a few frames if the
+						// virtual rows are still too short to take it, so a
+						// return from a profile never lands clamped near the top.
+						cancelSettle = settleScrollTop(scroller, settledTop);
 					});
 				});
 			});
@@ -333,7 +348,8 @@
 		transition: grid-template-rows 220ms ease-out;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.browse-header {
+		.browse-header,
+		.browse-header.collapsed {
 			transition: none;
 		}
 	}
