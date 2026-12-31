@@ -210,15 +210,15 @@
 						{t("chat.conversations.row.previewUnavailable")}
 					</span>
 				{/if}
-				{#if savedMessage}
-					<span
-						data-slot="saved-message-label"
-						class="mt-0.5 block text-xs text-muted-foreground"
-					>
-						{t("chat.conversations.row.savedMessage")}
-					</span>
-				{/if}
 			</Item.Description>
+			{#if savedMessage}
+				<span
+					data-slot="saved-message-label"
+					class="mt-0.5 block text-xs text-muted-foreground"
+				>
+					{t("chat.conversations.row.savedMessage")}
+				</span>
+			{/if}
 		{/snippet}
 		{#snippet actions()}
 			<Item.Actions class="flex min-w-0 flex-col items-end gap-1">
