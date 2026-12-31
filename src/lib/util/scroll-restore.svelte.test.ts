@@ -143,6 +143,25 @@ describe("settleScrollTop", () => {
 		expect(scroller.scrollTop).toBe(1200);
 	});
 
+	it("stops when a scroll moves the list off the restored offset", async () => {
+		const reachable = { value: 300 };
+		const scroller = growingScroller(reachable);
+		Object.defineProperty(scroller, "clientHeight", { get: () => 400 });
+		Object.defineProperty(scroller, "scrollHeight", {
+			get: () => reachable.value + 400,
+		});
+
+		settleScrollTop(scroller, 1200);
+		expect(scroller.scrollTop).toBe(300);
+		reachable.value = 5000;
+		scroller.scrollTop = 240;
+		scroller.dispatchEvent(new Event("scroll"));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+
+		expect(scroller.scrollTop).toBe(240);
+	});
+
 	it("stops as soon as the user touches the list", async () => {
 		const reachable = { value: 300 };
 		const scroller = growingScroller(reachable);

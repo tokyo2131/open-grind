@@ -38,6 +38,7 @@
 	let settleUntil = 0;
 	let scrollReady = false;
 	let leaving = false;
+	let scrollBeforeReady: number | null = null;
 
 	function measureBrowseHeader(main: HTMLElement) {
 		if (ios) return;
@@ -74,7 +75,13 @@
 
 	function onScroll() {
 		const scroller = gridContainer;
-		if (!scroller || (ios && (!scrollReady || leaving))) return;
+		if (!scroller || (ios && leaving)) return;
+		if (ios && !scrollReady) {
+			// A scroll during the restore frames is the position to keep.
+			// The restore's own write back to the saved offset is not.
+			if (scroller.scrollTop > 1) scrollBeforeReady = scroller.scrollTop;
+			return;
+		}
 		const top = Math.max(
 			0,
 			Math.min(
@@ -141,6 +148,7 @@
 			let frame = 0;
 			let cancelSettle: (() => void) | undefined;
 			scrollReady = false;
+			scrollBeforeReady = null;
 			void tick().then(() => {
 				if (cancelled) return;
 				// Virtual rows and the collapsing header need a layout pass before
@@ -149,20 +157,27 @@
 					if (cancelled) return;
 					const revealId = gridState.consumeReveal();
 					const top =
-						revealId === null
+						scrollBeforeReady ??
+						(revealId === null
 							? savedTop
 							: revealedGridScrollTop({
 									scroller,
 									savedTop,
 									index: gridState.indexInProfiles(revealId),
-								});
+								}));
 					scroller.scrollTop = top;
 					frame = requestAnimationFrame(() => {
 						if (cancelled) return;
+						// A scroll that arrived while these frames were pending
+						// wins over the saved offset. Settling back to the saved
+						// offset would undo it and leave the header expanded.
+						const settledTop = scrollBeforeReady ?? top;
+						if (Math.abs(scroller.scrollTop - settledTop) > 1)
+							scroller.scrollTop = settledTop;
 						// Keep re-applying the offset for a few frames if the
 						// virtual rows are still too short to take it, so a
 						// return from a profile never lands clamped near the top.
-						cancelSettle = settleScrollTop(scroller, top);
+						cancelSettle = settleScrollTop(scroller, settledTop);
 						directionAnchor = scroller.scrollTop;
 						headerHidden = directionAnchor > TOP_SLOP_PX;
 						scrollReady = true;
@@ -308,10 +323,14 @@
 		/* Run the bar under the cutouts; TopBar pads its controls clear of them. */
 		margin-inline: calc(var(--safe-area-left) * -1)
 			calc(var(--safe-area-right) * -1);
-		transition: grid-template-rows 220ms ease-out;
+		/* Expand in one step so the grid and the header height stay in
+		   agreement. A height animation leaves the grid ahead of the
+		   header for a frame, and the Browse header check measures both. */
+		transition: grid-template-rows 0ms;
 	}
 	.browse-header.collapsed {
 		grid-template-rows: 0fr;
+		transition: grid-template-rows 220ms ease-out;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.browse-header {

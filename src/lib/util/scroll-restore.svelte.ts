@@ -39,6 +39,7 @@ export function settleScrollTop(
 		scroller.removeEventListener("keydown", stopOnScrollKey, true);
 		scroller.removeEventListener("touchstart", stop);
 		scroller.removeEventListener("wheel", stop);
+		scroller.removeEventListener("scroll", stopIfMovedAway);
 	};
 	function stopOnScrollKey(event: KeyboardEvent) {
 		if (!SCROLL_KEYS.has(event.key)) return;
@@ -60,12 +61,22 @@ export function settleScrollTop(
 		}
 		handle = requestAnimationFrame(attempt);
 	};
+	const stopIfMovedAway = () => {
+		const maxTop = scroller.scrollHeight - scroller.clientHeight;
+		if (maxTop + 1 >= top && Math.abs(scroller.scrollTop - top) >= 1)
+			stop();
+	};
 	scroller.addEventListener("pointerdown", stop, { passive: true });
 	scroller.addEventListener("keydown", stopOnScrollKey, true);
 	scroller.addEventListener("touchstart", stop, { passive: true });
 	scroller.addEventListener("wheel", stop, { passive: true });
+	scroller.addEventListener("scroll", stopIfMovedAway, { passive: true });
+	const cancel = () => {
+		stop();
+		scroller.removeEventListener("scroll", stopIfMovedAway);
+	};
 	attempt();
-	return stop;
+	return cancel;
 }
 
 export function restoreScrollOnce({
