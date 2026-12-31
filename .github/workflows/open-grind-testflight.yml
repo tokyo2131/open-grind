@@ -150,7 +150,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json') }}
       - name: Install Playwright browser and system dependencies
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium webkit
       - name: Checkpoint Playwright browser downloads
         if: steps.playwright_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@d4323d4df104b026a6aa633fdb11d772146be0bf
@@ -205,7 +205,7 @@ jobs:
               exit 1
             fi
             upload=true
-          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12031 ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$build" == 12032 ]]; then
             # Only auto-upload when this push introduces the candidate build number.
             # Source-only pushes at the same number must not re-upload it.
             previous="$(git show "$BEFORE_SHA:src-tauri/tauri.ios.conf.json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["bundle"]["iOS"]["bundleVersion"])')"
