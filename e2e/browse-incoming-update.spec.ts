@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import { DEV_SERVER_URL } from "../playwright.config";
 import { GRID_SCROLLER, installTauriShim, openGrid } from "./support/app";
 import { answerDemoRequests } from "./support/demo-faults";
+
+test.use({ baseURL: DEV_SERVER_URL });
 
 const updated = {
 	items: Array.from({ length: 60 }, (_, index) => ({
