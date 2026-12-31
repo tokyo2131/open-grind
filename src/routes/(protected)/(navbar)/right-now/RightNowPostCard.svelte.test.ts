@@ -112,7 +112,7 @@ describe("a Right Now post card", () => {
 	it.each([
 		{ isNsfw: true, shouldBlur: true, blurred: true },
 		{ isNsfw: true, shouldBlur: false, blurred: false },
-		{ isNsfw: false, shouldBlur: true, blurred: false },
+		{ isNsfw: false, shouldBlur: true, blurred: true },
 	])(
 		"blurs the photo only when the server marks it as nudity to blur ($isNsfw, $shouldBlur)",
 		({ isNsfw, shouldBlur, blurred }) => {

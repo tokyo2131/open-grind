@@ -1140,7 +1140,7 @@ textarea,
    same way instead of each drawing its own bordered card. Unlayered on purpose, so it
    wins over the Item outline variant's utility classes. */
 [data-ios-list] > [data-slot="item"],
-[data-ios-list] > [data-switch-field] {
+[data-ios-list] [data-switch-field] {
 	min-height: 48px;
 	border-width: 0 0 1px;
 	border-color: var(--border);

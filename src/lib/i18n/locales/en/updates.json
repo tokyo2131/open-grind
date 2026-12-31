@@ -173,7 +173,7 @@
 		"busy": "Another download is already running",
 		"busyApp": "Wait for the Nightgilt update to finish downloading",
 		"noStorage": "Not enough storage to install the update",
-		"noRelease": "No Open Grind release is published yet",
+		"noRelease": "No Nightgilt release is published yet",
 		"checkFailed": "Couldn’t check for updates",
 		"unsupported": {
 			"externallyManaged": "Updates are managed by the store that installed the app",
@@ -203,9 +203,9 @@
 		"automaticChecks": {
 			"addonsTitle": "Check add-on updates automatically",
 			"description": {
-				"app": "Periodically request updates for Open Grind from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
-				"appAndAddons": "Periodically request updates for Open Grind and its add-ons from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
-				"addonsOnly": "Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. Open Grind itself isn’t updated from here. No personally identifiable information is sent, and no requests are stored or analyzed."
+				"app": "Periodically request updates for Nightgilt from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
+				"appAndAddons": "Periodically request updates for Nightgilt and its add-ons from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
+				"addonsOnly": "Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. Nightgilt itself isn’t updated from here. No personally identifiable information is sent, and no requests are stored or analyzed."
 			}
 		},
 		"errors": {

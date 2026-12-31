@@ -103,7 +103,14 @@
 			"media": "Call media",
 			"mute": "Mute",
 			"unmute": "Unmute",
+			"speakerOn": "Speaker on",
+			"speakerOff": "Speaker off",
+			"flipCamera": "Flip camera",
 			"hangUp": "Hang up",
+			"incoming": "Incoming call",
+			"peer": "Nightgilt",
+			"answer": "Answer",
+			"decline": "Decline",
 			"status": {
 				"unavailable": "Camera or microphone access is unavailable on this device.",
 				"waiting": "Waiting for the other person…",
@@ -116,6 +123,7 @@
 				"allowMicrophone": "Allow microphone access to make a voice call.",
 				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
 				"startFailed": "Couldn’t start the call.",
+				"cameraSwitchFailed": "Couldn’t switch the camera.",
 				"backgrounded": "Call ended when the app went into the background."
 			}
 		},

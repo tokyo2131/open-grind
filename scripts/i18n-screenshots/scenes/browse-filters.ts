@@ -87,7 +87,7 @@ const PASTIME_TAGS = [
 ];
 
 function filtersCheckbox({ page, name }: { page: Page; name: string }) {
-	return page.locator(FILTERS).getByRole("checkbox", { name });
+	return page.locator(FILTERS).getByRole("switch", { name });
 }
 
 function tagChip({ page, name }: { page: Page; name: string }): Locator {

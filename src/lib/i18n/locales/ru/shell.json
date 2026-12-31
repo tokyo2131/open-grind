@@ -63,7 +63,7 @@
 	},
 	"onboarding": {
 		"tagline": "Неофициальный клиент Grindr",
-		"addToAppsMenu": "Добавить Open Grind в меню приложений",
+		"addToAppsMenu": "Добавить Nightgilt в меню приложений",
 		"title": "Добро пожаловать",
 		"description": "Кроссплатформенный, бесплатный, свободный, без рекламы, без слежки, с заботой о конфиденциальности и развиваемый сообществом",
 		"start": "Начать",
@@ -79,7 +79,7 @@
 	},
 	"webViewWarning": {
 		"title": "WebView Android может быть слишком старым",
-		"description": "Open Grind может отображаться некорректно на старых версиях WebView системы Android. Для этой сборки требуется WebView версии {{minimumVersion}} или новее.",
+		"description": "Nightgilt может отображаться некорректно на старых версиях WebView системы Android. Для этой сборки требуется WebView версии {{minimumVersion}} или новее.",
 		"detected": "Обнаруженный провайдер: {{provider}} ({{version}})",
 		"unknownProvider": "Неизвестный провайдер",
 		"unknownVersion": "Неизвестная версия",
@@ -88,22 +88,22 @@
 		"desktop": {
 			"title": "WebView может быть слишком старым",
 			"webView2": {
-				"description": "Для Open Grind требуется Microsoft Edge WebView2 версии {{minimumVersion}} или новее, чтобы отображаться корректно (обнаружена {{version}}).",
+				"description": "Для Nightgilt требуется Microsoft Edge WebView2 версии {{minimumVersion}} или новее, чтобы отображаться корректно (обнаружена {{version}}).",
 				"update": "Обновите среду WebView2, затем перезапустите приложение."
 			},
 			"webKitGtk": {
-				"description": "Для Open Grind требуется WebKitGTK версии {{minimumVersion}} или выше, чтобы отображаться правильно (обнаружена версия {{version}}).",
+				"description": "Для Nightgilt требуется WebKitGTK версии {{minimumVersion}} или выше, чтобы отображаться правильно (обнаружена версия {{version}}).",
 				"update": "Обновите webkit2gtk / ваш дистрибутив, затем перезапустите приложение."
 			}
 		}
 	},
 	"menuBar": {
 		"window": "Окно",
-		"about": "О приложении Open Grind",
+		"about": "О приложении Nightgilt",
 		"services": "Службы",
-		"hide": "Скрыть Open Grind",
+		"hide": "Скрыть Nightgilt",
 		"hideOthers": "Скрыть остальные",
-		"quit": "Завершить Open Grind",
+		"quit": "Завершить Nightgilt",
 		"file": "Файл",
 		"closeWindow": "Закрыть окно",
 		"edit": "Правка",
@@ -118,7 +118,7 @@
 		"zoom": "Изменить масштаб",
 		"help": "Справка"
 	},
-	"documentTitle": "{{page}} — Open Grind",
+	"documentTitle": "{{page}} — Nightgilt",
 	"subpageScreen": {
 		"a11y": {
 			"navigation": "Страница"
@@ -131,8 +131,8 @@
 		"discard": "Не сохранять"
 	},
 	"predecessor": {
-		"title": "Завершите старый Open Grind",
-		"description": "Старая версия Open Grind все еще открыта. Завершите её, затем откройте Open Grind заново.",
+		"title": "Завершите старый Nightgilt",
+		"description": "Старая версия Nightgilt все еще открыта. Завершите её, затем откройте Nightgilt заново.",
 		"quit": "Завершить"
 	}
 }

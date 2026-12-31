@@ -23,6 +23,8 @@
 
 	let {
 		onSubmit,
+		onExplore,
+		allowExplore = false,
 		open = $bindable(),
 		pinPos = $bindable(),
 	}: {
@@ -30,6 +32,8 @@
 			geohash: string;
 			autoUpdateLocation: boolean;
 		}) => void;
+		onExplore?: (exploreGeohash: string | null) => void;
+		allowExplore?: boolean;
 		open: boolean;
 		pinPos?: { lat: number; lon: number } | undefined;
 	} = $props();
@@ -109,6 +113,26 @@
 		open = false;
 		void onSubmit(submission);
 	}
+
+	function onBrowseHere() {
+		if (!open || !pinPos || !allowExplore || !onExplore) return;
+		const exploreGeohash = encodeGeohash({
+			lat: pinPos.lat,
+			lon: pinPos.lon,
+		});
+		open = false;
+		onExplore(exploreGeohash);
+	}
+
+	function onBackToMyLocation() {
+		if (!open || !allowExplore || !onExplore) return;
+		open = false;
+		onExplore(null);
+	}
+
+	const exploring = $derived(
+		allowExplore && (preferencesSnapshot().exploreGeohash ?? null) !== null,
+	);
 </script>
 
 {#snippet mapPicker()}
@@ -171,6 +195,11 @@
 				{@render mapPicker()}
 			</div>
 			<SavedLocations {pinPos} onPick={pickSavedLocation} />
+			{#if exploring}
+				<p class="px-1 text-sm text-muted-foreground">
+					{t("browse.locationChooser.exploring")}
+				</p>
+			{/if}
 			<ResponsiveDialog.Footer
 				dialogClass={{ "sm:justify-between": gpsAvailable }}
 				drawerClass="pt-2"
@@ -180,7 +209,28 @@
 						class: desktop ? "-ms-3" : "-ms-2.75",
 					})}
 				{/if}
-				{@render saveButton()}
+				<div class="flex flex-wrap justify-end gap-2">
+					{#if exploring}
+						<Button
+							type="button"
+							variant="outline"
+							onclick={onBackToMyLocation}
+						>
+							{t("browse.locationChooser.backToMyLocation")}
+						</Button>
+					{/if}
+					{#if allowExplore}
+						<Button
+							type="button"
+							variant="secondary"
+							disabled={!pinPos}
+							onclick={onBrowseHere}
+						>
+							{t("browse.locationChooser.browseHere")}
+						</Button>
+					{/if}
+					{@render saveButton()}
+				</div>
 			</ResponsiveDialog.Footer>
 		</ResponsiveDialog.Content>
 	{/snippet}

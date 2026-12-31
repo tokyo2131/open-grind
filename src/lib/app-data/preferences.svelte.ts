@@ -44,6 +44,7 @@ const preferencesSchema = z.object({
 		.nullable()
 		.default(null)
 		.catch(null),
+	exploreGeohash: geohashSchema.nullable().default(null).catch(null),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
@@ -140,14 +141,22 @@ function coarsePreferences(preferences: Preferences): Preferences {
 		preferences.geohash === null
 			? null
 			: coarsenGeohash(preferences.geohash);
-	let changed = geohash !== preferences.geohash;
+	const exploreGeohash =
+		preferences.exploreGeohash === null
+			? null
+			: coarsenGeohash(preferences.exploreGeohash);
+	let changed =
+		geohash !== preferences.geohash ||
+		exploreGeohash !== preferences.exploreGeohash;
 	const savedLocations = preferences.savedLocations.map((place) => {
 		const cell = coarsenGeohash(place.geohash);
 		if (cell === place.geohash) return place;
 		changed = true;
 		return { ...place, geohash: cell };
 	});
-	return changed ? { ...preferences, geohash, savedLocations } : preferences;
+	return changed
+		? { ...preferences, exploreGeohash, geohash, savedLocations }
+		: preferences;
 }
 
 function publish(preferences: Preferences): void {
@@ -370,6 +379,7 @@ async function resetToDefaults(): Promise<void> {
 
 const accountPreferenceKeys = [
 	"autoUpdateLocation",
+	"exploreGeohash",
 	"geohash",
 	"gridSearchFilters",
 	"hiddenInbox",

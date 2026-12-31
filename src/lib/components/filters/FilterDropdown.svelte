@@ -46,7 +46,7 @@
 {#snippet endAdornment()}
 	{endLabel}
 {/snippet}
-<div class={["flex min-w-0 shrink-0 flex-col", className]}>
+<div class={["flex w-full min-w-0 flex-col", className]}>
 	<FilterBoolean
 		{id}
 		endAdornment={endLabel !== undefined ? endAdornment : undefined}

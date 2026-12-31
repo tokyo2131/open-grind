@@ -67,7 +67,7 @@ describe("switch rows in the grouped list", () => {
 		const css = readFileSync("src/layout.css", "utf8");
 
 		expect(css).toMatch(
-			/\[data-ios-list\] > \[data-slot="item"\],\s*\[data-ios-list\] > \[data-switch-field\] \{[^}]*border-width:\s*0 0 1px/,
+			/\[data-ios-list\] > \[data-slot="item"\],\s*\[data-ios-list\] \[data-switch-field\] \{[^}]*border-width:\s*0 0 1px/,
 		);
 	});
 });

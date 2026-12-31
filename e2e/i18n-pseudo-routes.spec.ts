@@ -237,7 +237,7 @@ const routes: readonly RouteCase[] = [
 	{
 		route: "/auth/password-reset",
 		path: "/auth/password-reset",
-		shows: ALERT,
+		shows: '[data-slot="button"]',
 		layout: SIGNED_OUT_LAYOUT,
 	},
 	{

@@ -36,6 +36,7 @@
 	"locationChange": {
 		"a11y": {
 			"change": "Change location",
+			"exploring": "Browsing another area",
 			"autoUpdating": "Location is updating automatically"
 		}
 	},
@@ -296,7 +297,11 @@
 			"attribution": "OpenStreetMap contributors"
 		},
 		"autoUpdate": "Update automatically using GPS",
+		"browseHere": "Browse here",
+		"backToMyLocation": "Back to my location",
+		"exploring": "Browsing this area. Your profile stays at your saved location.",
 		"searchPlaceholder": "Search places…",
+		"searchTimedOut": "Place search timed out. Try again.",
 		"a11y": {
 			"title": "Choose Location",
 			"description": "Drag the map to place the pin where you want to browse from.",

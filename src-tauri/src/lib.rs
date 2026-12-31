@@ -15,6 +15,8 @@ mod background_task;
 #[cfg(any(target_os = "ios", test))]
 mod backup_exclusion;
 #[cfg(target_os = "ios")]
+mod callkit;
+#[cfg(target_os = "ios")]
 mod child_scroller;
 #[cfg(target_os = "windows")]
 mod context_menu;
@@ -342,6 +344,7 @@ pub fn run() {
             api::push::push_set_notifications_enabled,
             api::push::push_dismiss_conversation,
             api::push::push_shown_conversations,
+            api::push::push_delivered_notification_count,
             api::push::push_open_notification_settings,
             api::push::push_mode,
             api::push::push_set_mode,
@@ -478,6 +481,14 @@ pub fn run() {
             native_glass::set_native_glass_dock,
             #[cfg(target_os = "ios")]
             native_glass::native_system_text_scale,
+            #[cfg(target_os = "ios")]
+            callkit::callkit_report_incoming,
+            #[cfg(target_os = "ios")]
+            callkit::callkit_start_outgoing,
+            #[cfg(target_os = "ios")]
+            callkit::callkit_end,
+            #[cfg(target_os = "ios")]
+            callkit::callkit_take_action,
             #[cfg(target_os = "ios")]
             app_bundle::ios_release_version,
             appearance::webview_engine,

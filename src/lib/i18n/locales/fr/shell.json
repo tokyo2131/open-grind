@@ -1,5 +1,5 @@
 {
-	"documentTitle": "{{page}} — Open Grind",
+	"documentTitle": "{{page}} — Nightgilt",
 	"error": {
 		"pageNotFound": "Page non trouvée",
 		"title": "Erreur inattendue",
@@ -83,7 +83,7 @@
 		"title": "Bienvenue",
 		"tagline": "Client Grindr non officiel",
 		"description": "Multiplateforme, gratuit, libre, sans publicité, sans traceurs, axé sur la confidentialité et porté par la communauté",
-		"addToAppsMenu": "Ajouter Open Grind à votre menu d’applications",
+		"addToAppsMenu": "Ajouter Nightgilt à votre menu d’applications",
 		"start": "Commencer",
 		"errors": {
 			"finishSetupFailed": "Impossible de terminer la configuration"
@@ -91,7 +91,7 @@
 	},
 	"webViewWarning": {
 		"title": "Android WebView est peut-être obsolète",
-		"description": "Il se peut qu’Open Grind ne s’affiche pas correctement sur les anciennes versions d’Android System WebView. Cette version nécessite WebView {{minimumVersion}} ou une version plus récente.",
+		"description": "Il se peut que Nightgilt ne s’affiche pas correctement sur les anciennes versions d’Android System WebView. Cette version nécessite WebView {{minimumVersion}} ou une version plus récente.",
 		"detected": "Fournisseur détecté : {{provider}} ({{version}})",
 		"unknownProvider": "Fournisseur inconnu",
 		"unknownVersion": "Version inconnue",
@@ -100,26 +100,26 @@
 		"desktop": {
 			"title": "WebView est peut-être obsolète",
 			"webView2": {
-				"description": "Open Grind nécessite Microsoft Edge WebView2 {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
+				"description": "Nightgilt nécessite Microsoft Edge WebView2 {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
 				"update": "Mettez à jour le moteur d’exécution WebView2, puis redémarrez l’application."
 			},
 			"webKitGtk": {
-				"description": "Open Grind nécessite WebKitGTK {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
+				"description": "Nightgilt nécessite WebKitGTK {{minimumVersion}} ou une version plus récente pour s’afficher correctement (version détectée : {{version}}).",
 				"update": "Mettez à jour webkit2gtk ou votre distribution, puis redémarrez l’application."
 			}
 		}
 	},
 	"predecessor": {
-		"title": "Quitter l’ancienne version d’Open Grind",
-		"description": "Une ancienne version d’Open Grind est toujours ouverte. Quittez-la, puis réouvrez Open Grind.",
+		"title": "Quitter l’ancienne version de Nightgilt",
+		"description": "Une ancienne version de Nightgilt est toujours ouverte. Quittez-la, puis réouvrez Nightgilt.",
 		"quit": "Quitter"
 	},
 	"menuBar": {
-		"about": "À propos d’Open Grind",
+		"about": "À propos de Nightgilt",
 		"services": "Services",
-		"hide": "Masquer Open Grind",
+		"hide": "Masquer Nightgilt",
 		"hideOthers": "Masquer les autres",
-		"quit": "Quitter Open Grind",
+		"quit": "Quitter Nightgilt",
 		"file": "Fichier",
 		"closeWindow": "Fermer la fenêtre",
 		"edit": "Édition",

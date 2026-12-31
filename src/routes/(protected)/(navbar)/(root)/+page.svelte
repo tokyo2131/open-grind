@@ -237,7 +237,9 @@
 					inert={headerHidden}
 					data-slot="browse-header"
 				>
-					<div class="min-h-0 overflow-clip"><TopBar /></div>
+					<div class="min-h-0 w-full min-w-0 overflow-clip">
+						<TopBar />
+					</div>
 				</header>
 			{:else}
 				<TopBar />

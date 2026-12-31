@@ -25,7 +25,7 @@
 	<string name="transfer_channel_name">Transferts</string>
 	<string name="update_transfer_title">Téléchargement de la mise à jour…</string>
 	<string name="webview_warning_continue">Continuer quand même</string>
-	<string name="webview_warning_description">Il se peut qu’Open Grind ne s’affiche pas correctement sur les anciennes versions d’Android System WebView. Cette version nécessite WebView %1$s ou une version plus récente.</string>
+	<string name="webview_warning_description">Il se peut que Nightgilt ne s’affiche pas correctement sur les anciennes versions d’Android System WebView. Cette version nécessite WebView %1$s ou une version plus récente.</string>
 	<string name="webview_warning_detected">Fournisseur détecté : %1$s (%2$s)</string>
 	<string name="webview_warning_title">Android WebView est peut-être obsolète</string>
 	<string name="webview_warning_unknown_provider">Fournisseur inconnu</string>

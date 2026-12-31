@@ -35,17 +35,9 @@
 		>
 	> = $props();
 
-	const CIRCLE_DEGREES = 360;
-	const WHEEL_ITEM_SIZE = 30;
-	const WHEEL_ITEM_COUNT = 18;
+	const WHEEL_ITEM_SIZE = 32;
 	const WHEEL_ITEMS_IN_VIEW = 4;
 	const PAGE_STEP = 10;
-
-	const WHEEL_ITEM_RADIUS = CIRCLE_DEGREES / WHEEL_ITEM_COUNT;
-	const IN_VIEW_DEGREES = WHEEL_ITEM_RADIUS * WHEEL_ITEMS_IN_VIEW;
-	const WHEEL_RADIUS = Math.round(
-		WHEEL_ITEM_SIZE / 2 / Math.tan(Math.PI / WHEEL_ITEM_COUNT),
-	);
 
 	const items = $derived(
 		Array.from({ length: Math.max(0, max - min + 1) }, (_, i) => min + i),
@@ -59,6 +51,7 @@
 
 	const options: EmblaOptionsType = $derived({
 		loop,
+		align: "center",
 		axis: "y",
 		dragFree: true,
 		containScroll: false,
@@ -68,59 +61,21 @@
 		startIndex: clampIndex(value - min),
 	});
 
-	const slideInView = (wheelLocation: number, slidePosition: number) =>
-		Math.abs(wheelLocation - slidePosition) < IN_VIEW_DEGREES;
-
-	function rotateSlide(
-		api: EmblaCarouselType,
-		index: number,
-		totalRadius: number,
-	) {
-		const slide = api.slideNodes()[index];
-		const snap = api.scrollSnapList()[index];
-		if (!slide || snap === undefined) return;
-		const wheelLocation = api.scrollProgress() * totalRadius;
-		const positionDefault = snap * totalRadius;
-		const positionLoopStart = positionDefault + totalRadius;
-		const positionLoopEnd = positionDefault - totalRadius;
-
-		let inView = false;
-		let angle = index * -WHEEL_ITEM_RADIUS;
-
-		if (slideInView(wheelLocation, positionDefault)) inView = true;
-
-		if (loop && slideInView(wheelLocation, positionLoopEnd)) {
-			inView = true;
-			angle = -CIRCLE_DEGREES + (slideCount - index) * WHEEL_ITEM_RADIUS;
-		}
-
-		if (loop && slideInView(wheelLocation, positionLoopStart)) {
-			inView = true;
-			angle = -(totalRadius % CIRCLE_DEGREES) - index * WHEEL_ITEM_RADIUS;
-		}
-
-		slide.style.pointerEvents = inView ? "" : "none";
-		if (inView) {
-			slide.style.opacity = "1";
-			slide.style.transform = `translateY(-${index * 100}%) rotateX(${angle}deg) translateZ(${WHEEL_RADIUS}px)`;
-		} else {
-			slide.style.opacity = "0";
-			slide.style.transform = "none";
-		}
+	function fadeSlides(api: EmblaCarouselType) {
+		const selected = api.selectedScrollSnap();
+		api.slideNodes().forEach((slide, index) => {
+			const distance = Math.abs(index - selected);
+			slide.style.opacity = distance <= WHEEL_ITEMS_IN_VIEW ? "1" : "0";
+			slide.style.pointerEvents =
+				distance <= WHEEL_ITEMS_IN_VIEW ? "" : "none";
+		});
 	}
 
-	function rotate(api: EmblaCarouselType) {
-		const totalRadius = slideCount * WHEEL_ITEM_RADIUS;
-		const rotationOffset = loop ? 0 : WHEEL_ITEM_RADIUS;
-		const wheelRotation =
-			(slideCount * WHEEL_ITEM_RADIUS - rotationOffset) *
-			api.scrollProgress();
-
-		api.containerNode().style.transform = `translateZ(${WHEEL_RADIUS}px) rotateX(${wheelRotation}deg)`;
-
-		for (let index = 0; index < slideCount; index += 1) {
-			rotateSlide(api, index, totalRadius);
-		}
+	function placeTrack(api: EmblaCarouselType) {
+		const span = Math.max(slideCount - 1, 1);
+		const offset = api.scrollProgress() * span * WHEEL_ITEM_SIZE;
+		api.containerNode().style.transform = `translateY(${-offset}px)`;
+		fadeSlides(api);
 	}
 
 	function inactivateEmblaTransform(api: EmblaCarouselType) {
@@ -145,19 +100,20 @@
 			scrollTo.distance(displacement * factor, true);
 		});
 
-		api.on("scroll", () => rotate(api));
+		api.on("scroll", () => placeTrack(api));
 
 		api.on("select", () => {
 			value = min + api.selectedScrollSnap();
+			placeTrack(api);
 		});
 
 		api.on("reInit", () => {
 			inactivateEmblaTransform(api);
-			rotate(api);
+			placeTrack(api);
 		});
 
 		inactivateEmblaTransform(api);
-		rotate(api);
+		placeTrack(api);
 	}
 
 	function steppedValue(step: number) {
@@ -234,16 +190,16 @@
 	{...restProps}
 >
 	<div
-		class="h-8 w-full touch-pan-x overflow-visible overscroll-contain [-webkit-tap-highlight-color:transparent] perspective-[1000px]"
+		class="h-full w-full touch-pan-x overflow-hidden overscroll-contain [-webkit-tap-highlight-color:transparent]"
 		tabindex="-1"
 		use:emblaCarouselSvelte={{ options, plugins: [] }}
 		onemblaInit={onInit}
 	>
-		<div class="h-full w-full will-change-transform transform-3d">
+		<div class="flex w-full flex-col py-[4.5rem]">
 			{#each items as item (item)}
 				<div
 					data-wheel-value={item}
-					class="flex h-full w-full items-center justify-center text-center text-lg font-medium tabular-nums opacity-0 backface-hidden"
+					class="flex h-8 w-full shrink-0 items-center justify-center text-center text-lg font-medium tabular-nums"
 				>
 					{formatInteger(item)}
 				</div>

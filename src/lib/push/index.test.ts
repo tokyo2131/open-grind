@@ -180,6 +180,18 @@ describe("the push server commands", () => {
 
 		await expect(module.relayStatus()).rejects.toThrow();
 	});
+
+	it("reads how many notifications are showing, and refuses a negative count", async () => {
+		invoke.mockResolvedValue(2);
+		const module = await freshModule();
+
+		expect(await module.deliveredNotificationCount()).toBe(2);
+		expect(invoke).toHaveBeenCalledWith(
+			"push_delivered_notification_count",
+		);
+		invoke.mockResolvedValue(-1);
+		await expect(module.deliveredNotificationCount()).rejects.toThrow();
+	});
 });
 
 describe("the Fast Mode sources each platform offers", () => {

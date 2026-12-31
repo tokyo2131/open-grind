@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 
+	import IncomingCallBanner from "#lib/calling/IncomingCallBanner.svelte";
 	import CommandCenter from "#lib/components/command-center/CommandCenter.svelte";
 	import RefreshAnnouncements from "#lib/components/feedback/refresh/RefreshAnnouncements.svelte";
 	import { trackScreenSnapshots } from "#lib/components/navigation/stack/screen-snapshots.svelte.ts";
@@ -46,3 +47,4 @@
 <CommandCenter />
 <MediaDropOverlay />
 <RefreshAnnouncements />
+<IncomingCallBanner />

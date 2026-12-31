@@ -107,8 +107,15 @@
 			"invitationCode": "Invitation code",
 			"connect": "Connect",
 			"media": "Call media",
+			"incoming": "Appel entrant",
+			"peer": "Nightgilt",
+			"answer": "Répondre",
+			"decline": "Refuser",
 			"mute": "Mute",
 			"unmute": "Unmute",
+			"speakerOn": "Haut-parleur activé",
+			"speakerOff": "Haut-parleur désactivé",
+			"flipCamera": "Retourner la caméra",
 			"hangUp": "Hang up",
 			"status": {
 				"unavailable": "Camera or microphone access is unavailable on this device.",
@@ -122,6 +129,7 @@
 				"allowMicrophone": "Allow microphone access to make a voice call.",
 				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
 				"startFailed": "Couldn’t start the call.",
+				"cameraSwitchFailed": "Impossible de changer de caméra.",
 				"backgrounded": "Call ended when the app went into the background."
 			}
 		}
@@ -497,7 +505,7 @@
 				"deviceLost": "L’enregistrement s’est arrêté car le micro a été déconnecté",
 				"interrupted": "L’enregistrement a été interrompu",
 				"silenced": "L’enregistrement s’est arrêté car le système a coupé le micro",
-				"hidden": "L’enregistrement s’est arrêté car Open Grind n’était plus à l’écran",
+				"hidden": "L’enregistrement s’est arrêté car Nightgilt n’était plus à l’écran",
 				"sendFailed": "Impossible d’envoyer le message vocal"
 			},
 			"slideToCancel": "Glisser pour annuler"

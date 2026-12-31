@@ -20,6 +20,7 @@ const {
 	setPreferencesMock: vi.fn(),
 	showErrorToastMock: vi.fn(),
 	storedPreferences: {
+		exploreGeohash: null as string | null,
 		geohash: null as string | null,
 		loaded: true,
 		stayOnline: true,
@@ -63,6 +64,7 @@ import {
 } from "#lib/api/users/profile-viewability.ts";
 import { mergeProfileEditIntoCaches } from "#lib/api/users/profiles.ts";
 import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { gridState } from "./grid-state.svelte";
 import { rendered } from "./grid-test-helpers";
 
@@ -78,6 +80,7 @@ async function settle() {
 
 beforeEach(async () => {
 	clearAccountCaches();
+	storedPreferences.exploreGeohash = null;
 	storedPreferences.geohash = null;
 	gridState.viewActive = false;
 	resolveGeohashMock.mockReset();
@@ -677,5 +680,25 @@ describe("loaded pages", () => {
 		);
 		expect(gridState.nextPage).toBe(3);
 		expect(getGridMock).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("explore browsing", () => {
+	it("reloads the grid for a browse area and leaves the published location", async () => {
+		const explore = "u09tvw0gcf6v";
+		storedPreferences.exploreGeohash = explore;
+		getGridMock.mockClear();
+		getGridMock.mockResolvedValue(page([9]));
+
+		gridState.load("9q8yyk8ytpxr");
+		await settle();
+
+		expect(getGridMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				nearbyGeoHash: "9q8yyk8ytpxr",
+				exploreGeoHash: coarsenGeohash(explore),
+			}),
+		);
+		expect(setPreferencesMock).not.toHaveBeenCalled();
 	});
 });

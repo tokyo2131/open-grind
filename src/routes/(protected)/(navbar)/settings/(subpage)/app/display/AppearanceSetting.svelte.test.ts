@@ -194,6 +194,68 @@ it.each(["account changes", "screen reloads"] as const)(
 	},
 );
 
+it("renames the active theme and keeps its identifier", async () => {
+	render(AppearanceSetting);
+	await saveRename();
+	expect(preferencesSnapshot().appearance.savedThemes).toEqual([
+		{ ...originalTheme, name: "Updated theme" },
+	]);
+	expect(preferencesSnapshot().appearance.activeThemeId).toBe(
+		originalTheme.id,
+	);
+});
+
+it("saves a copy without rewriting the original theme", async () => {
+	render(AppearanceSetting);
+	await fireEvent.input(screen.getByLabelText("Theme name"), {
+		target: { value: "Copied theme" },
+	});
+	await fireEvent.click(
+		screen.getByRole("button", { name: "Save and apply a copy" }),
+	);
+	await screen.findByText("Theme applied.");
+	const saved = preferencesSnapshot().appearance.savedThemes;
+	expect(saved).toHaveLength(2);
+	expect(saved[0]).toEqual(originalTheme);
+	expect(saved[1]?.name).toBe("Copied theme");
+	expect(preferencesSnapshot().appearance.activeThemeId).toBe(saved[1]?.id);
+});
+
+it("discards unsaved colour edits and restores the saved palette", async () => {
+	render(AppearanceSetting);
+	await fireEvent.click(screen.getByText("Customize colours"));
+	await fireEvent.input(screen.getByLabelText("Accent"), {
+		target: { value: "#112233" },
+	});
+	expect(
+		screen.getByRole("button", { name: "Discard changes" }),
+	).toBeTruthy();
+	await fireEvent.click(
+		screen.getByRole("button", { name: "Discard changes" }),
+	);
+	expect(preferencesSnapshot().appearance).toEqual(initial);
+	expect(
+		screen.queryByRole("button", { name: "Discard changes" }),
+	).toBeNull();
+});
+
+it("falls back to the remaining custom colours after deleting the active theme", async () => {
+	render(AppearanceSetting);
+	await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+	await fireEvent.click(
+		screen.getByRole("button", { name: "Confirm delete" }),
+	);
+	await screen.findByText("Theme applied.");
+	expect(preferencesSnapshot().appearance).toMatchObject({
+		preset: "custom",
+		accent: originalTheme.accent,
+		background: originalTheme.background,
+		glass: originalTheme.glass,
+		activeThemeId: null,
+		savedThemes: [],
+	});
+});
+
 it("disables undo after a newer palette is already saved", async () => {
 	render(AppearanceSetting);
 	await saveRename();
@@ -208,4 +270,30 @@ it("disables undo after a newer palette is already saved", async () => {
 	expect(preferencesSnapshot().appearance.savedThemes[0]?.name).toBe(
 		"Saved elsewhere",
 	);
+});
+
+it("keeps background and glass edits in the draft until they are applied", async () => {
+	render(AppearanceSetting);
+	await fireEvent.click(screen.getByText("Customize colours"));
+	const writesBeforeEdit = write.mock.calls.length;
+	await fireEvent.input(screen.getByLabelText("Background"), {
+		target: { value: "#204060" },
+	});
+	await fireEvent.input(screen.getByLabelText("Glass"), {
+		target: { value: "#abcdef" },
+	});
+
+	expect(preferencesSnapshot().appearance.background).toBe(
+		originalTheme.background,
+	);
+	expect(preferencesSnapshot().appearance.glass).toBe(originalTheme.glass);
+	expect(write.mock.calls.length).toBe(writesBeforeEdit);
+
+	await fireEvent.click(screen.getByRole("button", { name: "Apply theme" }));
+	await screen.findByText("Theme applied.");
+	expect(preferencesSnapshot().appearance).toMatchObject({
+		background: "#204060",
+		glass: "#abcdef",
+		accent: originalTheme.accent,
+	});
 });

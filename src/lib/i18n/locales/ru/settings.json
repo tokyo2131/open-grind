@@ -39,10 +39,10 @@
 			"failed": "Couldn’t complete sign-out. Try again."
 		},
 		"socials": {
-			"website": "Веб-сайт Open Grind",
-			"sourceCode": "Исходный код Open Grind",
+			"website": "Веб-сайт Nightgilt",
+			"sourceCode": "Исходный код Nightgilt",
 			"announcements": "Объявления Open Grind",
-			"discussion": "Обсуждение Open Grind",
+			"discussion": "Обсуждение Nightgilt",
 			"telegram": {
 				"title": "Telegram канал полуофициальный",
 				"description": "Вы собираетесь перейти в Telegram канал, который работает как зеркало официального канала с объявлениями в Matrix для удобства.",
@@ -181,7 +181,7 @@
 		},
 		"appsMenuEntry": {
 			"title": "Отображать в меню приложений",
-			"description": "Добавить Open Grind в ваше меню приложений, чтобы оно отображалось в лаунчере с иконкой."
+			"description": "Добавить Nightgilt в ваше меню приложений, чтобы оно отображалось в лаунчере с иконкой."
 		},
 		"stayOnline": {
 			"title": "Показываться онлайн, пока открыто приложение",
@@ -201,7 +201,7 @@
 		},
 		"discreetAppIcon": {
 			"title": "Скрытная иконка приложения",
-			"description": "Измените, как Open Grind выглядит на вашем главном экране и экране приложений.",
+			"description": "Измените, как Nightgilt выглядит на вашем главном экране и экране приложений.",
 			"stillShown": {
 				"android": "Название приложения в любом случае показывается в уведомлениях и настройках системы.",
 				"macos": "Название приложения в любом случае показывается в строке меню, уведомлениях и настройках системы. Если в Dock осталась старая иконка или название, нажмите на приложение в Dock, удерживая клавишу Command.",
@@ -211,8 +211,8 @@
 			},
 			"renameNeedsAdmin": "Переименование приложения требует учетной записи администратора.",
 			"restart": {
-				"android": "Open Grind перезапустится как {{appName}}. Ярлык на главном экране будет удален, поэтому добавьте его снова с экрана приложений.",
-				"macos": "Open Grind перезапустится, чтобы переименоваться в {{appName}}."
+				"android": "Nightgilt перезапустится как {{appName}}. Ярлык на главном экране будет удален, поэтому добавьте его снова с экрана приложений.",
+				"macos": "Nightgilt перезапустится, чтобы переименоваться в {{appName}}."
 			},
 			"unimplemented": "Скрытная иконка приложения еще в разработке. Следите за обновлениями на {{issueLink}}.",
 			"confirm": {
@@ -538,6 +538,14 @@
 						"apns": "Apple Push Notifications didn’t register this iPhone. Check notification permission, then reconnect.",
 						"unknown": "Couldn’t reconnect the relay. Try again."
 					},
+					"connection": {
+						"connected": "Relay connection is registered.",
+						"notConnected": "Relay connection is not set up.",
+						"authenticationRejected": "Relay connection was refused.",
+						"broken": "Relay connection is broken.",
+						"stopped": "Relay connection is stopped.",
+						"unknown": "Couldn’t read the relay connection."
+					},
 					"enrolment": {
 						"enrolled": "Enrolled with the relay. This shows registration, not that a notification arrived.",
 						"notEnrolled": "Not enrolled with the relay yet.",
@@ -618,6 +626,13 @@
 			"notDelivery": "This does not confirm that messages arrive.",
 			"open": "Open notification settings",
 			"openFailed": "Couldn’t open notification settings. Open Settings and find Nightgilt."
+		},
+		"delivery": {
+			"title": "Notification delivery",
+			"shown": "A notification is showing on this iPhone. That is the last delivery this device can confirm.",
+			"none": "No notification is showing on this iPhone, so delivery is not confirmed.",
+			"unknown": "Couldn’t read whether a notification is showing on this iPhone.",
+			"retry": "Retry delivery status"
 		},
 		"privateTest": {
 			"label": "Private Apple push test",
@@ -782,6 +797,7 @@
 			"saveFailed": "Couldn’t save that travel plan",
 			"deleteFailed": "Couldn’t delete that travel plan",
 			"placeMissing": "No matching place found",
+			"placeSearchFailed": "Couldn’t search for that place",
 			"incomplete": "Choose a place and both dates"
 		}
 	}

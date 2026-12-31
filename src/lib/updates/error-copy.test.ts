@@ -112,7 +112,7 @@ describe("copy for a release index with nothing to install", () => {
 			"No Open Grind Google OAuth app release is published yet",
 		);
 		expect(noReleaseText({ component: APP_COMPONENT })).toBe(
-			"No Open Grind release is published yet",
+			"No Nightgilt release is published yet",
 		);
 	});
 
@@ -277,10 +277,7 @@ describe("copy for the app's own update errors", () => {
 			{ kind: "autoChecksDisabled" },
 			"Automatic update checks are disabled",
 		],
-		[
-			{ kind: "unknownComponent" },
-			"Nightgilt doesn’t know that component",
-		],
+		[{ kind: "unknownComponent" }, "Nightgilt doesn’t know that component"],
 		[
 			{ kind: "unsupported", detail: { reason: "undetermined" } },
 			"Nightgilt can’t tell whether it may update itself",

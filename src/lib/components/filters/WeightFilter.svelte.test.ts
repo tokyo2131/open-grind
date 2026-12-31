@@ -68,12 +68,12 @@ afterEach(async () => {
 describe("WeightFilter", () => {
 	it("names the field and both thumbs in the active locale", async () => {
 		renderFilter([80, 272]);
-		const field = screen.getByRole("checkbox", { name: "Weight" });
+		const field = screen.getByRole("switch", { name: "Weight" });
 		const thumbs = [minimumWeight(), maximumWeight()];
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(screen.getByRole("checkbox", { name: PSEUDO_MESSAGE })).toBe(
+		expect(screen.getByRole("switch", { name: PSEUDO_MESSAGE })).toBe(
 			field,
 		);
 		expect(screen.getAllByRole("slider", { name: PSEUDO_MESSAGE })).toEqual(

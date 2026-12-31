@@ -11,6 +11,11 @@
 	import { type CallWatch, watchCall } from "#lib/calling/call-watch.ts";
 	import { connectPeerCall } from "#lib/calling/connect-peer-call.ts";
 	import { callInvitation } from "#lib/calling/invitation.ts";
+	import {
+		endNativeCall,
+		startNativeOutgoingCall,
+	} from "#lib/calling/native-call.ts";
+	import { nextCameraTrack } from "#lib/calling/switch-camera.ts";
 	import * as Dialog from "#lib/components/ui/dialog/index.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import type { CallKind } from "#lib/calling/peer-call.ts";
@@ -30,6 +35,8 @@
 	let status = $state<CallStatus | null>(null);
 	let phase = $state<"idle" | "connecting" | "connected">("idle");
 	let muted = $state(false);
+	let speaker = $state(true);
+	let facing = $state<"user" | "environment">("user");
 	let sink: HTMLVideoElement | undefined = $state();
 	let active: ReturnType<typeof connectPeerCall> | undefined;
 	let local: MediaStream | undefined;
@@ -49,8 +56,11 @@
 		if (sink) sink.srcObject = null;
 		phase = "idle";
 		muted = false;
+		speaker = true;
+		facing = "user";
 		token = "";
 		status = message;
+		void endNativeCall();
 	}
 
 	function choose(next: CallKind) {
@@ -76,12 +86,17 @@
 		const current = ++generation;
 		const { token: roomToken, endpoint } = invitation;
 		const mode = kind;
+		void startNativeOutgoingCall({
+			id: crypto.randomUUID(),
+			handle: t("chat.conversation.calls.peer"),
+			video: mode === "video",
+		});
 		phase = "connecting";
 		status = { key: "chat.conversation.calls.status.waiting" };
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({
 				audio: true,
-				video: mode === "video" ? { facingMode: "user" } : false,
+				video: mode === "video" ? { facingMode: facing } : false,
 			});
 			if (
 				generation !== current ||
@@ -106,6 +121,7 @@
 						.then(() => {
 							if (generation !== current || !sink) return;
 							sink.srcObject = incoming;
+							sink.muted = !speaker;
 							return sink.play();
 						})
 						.catch(() => {
@@ -186,6 +202,47 @@
 	function toggleMute() {
 		muted = !muted;
 		applyMute();
+	}
+
+	function toggleSpeaker() {
+		speaker = !speaker;
+		if (sink) sink.muted = !speaker;
+	}
+
+	async function flipCamera() {
+		if (kind !== "video" || !local || !active || phase === "idle") return;
+		const current = generation;
+		try {
+			const switched = await nextCameraTrack({ facing });
+			if (
+				!switched ||
+				generation !== current ||
+				!local ||
+				!active ||
+				!isAccountEpochCurrent(owner)
+			) {
+				if (switched)
+					for (const track of switched.stream.getTracks())
+						track.stop();
+				return;
+			}
+			await active.replaceVideoTrack(switched.track);
+			if (generation !== current || !local) {
+				switched.track.stop();
+				return;
+			}
+			for (const track of local.getVideoTracks()) {
+				local.removeTrack(track);
+				track.stop();
+			}
+			local.addTrack(switched.track);
+			facing = switched.facing;
+		} catch {
+			if (generation === current)
+				status = {
+					key: "chat.conversation.calls.status.cameraSwitchFailed",
+				};
+		}
 	}
 
 	$effect(() => {
@@ -312,6 +369,25 @@
 								: "chat.conversation.calls.mute",
 						)}</button
 					>
+					<button
+						type="button"
+						class="min-h-11 rounded-lg border px-3"
+						aria-pressed={speaker}
+						onclick={toggleSpeaker}
+						>{t(
+							speaker
+								? "chat.conversation.calls.speakerOn"
+								: "chat.conversation.calls.speakerOff",
+						)}</button
+					>
+					{#if kind === "video"}
+						<button
+							type="button"
+							class="min-h-11 rounded-lg border px-3"
+							onclick={() => void flipCamera()}
+							>{t("chat.conversation.calls.flipCamera")}</button
+						>
+					{/if}
 					<button
 						type="button"
 						class="min-h-11 rounded-lg border border-red-600 px-3"

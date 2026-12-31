@@ -20,7 +20,7 @@
 		},
 		"untracked": {
 			"title": "« A vu mon profil » est désactivé",
-			"description": "Grindr n’enregistre pas qui consulte votre profil, car l’option « Montrez-moi dans la liste A vu mon profil » est désactivée dans vos paramètres Grindr. L’activer modifie également ce paramètre dans l’application officielle Grindr, où les utilisateurs peuvent alors voir quand vous consultez leur profil. Open Grind ne le signale aux utilisateurs que si l’option « Révéler les vues de profil » est activée dans ses paramètres de confidentialité.",
+			"description": "Grindr n’enregistre pas qui consulte votre profil, car l’option « Montrez-moi dans la liste A vu mon profil » est désactivée dans vos paramètres Grindr. L’activer modifie également ce paramètre dans l’application officielle Grindr, où les utilisateurs peuvent alors voir quand vous consultez leur profil. Nightgilt ne le signale aux utilisateurs que si l’option « Révéler les vues de profil » est activée dans ses paramètres de confidentialité.",
 			"enable": "Activer"
 		},
 		"preview": {

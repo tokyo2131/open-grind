@@ -40,7 +40,7 @@ import {
 	setCachedProfile,
 } from "./grid";
 import { dedupeGridProfiles, indexProfilesById } from "./grid-profiles";
-import { buildCascadeQuery } from "./grid-query";
+import { browseExploreGeohash, buildCascadeQuery } from "./grid-query";
 import { GridSearchFiltersState } from "./grid-search-filters-state.svelte";
 
 const PUSH_DEEPLINK_WAIT_MS = 5000;
@@ -109,6 +109,7 @@ class GridState {
 	keyboardStop: RovingKey | null = null;
 
 	#geohash: string | null = null;
+	#exploreGeohash: string | null = null;
 	#retargeted: string | null = null;
 	// Cells this grid published itself on automatic moves that a newer
 	// automatic move has already replaced, and when. Two quick moves can leave
@@ -167,12 +168,28 @@ class GridState {
 		};
 	}
 
-	load(geohash: string): void {
-		if (untrack(() => this.#retargeted === geohash)) return;
+	load(
+		geohash: string,
+		exploreGeohash = untrack(() => preferencesSnapshot().exploreGeohash),
+	): void {
+		const explore =
+			browseExploreGeohash({
+				published: geohash,
+				explore: exploreGeohash,
+			}) ?? null;
+		if (
+			untrack(
+				() =>
+					this.#retargeted === geohash &&
+					this.#exploreGeohash === explore,
+			)
+		)
+			return;
 		if (
 			untrack(
 				() =>
 					this.#supersededCells.has(geohash) &&
+					this.#exploreGeohash === explore &&
 					this.items.length > 0 &&
 					performance.now() - this.#supersededAt <
 						SUPERSEDED_CELL_GRACE_MS,
@@ -180,9 +197,17 @@ class GridState {
 		)
 			return;
 		this.#supersededCells.clear();
-		if (untrack(() => this.#geohash === geohash && this.items.length > 0))
+		if (
+			untrack(
+				() =>
+					this.#geohash === geohash &&
+					this.#exploreGeohash === explore &&
+					this.items.length > 0,
+			)
+		)
 			return;
 		this.#geohash = geohash;
+		this.#exploreGeohash = explore;
 		if (untrack(staysOnline)) {
 			this.#startOver(geohash);
 			return;
@@ -292,6 +317,7 @@ class GridState {
 		this.refreshFailed = false;
 		this.scrollY = 0;
 		this.#geohash = null;
+		this.#exploreGeohash = null;
 		this.#retargeted = null;
 		this.#supersededCells.clear();
 		this.filters.reset();
@@ -434,8 +460,15 @@ class GridState {
 				refreshFeatureFlags(),
 			]);
 			if (!isCurrent()) return;
+			const exploreGeohash =
+				browseExploreGeohash({
+					published: geohash,
+					explore: preferencesSnapshot().exploreGeohash,
+				}) ?? null;
+			this.#exploreGeohash = exploreGeohash;
 			const query = buildCascadeQuery({
 				geohash,
+				exploreGeohash,
 				filters: this.filters.value,
 				genderFilterFlag: genderFilterFlag(),
 			});
@@ -443,7 +476,9 @@ class GridState {
 				? getGrid(query, { assertCurrent })
 				: getGrid(query));
 			if (!isCurrent()) return;
-			const sameLocation = this.currentQuery?.nearbyGeoHash === geohash;
+			const sameLocation =
+				this.currentQuery?.nearbyGeoHash === geohash &&
+				this.currentQuery?.exploreGeoHash === query.exploreGeoHash;
 			const keepPages = opts?.keepLoadedPages && sameLocation;
 			const firstPageIds = new Set(result.items.map((item) => item.id));
 			let items = result.items;

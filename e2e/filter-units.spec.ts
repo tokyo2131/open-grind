@@ -50,14 +50,14 @@ async function pickInImperial(page: Page) {
 	await chooseUnits(page, { units: "Imperial" });
 	const apply = await openAllFilters(page);
 
-	await page.getByRole("checkbox", { name: "Height" }).click();
+	await page.getByRole("switch", { name: "Height" }).click();
 	await stepThumb({
 		page,
 		thumb: "Minimum Height",
 		key: "ArrowRight",
 		labels: ["4′1″", "4′2″", "4′3″"],
 	});
-	await page.getByRole("checkbox", { name: "Weight" }).click();
+	await page.getByRole("switch", { name: "Weight" }).click();
 	await stepThumb({
 		page,
 		thumb: "Minimum Weight",

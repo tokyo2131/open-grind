@@ -70,6 +70,7 @@ describe("the Privacy settings", () => {
 		expect(
 			screen.getByText(/Grindr controls who appears in its grid/),
 		).toBeTruthy();
+		expect(screen.queryByText(/incognito/i)).toBeNull();
 	});
 
 	it.each(SWITCHES)(

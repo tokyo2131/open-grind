@@ -51,7 +51,7 @@ test("the default window opens All Filters as three columns that stay under the 
 	const sheet = page.locator('[data-slot="sheet-content"]');
 	await animationsFinished(sheet, { subtree: true });
 
-	const columnLeaders = sheet.getByRole("checkbox", {
+	const columnLeaders = sheet.getByRole("switch", {
 		name: /^(Favorites|Position|Their Tribes)$/,
 	});
 	await expect(columnLeaders).toHaveCount(3);

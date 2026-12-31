@@ -65,7 +65,7 @@
 		},
 		"unreachable": {
 			"title": "Impossible de se connecter à Grindr",
-			"description": "Open Grind n’arrive pas à se connecter à Grindr pour actualiser votre session. Vérifiez votre connexion internet et réessayez. Si le problème persiste, copiez les détails d’erreur et signalez-les."
+			"description": "Nightgilt n’arrive pas à se connecter à Grindr pour actualiser votre session. Vérifiez votre connexion internet et réessayez. Si le problème persiste, copiez les détails d’erreur et signalez-les."
 		},
 		"detailAfterAttempts_one": "{{detail}} (après {{count}} tentative)",
 		"detailAfterAttempts_many": "{{detail}} (après {{count}} tentatives)",
@@ -140,15 +140,15 @@
 		},
 		"ageVerification": {
 			"title": "Vérification d’âge requise",
-			"description": "Grindr vous demande de vérifier votre âge avant de continuer. Effectuez cette vérification dans l’application officielle Grindr, puis reconnectez-vous. Open Grind ne permet pas de contourner la vérification d’âge."
+			"description": "Grindr vous demande de vérifier votre âge avant de continuer. Effectuez cette vérification dans l’application officielle Grindr, puis reconnectez-vous. Nightgilt ne permet pas de contourner la vérification d’âge."
 		},
 		"restricted": {
 			"title": "Compte restreint",
 			"description": "Votre compte est actuellement restreint et ne peut pas être utilisé. Consultez l’application officielle Grindr pour plus d’informations."
 		},
 		"unsupportedVersion": {
-			"title": "Mettre à jour Open Grind",
-			"description": "Grindr ne prend plus en charge cette version d’Open Grind.",
+			"title": "Mettre à jour Nightgilt",
+			"description": "Grindr ne prend plus en charge cette version de Nightgilt.",
 			"checkForUpdates": "Vérifier les mises à jour"
 		},
 		"phoneVerification": {
@@ -165,7 +165,7 @@
 	},
 	"entitlementBypass": {
 		"title": "Fonctionnalité payante",
-		"explanation": "Open Grind peut tenter de contourner cette restriction en simulant temporairement votre géolocalisation au Honduras. <bypassGuideLink>En savoir plus</bypassGuideLink>.",
+		"explanation": "Nightgilt peut tenter de contourner cette restriction en simulant temporairement votre géolocalisation au Honduras. <bypassGuideLink>En savoir plus</bypassGuideLink>.",
 		"bypass": "Contourner",
 		"needsLocation": "Définissez votre position avant d’utiliser cette méthode de contournement",
 		"errors": {

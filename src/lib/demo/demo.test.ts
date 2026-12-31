@@ -480,6 +480,7 @@ describe("demo route data matches the real schemas", () => {
 		const henry = conversationWith(100009);
 		const pablo = conversationWith(100777);
 		const bear = conversationWith(100002);
+		const marcus = conversationWith(100005);
 
 		const expectMatches = ({
 			filters,
@@ -513,7 +514,7 @@ describe("demo route data matches the real schemas", () => {
 		it("keeps only conversations with unread messages", () => {
 			expectMatches({
 				filters: { unreadOnly: true },
-				matches: [theo, james, pablo],
+				matches: [theo, james, pablo, marcus],
 			});
 		});
 
@@ -531,11 +532,11 @@ describe("demo route data matches the real schemas", () => {
 		it("treats distanceMeters as an inclusive maximum", () => {
 			expectMatches({
 				filters: { distanceMeters: 9_300 },
-				matches: [james, bear, theo, pablo, henry],
+				matches: [james, bear, theo, pablo, henry, marcus],
 			});
 			expectMatches({
 				filters: { distanceMeters: 9_299 },
-				matches: [james, bear, theo, pablo],
+				matches: [james, bear, theo, pablo, marcus],
 			});
 		});
 
@@ -551,7 +552,7 @@ describe("demo route data matches the real schemas", () => {
 						FilterPosition.Side,
 					],
 				},
-				matches: [theo, james, henry],
+				matches: [theo, james, henry, marcus],
 			});
 		});
 

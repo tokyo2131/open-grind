@@ -16,6 +16,7 @@
 	import HelperFastModeSetting from "./HelperFastModeSetting.svelte";
 	import IphoneNotificationPermission from "./IphoneNotificationPermission.svelte";
 	import NotificationCategoriesSetting from "./NotificationCategoriesSetting.svelte";
+	import NotificationDeliveryStatus from "./NotificationDeliveryStatus.svelte";
 	import NotificationMasterSetting from "./NotificationMasterSetting.svelte";
 	import NotificationModeSetting from "./NotificationModeSetting.svelte";
 	import PrivatePushTest from "./PrivatePushTest.svelte";
@@ -39,6 +40,7 @@
 		<IphoneNotificationPermission
 			permissionPending={notificationSettings.permissionPending}
 		/>
+		<NotificationDeliveryStatus />
 	{/if}
 	{#if offersDeliveryModes()}
 		<NotificationModeSetting />

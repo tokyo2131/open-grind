@@ -64,7 +64,7 @@
 				"deviceLost": "Запись остановлена, потому что микрофон был отсоединен",
 				"interrupted": "Запись была прервана",
 				"silenced": "Запись остановлена, потому что система заглушила микрофон",
-				"hidden": "Запись остановлена, потому что приложение Open Grind скрылось с экрана",
+				"hidden": "Запись остановлена, потому что приложение Nightgilt скрылось с экрана",
 				"sendFailed": "Не удалось отправить голосовое сообщение"
 			},
 			"slideToCancel": "Проведите, чтобы отменить"
@@ -285,8 +285,15 @@
 			"invitationCode": "Invitation code",
 			"connect": "Connect",
 			"media": "Call media",
+			"incoming": "Входящий вызов",
+			"peer": "Nightgilt",
+			"answer": "Ответить",
+			"decline": "Отклонить",
 			"mute": "Mute",
 			"unmute": "Unmute",
+			"speakerOn": "Динамик включён",
+			"speakerOff": "Динамик выключен",
+			"flipCamera": "Переключить камеру",
 			"hangUp": "Hang up",
 			"status": {
 				"unavailable": "Camera or microphone access is unavailable on this device.",
@@ -300,6 +307,7 @@
 				"allowMicrophone": "Allow microphone access to make a voice call.",
 				"allowCameraAndMicrophone": "Allow camera and microphone access to make a video call.",
 				"startFailed": "Couldn’t start the call.",
+				"cameraSwitchFailed": "Не удалось переключить камеру.",
 				"backgrounded": "Call ended when the app went into the background."
 			}
 		}

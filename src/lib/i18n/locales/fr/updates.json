@@ -30,7 +30,7 @@
 				"foreignSigner": "Cette version n’est pas signée par Open Grind, elle ne peut donc pas installer l’application Open Grind Google OAuth",
 				"foreignTarget": "L’application Open Grind Google OAuth installée n’est pas signée par Open Grind. Désinstallez-la et installez l’officielle.",
 				"noReleaseArtifacts": "L’application Open Grind Google OAuth n’est pas publiée pour cet appareil",
-				"undetermined": "Open Grind ne parvient pas à déterminer s’il est possible d’installer l’application Open Grind Google OAuth",
+				"undetermined": "Nightgilt ne parvient pas à déterminer s’il est possible d’installer l’application Open Grind Google OAuth",
 				"downloadFailed": "Impossible de télécharger l’application Open Grind Google OAuth",
 				"verifyFailed": "Impossible de vérifier l’application Open Grind Google OAuth",
 				"saveDownloadFailed": "Impossible d’enregistrer le téléchargement de l’application Open Grind Google OAuth",
@@ -72,7 +72,7 @@
 				"foreignSigner": "Cette version n’est pas signée par Open Grind, elle ne peut donc pas installer l’assistant Open Grind reCAPTCHA",
 				"foreignTarget": "L’assistant Open Grind reCAPTCHA installé n’est pas signé par Open Grind. Désinstallez-le et installez l’officiel.",
 				"noReleaseArtifacts": "L’assistant Open Grind reCAPTCHA n’est pas publié pour cet appareil",
-				"undetermined": "Open Grind ne parvient pas à déterminer s’il est possible d’installer l’assistant Open Grind reCAPTCHA",
+				"undetermined": "Nightgilt ne parvient pas à déterminer s’il est possible d’installer l’assistant Open Grind reCAPTCHA",
 				"downloadFailed": "Impossible de télécharger l’assistant Open Grind reCAPTCHA",
 				"verifyFailed": "Impossible de vérifier l’assistant Open Grind reCAPTCHA",
 				"saveDownloadFailed": "Impossible d’enregistrer le téléchargement de l’assistant Open Grind reCAPTCHA",
@@ -114,7 +114,7 @@
 				"foreignSigner": "Cette version n’est pas signée par Open Grind, elle ne peut donc pas installer le service Open Grind FCM",
 				"foreignTarget": "Le service Open Grind FCM installé n’est pas signé par Open Grind. Désinstallez-le et installez l’officiel.",
 				"noReleaseArtifacts": "Le service Open Grind FCM n’est pas publié pour cet appareil",
-				"undetermined": "Open Grind ne parvient pas à déterminer s’il est possible d’installer le service Open Grind FCM",
+				"undetermined": "Nightgilt ne parvient pas à déterminer s’il est possible d’installer le service Open Grind FCM",
 				"downloadFailed": "Impossible de télécharger le service Open Grind FCM",
 				"verifyFailed": "Impossible de vérifier le service Open Grind FCM",
 				"saveDownloadFailed": "Impossible d’enregistrer le téléchargement du service Open Grind FCM",
@@ -149,7 +149,7 @@
 		"manualInstall": "La mise à jour est prête dans le Finder",
 		"updatedTo": "Mis à jour vers {{tag}}",
 		"changelog": "Appuyer pour voir les notes de version",
-		"upToDate": "Open Grind est à jour",
+		"upToDate": "Nightgilt est à jour",
 		"downloadFromRelease": "Appuyer pour la télécharger depuis la page de la version"
 	},
 	"errors": {
@@ -164,25 +164,25 @@
 		"assetReplaced": "La version a changé pendant le téléchargement. Réessayez.",
 		"canceled": "Mise à jour annulée",
 		"nothingStaged": "Aucune mise à jour n’est prête pour l’installation",
-		"needsUnknownSources": "Open Grind nécessite une autorisation pour installer les mises à jour",
-		"needsManualInstall": "Quittez Open Grind, puis faites-le glisser dans Applications",
+		"needsUnknownSources": "Nightgilt nécessite une autorisation pour installer les mises à jour",
+		"needsManualInstall": "Quittez Nightgilt, puis faites-le glisser dans Applications",
 		"installFailed": "Impossible d’installer la mise à jour",
 		"checkTooSoon": "La vérification des mises à jour a déjà eu lieu récemment",
 		"autoChecksDisabled": "La vérification automatique des mises à jour est désactivée",
-		"unknownComponent": "Open Grind ne connaît pas ce composant",
+		"unknownComponent": "Nightgilt ne connaît pas ce composant",
 		"busy": "Un autre téléchargement est déjà en cours",
-		"busyApp": "Attendez la fin du téléchargement de la mise à jour d’Open Grind",
+		"busyApp": "Attendez la fin du téléchargement de la mise à jour de Nightgilt",
 		"noStorage": "Stockage insuffisant pour installer la mise à jour",
-		"noRelease": "Aucune version d’Open Grind n’a encore été publiée",
+		"noRelease": "Aucune version de Nightgilt n’a encore été publiée",
 		"checkFailed": "Impossible de vérifier les mises à jour",
 		"unsupported": {
 			"externallyManaged": "Les mises à jour sont gérées par le magasin d’applications qui a installé l’application",
 			"foreignSigner": "Cette version n’est pas signée par Open Grind",
 			"foreignTarget": "L’application installée n’est pas signée par Open Grind",
-			"undetermined": "Open Grind n’est pas en mesure de déterminer s’il peut se mettre à jour",
+			"undetermined": "Nightgilt n’est pas en mesure de déterminer s’il peut se mettre à jour",
 			"noReleaseArtifacts": "Aucune version n’est publiée pour cette plateforme",
 			"sandboxed": "Le bac à sable dans lequel s’exécute cette application gère ses propres mises à jour",
-			"locationNotWritable": "Open Grind ne peut pas installer la mise à jour dans son dossier"
+			"locationNotWritable": "Nightgilt ne peut pas installer la mise à jour dans son dossier"
 		}
 	},
 	"flow": {
@@ -203,9 +203,9 @@
 		"automaticChecks": {
 			"addonsTitle": "Vérifier les mises à jour des extensions automatiquement",
 			"description": {
-				"appAndAddons": "Vérifier régulièrement les mises à jour d’Open Grind et de ses extensions depuis git.opengrind.org. Aucune information permettant de vous identifier n’est transmise, et aucune requête n’est enregistrée ni analysée.",
-				"addonsOnly": "Vérifier régulièrement sur git.opengrind.org si de nouvelles versions de vos extensions installées ont été publiées. Open Grind lui-même n’est pas mis à jour depuis cet écran. Aucune information permettant de vous identifier n’est transmise, et aucune requête n’est enregistrée ni analysée.",
-				"app": "Vérifier régulièrement les mises à jour d’Open Grind sur git.opengrind.org. Aucune information permettant d’identifier un utilisateur n’est transmise, et aucune requête n’est enregistrée ni analysée."
+				"appAndAddons": "Vérifier régulièrement les mises à jour de Nightgilt et de ses extensions depuis git.opengrind.org. Aucune information permettant de vous identifier n’est transmise, et aucune requête n’est enregistrée ni analysée.",
+				"addonsOnly": "Vérifier régulièrement sur git.opengrind.org si de nouvelles versions de vos extensions installées ont été publiées. Nightgilt lui-même n’est pas mis à jour depuis cet écran. Aucune information permettant de vous identifier n’est transmise, et aucune requête n’est enregistrée ni analysée.",
+				"app": "Vérifier régulièrement les mises à jour de Nightgilt sur git.opengrind.org. Aucune information permettant d’identifier un utilisateur n’est transmise, et aucune requête n’est enregistrée ni analysée."
 			}
 		},
 		"errors": {
@@ -222,28 +222,28 @@
 			"relayNoDistributor": "Installez une application de distribution UnifiedPush, telle que ntfy, puis réessayez.",
 			"relayActionRequired": "Terminez la configuration de votre application de distribution UnifiedPush, puis réessayez.",
 			"relayServerUnavailable": "Le serveur d’Open Grind ne répond pas. Réessayez plus tard.",
-			"relayServerUnverified": "Le serveur d’Open Grind n’a pas passé le contrôle de sécurité ; Open Grind ne lui a donc rien envoyé.",
+			"relayServerUnverified": "Le serveur d’Open Grind n’a pas passé le contrôle de sécurité ; Nightgilt ne lui a donc rien envoyé.",
 			"relayDestinationRejected": "Le serveur d’Open Grind ne parvient pas à transmettre les données à votre application UnifiedPush. Essayez une autre application UnifiedPush.",
 			"relayDestinationFull": "Cette adresse UnifiedPush est déjà utilisée par trop de configurations. Essayez une autre application UnifiedPush.",
 			"relayEnrollmentExists": "Le serveur d’Open Grind dispose déjà de cette configuration. Réessayez.",
 			"relayStopped": "Le mode rapide ne fonctionne plus. Reconfigurez-le.",
 			"relayStoppedUnverified": "Le mode rapide s’est arrêté car le serveur d’Open Grind n’a pas passé le contrôle de sécurité.",
-			"relayStoppedOutdated": "Mettez à jour Open Grind pour conserver les notifications du mode rapide.",
+			"relayStoppedOutdated": "Mettez à jour Nightgilt pour conserver les notifications du mode rapide.",
 			"relayStoppedAction": "Configurer",
 			"relayUpdateAction": "Mettre à jour",
 			"apnsRegistrationFailed": "Impossible d’activer les notifications. Réessayez.",
 			"relayStoppedServerChanged": "Le mode rapide est désactivé car cette version utilise un autre serveur push."
 		},
-		"paused": "Les notifications sont suspendues jusqu’à ce que vous ouvriez Open Grind."
+		"paused": "Les notifications sont suspendues jusqu’à ce que vous ouvriez Nightgilt."
 	},
 	"transfers": {
 		"channel": "Transferts"
 	},
 	"location": {
-		"title": "Déplacer Open Grind dans Applications",
-		"description": "Open Grind se met à jour sur place ; il doit donc être exécuté à partir de {{folder}}.",
+		"title": "Déplacer Nightgilt dans Applications",
+		"description": "Nightgilt se met à jour sur place ; il doit donc être exécuté à partir de {{folder}}.",
 		"quit": "Quitter",
 		"move": "Déplacer dans Applications",
-		"failed": "Open Grind n’a pas pu se déplacer. Dans le Finder, faites-le glisser dans le dossier Applications."
+		"failed": "Nightgilt n’a pas pu se déplacer. Dans le Finder, faites-le glisser dans le dossier Applications."
 	}
 }

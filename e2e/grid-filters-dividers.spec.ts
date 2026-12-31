@@ -58,7 +58,7 @@ test("expanding the last filter at the bottom brings the footer divider back", a
 	await openGrid(page);
 	await openScrolledToBottom(page);
 
-	await page.getByRole("checkbox", { name: "Health Practices" }).click();
+	await page.getByRole("switch", { name: "Health Practices" }).click();
 
 	await expect
 		.poll(() => dividers(page))

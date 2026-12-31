@@ -39,10 +39,10 @@
 			"failed": "Couldn’t complete sign-out. Try again."
 		},
 		"socials": {
-			"website": "Site Web d’Open Grind",
-			"sourceCode": "Code source d’Open Grind",
+			"website": "Site Web de Nightgilt",
+			"sourceCode": "Code source de Nightgilt",
 			"announcements": "Annonces d’Open Grind",
-			"discussion": "Discussion d’Open Grind",
+			"discussion": "Discussion de Nightgilt",
 			"telegram": {
 				"title": "Le canal Telegram est semi-officiel",
 				"description": "Vous êtes sur le point d’accéder à un canal Telegram qui sert de miroir pratique au salon des annonces officielles hébergé sur Matrix.",
@@ -181,7 +181,7 @@
 		},
 		"appsMenuEntry": {
 			"title": "Afficher dans le menu d’applications",
-			"description": "Ajouter Open Grind au menu de vos applications pour qu’il apparaisse dans votre lanceur d’applications et qu’il dispose de sa propre icône."
+			"description": "Ajouter Nightgilt au menu de vos applications pour qu’il apparaisse dans votre lanceur d’applications et qu’il dispose de sa propre icône."
 		},
 		"stayOnline": {
 			"title": "Rester en ligne lorsque l’application est ouverte",
@@ -201,7 +201,7 @@
 		},
 		"discreetAppIcon": {
 			"title": "Icône d’application discrète",
-			"description": "Modifiez l’apparence d’Open Grind sur votre écran d’accueil et dans votre liste d’applications.",
+			"description": "Modifiez l’apparence de Nightgilt sur votre écran d’accueil et dans votre liste d’applications.",
 			"unimplemented": "L’icône d’application discrète n’est pas encore disponible. Suivez l’évolution sur {{issueLink}}.",
 			"stillShown": {
 				"android": "Le nom de l’application apparaît toujours dans les notifications et les paramètres système.",
@@ -212,8 +212,8 @@
 			},
 			"renameNeedsAdmin": "Pour renommer l’application, il faut disposer d’un compte administrateur.",
 			"restart": {
-				"android": "Open Grind redémarre sous le nom de {{appName}}. Son raccourci sur l’écran d’accueil sera supprimé ; il faudra donc l’ajouter à nouveau depuis le tiroir d’applications.",
-				"macos": "Open Grind redémarre et change de nom pour devenir {{appName}}."
+				"android": "Nightgilt redémarre sous le nom de {{appName}}. Son raccourci sur l’écran d’accueil sera supprimé ; il faudra donc l’ajouter à nouveau depuis le tiroir d’applications.",
+				"macos": "Nightgilt redémarre et change de nom pour devenir {{appName}}."
 			},
 			"confirm": {
 				"title": "Modifier l’icône de l’application ?",
@@ -541,6 +541,14 @@
 						"apns": "Apple Push Notifications didn’t register this iPhone. Check notification permission, then reconnect.",
 						"unknown": "Couldn’t reconnect the relay. Try again."
 					},
+					"connection": {
+						"connected": "Relay connection is registered.",
+						"notConnected": "Relay connection is not set up.",
+						"authenticationRejected": "Relay connection was refused.",
+						"broken": "Relay connection is broken.",
+						"stopped": "Relay connection is stopped.",
+						"unknown": "Couldn’t read the relay connection."
+					},
 					"enrolment": {
 						"enrolled": "Enrolled with the relay. This shows registration, not that a notification arrived.",
 						"notEnrolled": "Not enrolled with the relay yet.",
@@ -613,6 +621,13 @@
 			"notDelivery": "This does not confirm that messages arrive.",
 			"open": "Open notification settings",
 			"openFailed": "Couldn’t open notification settings. Open Settings and find Nightgilt."
+		},
+		"delivery": {
+			"title": "Notification delivery",
+			"shown": "A notification is showing on this iPhone. That is the last delivery this device can confirm.",
+			"none": "No notification is showing on this iPhone, so delivery is not confirmed.",
+			"unknown": "Couldn’t read whether a notification is showing on this iPhone.",
+			"retry": "Retry delivery status"
 		},
 		"privateTest": {
 			"label": "Private Apple push test",
@@ -771,6 +786,7 @@
 			"saveFailed": "Couldn’t save that travel plan",
 			"deleteFailed": "Couldn’t delete that travel plan",
 			"placeMissing": "No matching place found",
+			"placeSearchFailed": "Couldn’t search for that place",
 			"incomplete": "Choose a place and both dates"
 		}
 	}

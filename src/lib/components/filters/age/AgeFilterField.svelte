@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import { Label } from "#lib/components/ui/label/index.ts";
+	import { Switch } from "#lib/components/ui/switch/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { ageRangeLabel } from "#lib/model/browse/grid/filters.ts";
 	import FilterField from "../FilterField.svelte";
@@ -18,11 +18,13 @@
 
 <div class="inline-block w-full space-y-3">
 	<FilterField>
-		<Checkbox id="filters-age-{uid}" bind:checked />
-		<Label for="filters-age-{uid}">{t("common.filters.age.label")}</Label>
-		<span class="ml-auto min-w-0 truncate">
-			{label}
-		</span>
+		<div class="min-w-0 flex-1">
+			<Label for="filters-age-{uid}"
+				>{t("common.filters.age.label")}</Label
+			>
+			<p class="truncate text-sm text-muted-foreground">{label}</p>
+		</div>
+		<Switch id="filters-age-{uid}" bind:checked />
 	</FilterField>
 	<div class="ps-7">
 		<AgeFilterSlider

@@ -4,8 +4,10 @@ import {
 	applyPhotoSwipeBackGesture,
 	applyPhotoSwipeErrorUi,
 	applyPhotoSwipeLabels,
+	applyPhotoSwipePanKeys,
 	applyPhotoSwipeThumbDimensions,
 	applyPhotoSwipeViewportSync,
+	applyPhotoSwipeZoomKeys,
 	CLOSE_SVG,
 	ZOOM_ANIMATION_MS,
 	ZOOM_SVG,
@@ -91,6 +93,8 @@ function configure({
 }) {
 	applyPhotoSwipeErrorUi(lightbox);
 	applyPhotoSwipeLabels(lightbox);
+	applyPhotoSwipePanKeys(lightbox);
+	applyPhotoSwipeZoomKeys(lightbox);
 	if (croppedThumbs) {
 		sizeFromFullImages(lightbox);
 		applyPhotoSwipeRoundedCrops(lightbox);

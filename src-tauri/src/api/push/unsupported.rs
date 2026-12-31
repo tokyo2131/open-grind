@@ -55,6 +55,12 @@ pub async fn shown_conversations(
 	Ok(Vec::new())
 }
 
+pub async fn delivered_notification_count(
+	_app: &AppHandle,
+) -> Result<usize, PushError> {
+	Ok(0)
+}
+
 pub async fn mode(_app: &AppHandle) -> Result<PushMode, PushError> {
 	Ok(PushMode::Slow)
 }

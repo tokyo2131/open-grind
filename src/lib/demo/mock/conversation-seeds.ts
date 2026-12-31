@@ -177,6 +177,17 @@ export function demoConversationSeeds(): DemoConversation[] {
 		},
 
 		{
+			withId: 100005,
+			unread: 1,
+			pinned: false,
+			favorite: false,
+			muted: false,
+			lastActivityAgo: 400,
+			messages: [
+				{ fromMe: false, text: "Hey, are you around this weekend?" },
+			],
+		},
+		{
 			withId: 100333,
 			unread: 0,
 			pinned: false,

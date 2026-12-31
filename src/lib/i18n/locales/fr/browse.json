@@ -36,6 +36,7 @@
 	"locationChange": {
 		"a11y": {
 			"change": "Modifier votre position",
+			"exploring": "Consultation d’une autre zone",
 			"autoUpdating": "Votre position est mise à jour automatiquement"
 		}
 	},
@@ -301,7 +302,11 @@
 			"attribution": "Contributeurs OpenStreetMap"
 		},
 		"autoUpdate": "Mettre à jour automatiquement en utilisant le GPS",
+		"browseHere": "Explorer ici",
+		"backToMyLocation": "Revenir à ma position",
+		"exploring": "Vous consultez cette zone. Votre profil reste à votre position enregistrée.",
 		"searchPlaceholder": "Rechercher un lieu…",
+		"searchTimedOut": "La recherche de lieu a expiré. Réessayez.",
 		"a11y": {
 			"title": "Sélectionner une position",
 			"description": "Faites glisser la carte pour placer le point à l’endroit d’où vous souhaitez explorer.",

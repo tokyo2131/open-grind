@@ -126,10 +126,7 @@ async function openFilters(page: Page, t: Message): Promise<void> {
 		.getByRole("button", { name: t("browse:filters.apply") })
 		.waitFor();
 	await sheet
-		.getByRole("checkbox", {
-			name: t("common:filters.online"),
-			exact: true,
-		})
+		.getByRole("switch", { name: t("common:filters.online"), exact: true })
 		.click();
 	await setMinimumAge(
 		sheet.getByRole("slider", {
@@ -143,7 +140,7 @@ async function openFilters(page: Page, t: Message): Promise<void> {
 		})
 		.click();
 	await sheet
-		.getByRole("checkbox", { name: t("common:filters.tags.label") })
+		.getByRole("switch", { name: t("common:filters.tags.label") })
 		.click();
 	await sheet.getByRole("button", { name: "Fitness", exact: true }).click();
 

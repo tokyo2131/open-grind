@@ -109,6 +109,8 @@ export function connectPeerCall(options: Options) {
 			return peer.state;
 		},
 		getStats: peer.getStats,
+		replaceVideoTrack: (track: MediaStreamTrack) =>
+			peer.replaceVideoTrack(track),
 		hangup() {
 			try {
 				if (socket.readyState === WebSocket.OPEN)
