@@ -84,6 +84,12 @@ export function virtualWindow({
 		void view.paddingBottomPx;
 		const scroller = scrollerNode;
 		if (!scroller) return;
+		// A location or filter change starts the grid over at the top. That
+		// reset is not the WebKit catch-up this restore is for.
+		if (scroller.scrollTop <= 1) {
+			sampledScrollTop = scroller.scrollTop;
+			return;
+		}
 		if (Math.abs(scroller.scrollTop - sampledScrollTop) > 1)
 			scroller.scrollTop = sampledScrollTop;
 	});
