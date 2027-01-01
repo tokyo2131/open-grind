@@ -192,7 +192,13 @@
 		/>
 		<span
 			id="conversation-history-search-status"
-			class="shrink-0 text-sm text-muted-foreground tabular-nums"
+			class={[
+				"text-sm text-muted-foreground tabular-nums",
+				{
+					"sr-only": query.trim() === "" && !olderFailed,
+					"shrink-0": query.trim() !== "" || olderFailed,
+				},
+			]}
 			aria-live="polite">{status}</span
 		>
 		{#if searchingOlder || olderFailed}
@@ -204,34 +210,36 @@
 				)}
 			</span>
 		{/if}
-		<button
-			type="button"
-			class="flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
-			aria-label={t(
-				olderPage
-					? "chat.conversation.navBar.search.olderPage"
-					: "chat.conversation.navBar.search.older",
-			)}
-			aria-busy={searchingOlder}
-			aria-disabled={searchingOlder || (olderPage && loadingEarlier)}
-			disabled={total === 0 && !olderPage && !searchingOlder}
-			onclick={() => void searchOlder()}
-		>
-			{#if olderFailed}
-				<ArrowClockwiseIcon size={22} />
-			{:else}
-				<CaretUpIcon size={22} />
-			{/if}
-		</button>
-		<button
-			type="button"
-			class="flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
-			aria-label={t("chat.conversation.navBar.search.newer")}
-			disabled={total === 0}
-			onclick={() => step("newer")}
-		>
-			<CaretDownIcon size={22} />
-		</button>
+		{#if query.trim() !== "" || olderFailed || searchingOlder}
+			<button
+				type="button"
+				class="flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+				aria-label={t(
+					olderPage
+						? "chat.conversation.navBar.search.olderPage"
+						: "chat.conversation.navBar.search.older",
+				)}
+				aria-busy={searchingOlder}
+				aria-disabled={searchingOlder || (olderPage && loadingEarlier)}
+				disabled={total === 0 && !olderPage && !searchingOlder}
+				onclick={() => void searchOlder()}
+			>
+				{#if olderFailed}
+					<ArrowClockwiseIcon size={22} />
+				{:else}
+					<CaretUpIcon size={22} />
+				{/if}
+			</button>
+			<button
+				type="button"
+				class="flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+				aria-label={t("chat.conversation.navBar.search.newer")}
+				disabled={total === 0}
+				onclick={() => step("newer")}
+			>
+				<CaretDownIcon size={22} />
+			</button>
+		{/if}
 		<button
 			type="button"
 			class="flex size-11 shrink-0 items-center justify-center rounded-full"
