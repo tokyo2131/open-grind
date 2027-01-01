@@ -9,6 +9,7 @@
 
 	let {
 		conversation,
+		savedMessage = false,
 		eager,
 		queue,
 		selection = null,
@@ -17,6 +18,7 @@
 		onRequestDelete,
 	}: {
 		conversation: ConversationType;
+		savedMessage?: boolean;
 		eager: boolean;
 		queue: MountQueue;
 		selection?: SelectionSet<string> | null;
@@ -45,6 +47,7 @@
 {#if mounted}
 	<Conversation
 		{conversation}
+		{savedMessage}
 		{selection}
 		{onEnterSelection}
 		{onRequestHide}

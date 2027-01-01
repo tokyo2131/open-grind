@@ -310,6 +310,7 @@
 		"row": {
 			"draft": "<draftPrefix>Draft:</draftPrefix> {{draft}}",
 			"previewUnavailable": "Preview not available",
+			"savedMessage": "Saved message",
 			"actions": {
 				"pin": "Pin",
 				"unpin": "Unpin",

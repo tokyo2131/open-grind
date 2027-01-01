@@ -68,6 +68,20 @@ vi.mock("#lib/components/shared/ScrollToTopButton.svelte", () => ({
 vi.mock("./filters/ConversationsFilters.svelte", () => ({ default: () => {} }));
 vi.mock("./ConversationsPagingTail.svelte", () => ({ default: () => {} }));
 vi.mock("./DeleteConversationsDialog.svelte", () => ({ default: () => {} }));
+vi.mock("#lib/chat/inbox-saved-search.ts", () => ({
+	savedSearchHits: ({
+		query,
+		conversationIds,
+	}: {
+		query: string;
+		conversationIds: readonly string[];
+	}) =>
+		Promise.resolve(
+			query === "orchid"
+				? new Set(conversationIds.filter((id) => id === "saved:0"))
+				: new Set<string>(),
+		),
+}));
 vi.mock("./mount-queue", () => ({
 	MountQueue: class {
 		add() {
@@ -378,3 +392,39 @@ it.each(["ios", "android", "linux"] as const)(
 		);
 	},
 );
+
+it("labels an Inbox row found only in saved messages", async () => {
+	runningOn("ios");
+	useWidth("phone");
+	fakeConversations.ourProfileId = 42;
+	const saved = conversation("saved:0");
+	saved.data.preview = { type: "text", text: "Latest preview" };
+	const named = conversation("name:0");
+	fakeConversations.entries = [saved, named];
+	fakeConversations.nextPage = null;
+
+	render(ConversationsList);
+	const search = screen.getByRole("searchbox", {
+		name: "Search conversations",
+	});
+	await fireEvent.input(search, { target: { value: "orchid" } });
+	const row = await waitFor(() => {
+		const found = document.querySelector(
+			'[data-conversation-id="saved:0"]',
+		);
+		expect(found).not.toBeNull();
+		return found!;
+	});
+	expect(within(row as HTMLElement).getByText("Saved message")).toBeTruthy();
+	expect(
+		document.querySelector('[data-conversation-id="name:0"]'),
+	).toBeNull();
+
+	await fireEvent.input(search, { target: { value: "someone name" } });
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-conversation-id="name:0"]'),
+		).not.toBeNull(),
+	);
+	expect(screen.queryByText("Saved message")).toBeNull();
+});

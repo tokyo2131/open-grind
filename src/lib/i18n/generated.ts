@@ -471,6 +471,7 @@ export interface Messages {
 	"chat.conversations.row.actions.unmute": undefined;
 	"chat.conversations.row.actions.unpin": undefined;
 	"chat.conversations.row.previewUnavailable": undefined;
+	"chat.conversations.row.savedMessage": undefined;
 	"chat.conversations.searchComplete": { count: number };
 	"chat.conversations.searchFields": undefined;
 	"chat.conversations.searchLoaded": undefined;

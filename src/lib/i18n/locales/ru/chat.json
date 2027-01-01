@@ -479,6 +479,7 @@
 		"row": {
 			"draft": "<draftPrefix>Черновик:</draftPrefix> {{draft}}",
 			"previewUnavailable": "Предпросмотр недоступен",
+			"savedMessage": "Сохранённое сообщение",
 			"actions": {
 				"pin": "Закрепить",
 				"unpin": "Открепить",
