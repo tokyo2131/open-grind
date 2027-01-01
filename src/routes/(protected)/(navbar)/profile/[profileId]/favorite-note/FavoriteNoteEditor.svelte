@@ -85,6 +85,12 @@
 		if (!saving && dirty) confirmingDiscard = true;
 	}
 
+	function requestClose() {
+		if (saving) return;
+		if (dirty) confirmingDiscard = true;
+		else open = false;
+	}
+
 	async function save() {
 		if (appLockLocked() || saving || !dirty || over) return;
 		saving = true;
@@ -175,6 +181,13 @@
 							<Spinner aria-hidden="true" />
 						{/if}
 						{t("common.actions.save")}
+					</Button>
+					<Button
+						variant="outline"
+						disabled={saving}
+						onclick={requestClose}
+					>
+						{t("common.actions.close")}
 					</Button>
 				</ResponsiveDialog.Footer>
 			</fieldset>

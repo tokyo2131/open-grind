@@ -287,7 +287,7 @@
 </div>
 
 <Dialog.Root bind:open>
-	<Dialog.Content>
+	<Dialog.Content showCloseButton>
 		<Dialog.Header>
 			<Dialog.Title
 				>{t(
